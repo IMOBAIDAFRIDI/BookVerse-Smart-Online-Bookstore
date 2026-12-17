@@ -1,0 +1,17 @@
+flowchart LR
+  G((Guest)) --- U1([Browse sections & search])
+  G --- U2([Read free sample])
+  G --- U3([Register / sign in])
+  C((Customer)) --- U1
+  C --- U4([Add to cart / wishlist])
+  C --- U5([Checkout: COD / wallet / card])
+  C --- U6([Read & download PDF])
+  C --- U7([Track / cancel / refund order])
+  C --- U8([Review & rate])
+  C --- U9([Ask AI assistant])
+  A((Admin)) --- U10([Manage books & prices])
+  A --- U11([Manage orders & refunds])
+  A --- U12([Coupons, banners, flash sales])
+  A --- U13([Emails & push])
+  S((Super admin)) --- U14([Grant / remove roles])
+  S --- A

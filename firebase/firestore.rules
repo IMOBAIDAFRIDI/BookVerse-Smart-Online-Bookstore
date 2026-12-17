@@ -1,0 +1,133 @@
+rules_version = '2';
+// BookVerse Firestore Security Rules
+// Principle: customers read the catalogue and their own data; everything that
+// involves money, stock, ownership or roles is written ONLY by Cloud Functions
+// (Admin SDK bypasses these rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function roles() { return get(/databases/$(database)/documents/users/$(me())).data.get('roles', []); }
+    function isAdmin() { return signedIn() && roles().hasAny(['admin', 'super_admin']); }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function strLen(v, max) { return v == null || (v is string && v.size() <= max); }
+
+    // ---------- Catalogue (public read) ----------
+    match /books/{id} {
+      allow read: if resource.data.is_archived == false || isAdmin()
+        || (signedIn() && exists(/databases/$(database)/documents/digitalPurchases/$(request.auth.uid + '_' + id)));
+      // Admin edits normally go through adminUpsertBook; direct admin writes
+      // must still keep the PDF price at exactly 50 %.
+      allow update: if isAdmin()
+        && request.resource.data.pdf_selling_price * 2 == request.resource.data.hard_selling_price
+        && request.resource.data.hard_selling_price > 0
+        && (request.resource.data.hard_original_price == null || request.resource.data.hard_selling_price <= request.resource.data.hard_original_price);
+      allow create, delete: if false;
+      match /priceHistory/{h} { allow read: if isAdmin(); allow write: if false; }
+    }
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /banners/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /flashSales/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin() && id != 'paymentGateways';
+      // Gateway mode / enabled methods: super admin only, and production needs credentials set server-side.
+      allow write: if id == 'paymentGateways' && signedIn() && roles().hasAny(['super_admin'])
+        && request.resource.data.mode in ['sandbox', 'production'];
+    }
+    match /coupons/{code} { allow read, write: if isAdmin(); }
+
+    // ---------- Users ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow update: if signedIn() && me() == uid
+        && onlyChanges(['full_name', 'phone', 'avatar_url', 'date_of_birth', 'marketing_opt_in', 'fcm_token', 'theme_mode', 'cart_coupon', 'cart_updated_at', 'abandoned_reminder_sent'])
+        && strLen(request.resource.data.get('full_name', null), 120);
+      allow update: if isAdmin() && onlyChanges(['is_active']);
+      // normally created by onUserCreated; the app may create it itself, but only as a plain customer
+      allow create: if signedIn() && me() == uid && request.resource.data.roles == ['customer']
+        && request.resource.data.get('is_active', true) == true;
+      allow delete: if false;
+
+      // customer-editable
+      match /cart/{id} {
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid
+          && request.resource.data.format in ['hard', 'pdf']
+          && request.resource.data.quantity is int && request.resource.data.quantity >= 1 && request.resource.data.quantity <= 20
+          && (request.resource.data.format == 'hard' || request.resource.data.quantity == 1)
+          && id == request.resource.data.book_id + '_' + request.resource.data.format;
+      }
+      match /{sub}/{id} {
+        allow read: if signedIn() && (me() == uid || isAdmin());
+        allow write: if signedIn() && me() == uid && sub in ['wishlist', 'addresses', 'bookmarks', 'highlights', 'recentlyViewed', 'searchHistory', 'goals'];
+        allow update, delete: if signedIn() && me() == uid && sub == 'notifications';
+        // library, points, achievements, progress, readingDays: Cloud Functions only
+      }
+    }
+
+    // ---------- Commerce (read-only for clients) ----------
+    match /orders/{id} { allow read: if signedIn() && (resource.data.user_id == me() || isAdmin()); allow write: if false; }
+    // ---------- Payments: written ONLY by Cloud Functions (gateway-verified) ----------
+    match /payments/{id} { allow read: if signedIn() && (resource.data.user_id == me() || isAdmin()); allow write: if false; }
+    match /paymentAttempts/{id} { allow read: if signedIn() && (resource.data.user_id == me() || isAdmin()); allow write: if false; }
+    match /paymentStatusHistory/{id} { allow read: if signedIn() && (resource.data.user_id == me() || isAdmin()); allow write: if false; }
+    match /paymentEvents/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /paymentWebhooks/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /paymentTransactions/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /refunds/{id} { allow read: if signedIn() && (resource.data.user_id == me() || isAdmin()); allow write: if false; }
+    match /paymentAuditLogs/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /sandboxGateway/{id} { allow read, write: if false; } // simulated provider ledger – server only
+    // id = {uid}_{bookId}; a user may check their own (even if it does not exist yet)
+    match /digitalPurchases/{id} {
+      allow get: if signedIn() && (id.matches(me() + '_.*') || isAdmin());
+      allow list: if signedIn() && (resource.data.user_id == me() || isAdmin());
+      allow write: if false;
+    }
+    match /refundRequests/{id} { allow read: if signedIn() && (resource.data.user_id == me() || isAdmin()); allow write: if false; }
+    match /couponUsage/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /pdfTokens/{id} { allow read, write: if false; }
+    match /counters/{id} { allow read, write: if false; }
+
+    // ---------- Reviews ----------
+    match /reviews/{id} {
+      // resource == null: a signed-in user may check whether their own review exists yet (id = bookId_uid).
+      allow read: if (resource == null && signedIn() && id.matches('.*_' + me())) || resource.data.status == 'published' || (signedIn() && (resource.data.user_id == me() || isAdmin()));
+      allow create: if signedIn() && id == request.resource.data.book_id + '_' + me()
+        && request.resource.data.user_id == me()
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.status == 'published' && request.resource.data.is_verified_purchase == false
+        && request.resource.data.likes_count == 0 && strLen(request.resource.data.get('body', null), 4000);
+      allow update: if signedIn() && resource.data.user_id == me() && onlyChanges(['rating', 'title', 'body', 'updated_at'])
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
+      allow update: if signedIn() && onlyChanges(['likes_count'])
+        && (request.resource.data.likes_count - resource.data.likes_count == 1 || request.resource.data.likes_count - resource.data.likes_count == -1);
+      allow update: if isAdmin() && onlyChanges(['status']);
+      allow delete: if signedIn() && (resource.data.user_id == me() || isAdmin());
+      match /likes/{u} { allow read: if true; allow create, delete: if signedIn() && u == me(); }
+    }
+    match /reviewReports/{id} {
+      allow create: if signedIn() && request.resource.data.reporter_id == me() && strLen(request.resource.data.reason, 500);
+      allow read, update: if isAdmin();
+    }
+
+    // ---------- Admin only ----------
+    match /emailLogs/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /emailTemplates/{id} { allow read, write: if isAdmin(); }
+    // ---------- CMS / site configuration ----------
+    // live: what every visitor sees (published by adminPublishConfig). draft: admins edit freely, then publish.
+    match /siteConfig/{id} {
+      allow read: if id == 'live' || isAdmin();
+      allow write: if id == 'draft' && isAdmin();
+    }
+    match /siteConfigHistory/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /complaints/{id} {
+      allow read: if signedIn() && (resource.data.user_id == me() || isAdmin());
+      allow create: if signedIn() && request.resource.data.user_id == me() && request.resource.data.status == 'open'
+        && strLen(request.resource.data.subject, 160) && strLen(request.resource.data.message, 3000);
+      allow update: if isAdmin();
+    }
+    match /auditLogs/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /downloadHistory/{id} { allow read: if isAdmin(); allow write: if false; }
+  }
+}

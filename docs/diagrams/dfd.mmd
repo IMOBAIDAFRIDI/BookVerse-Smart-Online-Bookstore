@@ -1,0 +1,19 @@
+flowchart TB
+  C((Customer)) -->|browse / search| P1[1 Catalogue & sections]
+  P1 <-->|books, categories| D1[(Firestore: books, categories)]
+  C -->|add to cart| P2[2 Cart & quote]
+  P2 <--> D2[(users/uid/cart)]
+  P2 -->|quoteCart| P3[3 Checkout: placeOrder]
+  P3 -->|stock, coupon, order| D3[(orders, payments, coupons)]
+  P3 -->|payment session| G((Payment gateway))
+  G -->|signed event| P4[4 Verify payment]
+  P4 -->|verified| D3
+  P4 -->|grant| D4[(digitalPurchases, library)]
+  P4 -->|queue| P5[5 Email service]
+  P5 -->|payment slip PDF| M((Customer inbox))
+  C -->|read / download| P6[6 Secure PDF access]
+  P6 -->|check ownership| D4
+  P6 -->|stream| D5[(Storage: book-pdfs)]
+  A((Admin)) -->|manage| P7[7 Admin functions]
+  P7 <--> D1
+  P7 <--> D3

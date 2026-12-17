@@ -1,0 +1,28 @@
+erDiagram
+  USERS ||--o{ CART_ITEMS : has
+  USERS ||--o{ WISHLIST : has
+  USERS ||--o{ ADDRESSES : has
+  USERS ||--o{ LIBRARY : owns
+  USERS ||--o{ ORDERS : places
+  USERS ||--o{ REVIEWS : writes
+  USERS ||--o{ NOTIFICATIONS : receives
+  ORDERS ||--|{ ORDER_ITEMS : contains
+  ORDERS ||--o{ PAYMENTS : paid_by
+  ORDERS ||--o{ REFUND_REQUESTS : may_have
+  BOOKS ||--o{ ORDER_ITEMS : sold_as
+  BOOKS ||--o{ REVIEWS : receives
+  BOOKS }o--|{ CATEGORIES : in_sections
+  BOOKS ||--o{ DIGITAL_PURCHASES : unlocks
+  USERS ||--o{ DIGITAL_PURCHASES : holds
+  COUPONS ||--o{ COUPON_USAGE : used_in
+  ORDERS ||--o{ EMAIL_LOGS : triggers
+  USERS { string uid PK  string email  string full_name  array roles  bool is_active  string fcm_token }
+  BOOKS { string id PK  string title  array authors  array category_slugs  number hard_selling_price  number hard_original_price  number pdf_selling_price  number discount_percent  string price_status  int stock  string pdf_path  string license }
+  CATEGORIES { string slug PK  string name  string kind  array cover_urls  int book_count }
+  ORDERS { string id PK  string order_number  string user_id FK  string status  string payment_method  string payment_status  number grand_total }
+  ORDER_ITEMS { string book_id FK  string format  int quantity  number unit_price  number unit_original_price }
+  PAYMENTS { string id PK  string order_id FK  string method  string status  string provider_ref }
+  DIGITAL_PURCHASES { string id PK "uid_bookId"  string user_id  string book_id  string revoked_at }
+  COUPONS { string code PK  string discount_type  number value  number min_order  string ends_at }
+  REVIEWS { string id PK "bookId_uid"  int rating  bool is_verified_purchase  string status }
+  EMAIL_LOGS { string id PK  string template_key  string status  string attachment }

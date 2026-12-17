@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "516342678523",
+    "project_id": "bookverse-1214-13658",
+    "storage_bucket": "bookverse-1214-13658.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:516342678523:android:9e52d924de7282c1d4815e",
+        "android_client_info": {
+          "package_name": "com.bookverse.bookverse"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "516342678523-md11ct7jtsccibjca6njrghf9nehiude.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.bookverse.bookverse",
+            "certificate_hash": "0e83ed120c21f9c3942f48a1cb545ba9f30f3487"
+          }
+        },
+        {
+          "client_id": "516342678523-9as3oieki4i8a50o05rh6idhqefpqlsf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAV1PbyLtFoUFxx9Ghrypt7YFmGMJ8rL8U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "516342678523-9as3oieki4i8a50o05rh6idhqefpqlsf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

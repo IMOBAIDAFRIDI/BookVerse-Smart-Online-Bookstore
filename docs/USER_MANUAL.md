@@ -1,0 +1,48 @@
+# User manual
+
+## 1. Getting started
+- **Open the app:** https://bookverse-1214-13658.web.app, or the Android app. New users see three onboarding slides.
+- **Browse as a guest:** you can browse without an account. Buying, wishlist and the library need an account.
+- **Create an account:** enter your name, email and a strong password. Open the verification link in your email, then tap **I've verified my email**. Or use **Continue with Google**.
+- **Forgot password:** enter your email and you receive a reset link.
+
+## 2. Home page
+- The home page shows **section cards** in three groups:
+  - **Browse by field:** Programming, Electrical Engineering, Mathematics, Science, Business & Economics, Philosophy & Psychology, History.
+  - **Stories:** Horror, Mystery & Suspense, Adventure, Romance, Science Fiction & Fantasy, Classic Novels, Short Stories, Children's Books, Poetry, Drama & Plays.
+  - **Famous authors:** William Shakespeare, Christopher Marlowe, Charles Dickens, Arthur Conan Doyle, Edgar Allan Poe, H. G. Wells, Mark Twain, Rudyard Kipling.
+- **Open a section:** tap a card to see all its books. On the section page you can search inside it and sort by Popular, A–Z, biggest discount or price.
+- **Search the whole store:** use the search bar. It understands typos, and offers voice search and barcode scanning (ISBN).
+
+## 3. Book details and formats
+- **Choose a format:** pick **Hard Copy** (delivered to your door; Cash on Delivery available) or **Soft Copy (PDF)**. The PDF always costs exactly half.
+- **Prices:** the original price is struck through and the discount badge shows your saving.
+- **Free sample:** tap **Read sample** to read the first pages for free.
+- **Also on this page:** reviews and ratings, the AI summary and similar books.
+
+## 4. Cart and checkout
+1. **Cart:** change quantities (PDF quantity is always 1), switch the format, save items for later, or apply a coupon (try `WELCOME10`).
+2. **Checkout:**
+   - Choose an address (needed only for hard copies).
+   - Choose a payment method: Cash on Delivery (hard copies only), JazzCash, Easypaisa, card, or sandbox. In the demo, all online methods are sandbox.
+3. **Confirmation:** after payment you see the confirmation, and an email arrives with your **payment slip PDF**. PDFs appear immediately in **My Library**.
+
+## 5. My Library and the reader
+- **Opening a book:** open a book to read it in the 3D page-turn reader. The reader has:
+  - night and sepia modes, zoom and search;
+  - contents, bookmarks and highlights;
+  - a watermark with your email.
+- **Download PDF:** use the button on the book page, the ⬇ icon in the reader, or ⋮ → Download PDF in the library. The file is saved as *Book title.pdf*.
+- **Progress:** reading progress, streaks, goals and achievements are shown on your profile.
+
+## 6. Orders
+- **Tracking:** see live status updates (Confirmed → Packed → Shipped → Delivered), with tracking number and location.
+- **Other actions:** cancel (before shipping), request a refund, reorder, or download the invoice.
+
+## 7. Profile
+- **Account:** edit your profile and avatar, and manage addresses.
+- **Activity:** see notifications and loyalty points (1 point per Rs. 100).
+- **Settings:** theme (light, dark or system, with an animated reveal), privacy settings, sign out of all devices, and delete account.
+
+## 8. AI assistant
+Tap ✨ and ask, for example, *"Recommend a mystery book under Rs. 2,000"*. Every suggestion is a real book you can add to your cart.

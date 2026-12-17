@@ -1,0 +1,29 @@
+flowchart LR
+  subgraph Clients
+    W[Flutter Web<br/>Firebase Hosting]
+    A[Flutter Android APK]
+  end
+  subgraph Firebase["Google Firebase (Blaze, asia-south1)"]
+    AUTH[Firebase Auth<br/>Email link + Google]
+    FS[(Cloud Firestore<br/>books, orders, users…)]
+    ST[(Cloud Storage<br/>covers · samples · private PDFs)]
+    CF[Cloud Functions v2<br/>35 functions · Node 22]
+    SM[Secret Manager<br/>SMTP · HMAC]
+    SCH[Cloud Scheduler<br/>hourlyJobs]
+    FCM[Cloud Messaging]
+  end
+  VX[Vertex AI<br/>Gemini 2.5 Flash]
+  GM[Gmail SMTP]
+  PG[Payment gateway<br/>sandbox: HMAC events]
+  W & A -->|ID token| AUTH
+  W & A -->|reads, rules-checked| FS
+  W & A -->|callable functions| CF
+  W & A -->|public covers / samples| ST
+  CF --> FS
+  CF -->|stream owned PDF| ST
+  CF --> SM
+  CF -->|recommendations| VX
+  CF -->|emails + payment slip PDF| GM
+  PG -->|signed webhook| CF
+  SCH --> CF
+  CF --> FCM --> A

@@ -1,0 +1,3863 @@
+[
+ {
+  "category": "Fiction",
+  "title": "To Kill a Mockingbird",
+  "authors": [
+   "Harper Lee"
+  ],
+  "cover_id": 14351077,
+  "isbn13": "9788429774498",
+  "year": 1960,
+  "publisher": "FALLOIS",
+  "pages": 320,
+  "ol_key": "/works/OL3140822W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "fiction",
+   "fiction classics",
+   "contemporary fiction",
+   "racial segregation",
+   "mob mentality",
+   "Southern Gothic"
+  ],
+  "found": true
+ },
+ {
+  "category": "Fiction",
+  "title": "The Great Gatsby",
+  "authors": [
+   "F. Scott Fitzgerald"
+  ],
+  "cover_id": 10590366,
+  "isbn13": "9780241341469",
+  "year": 1920,
+  "publisher": "Gyldendal",
+  "pages": 185,
+  "ol_key": "/works/OL468431W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Married people, fiction",
+   "Fiction, psychological",
+   "Long island (n.y.), fiction",
+   "Fiction",
+   "Rich people",
+   "Mistresses"
+  ],
+  "found": true
+ },
+ {
+  "category": "Fiction",
+  "title": "Pride and Prejudice",
+  "authors": [
+   "Jane Austen"
+  ],
+  "cover_id": 14348537,
+  "isbn13": "9781541109360",
+  "year": 1813,
+  "publisher": "Can Yaynlar",
+  "pages": 351,
+  "ol_key": "/works/OL66554W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Brothers and sisters",
+   "Courtship",
+   "Drama",
+   "English fiction",
+   "English literature",
+   "Families"
+  ],
+  "found": true
+ },
+ {
+  "category": "Fiction",
+  "title": "The Alchemist",
+  "authors": [
+   "Paulo Coelho"
+  ],
+  "cover_id": 11556106,
+  "isbn13": "9780062024329",
+  "year": 2010,
+  "publisher": "HarperOne",
+  "pages": 208,
+  "ol_key": "/works/OL24793569W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Fables"
+  ],
+  "found": true
+ },
+ {
+  "category": "Fiction",
+  "title": "The Kite Runner",
+  "authors": [
+   "Khaled Hosseini"
+  ],
+  "cover_id": 14846827,
+  "isbn13": "9788478888474",
+  "year": 2003,
+  "publisher": "Mu Ma Wen Hua/Tsai Fong Books",
+  "pages": 371,
+  "ol_key": "/works/OL5781992W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "New York Times bestseller",
+   "Male friendship",
+   "Betrayal",
+   "Fiction",
+   "Social classes",
+   "Boys"
+  ],
+  "found": true
+ },
+ {
+  "category": "Fiction",
+  "title": "Life of Pi",
+  "authors": [
+   "Yann Martel"
+  ],
+  "cover_id": 12840573,
+  "isbn13": "9788280710321",
+  "year": 2000,
+  "publisher": "Highbridge Audio",
+  "pages": 352,
+  "ol_key": "/works/OL2827199W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Shipwrecks",
+   "Castaways",
+   "Survival at Sea",
+   "Lifeboats",
+   "Ocean Travel",
+   "India"
+  ],
+  "found": true
+ },
+ {
+  "category": "Fiction",
+  "title": "The Book Thief",
+  "authors": [
+   "Markus Zusak"
+  ],
+  "cover_id": 15267110,
+  "isbn13": "9788310126450",
+  "year": 1998,
+  "publisher": "木馬文化事業股份有限公司",
+  "pages": 556,
+  "ol_key": "/works/OL5819456W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "New York Times bestseller",
+   "New York Times reviewed",
+   "Books and reading",
+   "Fiction",
+   "Jews",
+   "History"
+  ],
+  "found": true
+ },
+ {
+  "category": "Fiction",
+  "title": "One Hundred Years of Solitude",
+  "authors": [
+   "Gabriel Garcia Marquez"
+  ],
+  "cover_id": 15332241,
+  "isbn13": null,
+  "year": 1971,
+  "publisher": "The Folio Society",
+  "pages": 440,
+  "ol_key": "/works/OL43108828W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Fiction",
+  "title": "The Catcher in the Rye",
+  "authors": [
+   "J. D. Salinger"
+  ],
+  "cover_id": 9273490,
+  "isbn13": "9780606295451",
+  "year": 1951,
+  "publisher": "Do Autor",
+  "pages": 240,
+  "ol_key": "/works/OL3335245W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "fictional works",
+   "Runaway teenagers",
+   "Fiction",
+   "Adolescence",
+   "teenage boys",
+   "Brothers and sisters"
+  ],
+  "found": true
+ },
+ {
+  "category": "Non-Fiction",
+  "title": "Sapiens",
+  "authors": [
+   "Yuval Noah Harari"
+  ],
+  "cover_id": 8634250,
+  "isbn13": "9789734668465",
+  "year": 2011,
+  "publisher": "Quadrinhos na Cia",
+  "pages": 456,
+  "ol_key": "/works/OL17075811W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Technology and civilization",
+   "Human beings",
+   "Historical Chronology",
+   "Historia universal",
+   "Historia",
+   "Civilization"
+  ],
+  "found": true
+ },
+ {
+  "category": "Non-Fiction",
+  "title": "Educated",
+  "authors": [
+   "Tara Westover"
+  ],
+  "cover_id": 8314077,
+  "isbn13": "9786160834556",
+  "year": 2018,
+  "publisher": "Bertrand Editora",
+  "pages": 384,
+  "ol_key": "/works/OL18139176W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Subculture",
+   "Home schooling",
+   "Family",
+   "Anecdotes",
+   "Victims of family violence",
+   "Women college students"
+  ],
+  "found": true
+ },
+ {
+  "category": "Non-Fiction",
+  "title": "Outliers",
+  "authors": [
+   "Malcolm Gladwell"
+  ],
+  "cover_id": 10021591,
+  "isbn13": "9781600243912",
+  "year": 2008,
+  "publisher": "Little Brown & Company",
+  "pages": 320,
+  "ol_key": "/works/OL5749847W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Psychology",
+   "Business",
+   "Successful people",
+   "Success",
+   "Nonfiction",
+   "New York Times bestseller"
+  ],
+  "found": true
+ },
+ {
+  "category": "Non-Fiction",
+  "title": "Freakonomics",
+  "authors": [
+   "Steven Levitt"
+  ],
+  "cover_id": 11172914,
+  "isbn13": "9780061245138",
+  "year": 2005,
+  "publisher": "Brand: Turtleback",
+  "pages": 320,
+  "ol_key": "/works/OL278022W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Economics",
+   "Finance",
+   "Nonfiction",
+   "Sociology",
+   "New York Times bestseller",
+   "Popular Culture"
+  ],
+  "found": true
+ },
+ {
+  "category": "Non-Fiction",
+  "title": "The Tipping Point",
+  "authors": [
+   "Malcolm Gladwell"
+  ],
+  "cover_id": 10873292,
+  "isbn13": "9780759574731",
+  "year": 2000,
+  "publisher": "Little, Brown Book Group Limited",
+  "pages": 288,
+  "ol_key": "/works/OL5749848W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Contagion (Social psychology)",
+   "Business",
+   "Causation",
+   "Nonfiction",
+   "Social psychology",
+   "New York Times bestseller"
+  ],
+  "found": true
+ },
+ {
+  "category": "Non-Fiction",
+  "title": "Guns, Germs, and Steel",
+  "authors": [
+   "Jared Diamond"
+  ],
+  "cover_id": 7884018,
+  "isbn13": "9781586638634",
+  "year": 1997,
+  "publisher": "W.W. Norton",
+  "pages": 528,
+  "ol_key": "/works/OL276558W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "prize:pulitzer=1998",
+   "Ethnology",
+   "Criticism and interpretation",
+   "Culture diffusion",
+   "Effect of environment on",
+   "Civilization"
+  ],
+  "found": true
+ },
+ {
+  "category": "Non-Fiction",
+  "title": "Factfulness",
+  "authors": [
+   "Hans Rosling"
+  ],
+  "cover_id": 8186237,
+  "isbn13": "9781473637467",
+  "year": 2018,
+  "publisher": "Hachette UK",
+  "pages": 352,
+  "ol_key": "/works/OL17877260W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Critical thinking",
+   "Information literacy",
+   "Prejudices",
+   "Social perception",
+   "Social indicators",
+   "Quality of life"
+  ],
+  "found": true
+ },
+ {
+  "category": "Non-Fiction",
+  "title": "Quiet",
+  "authors": [
+   "Susan Cain"
+  ],
+  "cover_id": 7079753,
+  "isbn13": "9781984884367",
+  "year": 2012,
+  "publisher": "Broadway Books",
+  "pages": 368,
+  "ol_key": "/works/OL16484595W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Extraversion",
+   "Introverts",
+   "Interpersonal relations",
+   "Introversion",
+   "New York Times bestseller",
+   "Reading Level-Grade 11"
+  ],
+  "found": true
+ },
+ {
+  "category": "Mystery",
+  "title": "The Hound of the Baskervilles",
+  "authors": [
+   "Arthur Conan Doyle"
+  ],
+  "cover_id": 8063264,
+  "isbn13": "9789879423134",
+  "year": 1900,
+  "publisher": "Nemesis Kitap",
+  "pages": 207,
+  "ol_key": "/works/OL262454W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "crime novel",
+   "English Civil War",
+   "mires",
+   "tors",
+   "tombs",
+   "Dogs"
+  ],
+  "found": true
+ },
+ {
+  "category": "Mystery",
+  "title": "Murder on the Orient Express",
+  "authors": [
+   "Agatha Christie"
+  ],
+  "cover_id": 11100465,
+  "isbn13": "9780745168197",
+  "year": 1933,
+  "publisher": "Planeta",
+  "pages": 240,
+  "ol_key": "/works/OL471576W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Agatha Christie",
+   "P.I.",
+   "Hercule Poirot",
+   "Detective",
+   "Murder",
+   "Mystery"
+  ],
+  "found": true
+ },
+ {
+  "category": "Mystery",
+  "title": "And Then There Were None",
+  "authors": [
+   "Agatha Christie"
+  ],
+  "cover_id": 11172296,
+  "isbn13": "9780671706081",
+  "year": 1939,
+  "publisher": "LGF",
+  "pages": 222,
+  "ol_key": "/works/OL471565W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Roman policier",
+   "French language materials",
+   "Lectures et morceaux choisis",
+   "cyanide poisoning",
+   "chloral hydrate",
+   "potassium cyanide"
+  ],
+  "found": true
+ },
+ {
+  "category": "Mystery",
+  "title": "The Girl with the Dragon Tattoo",
+  "authors": [
+   "Stieg Larsson"
+  ],
+  "cover_id": 15479019,
+  "isbn13": "9780857055538",
+  "year": 2008,
+  "publisher": "MacLehose Press",
+  "pages": 546,
+  "ol_key": "/works/OL44102866W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Mystery",
+  "title": "Gone Girl",
+  "authors": [
+   "Gillian Flynn"
+  ],
+  "cover_id": 8368314,
+  "isbn13": "9781594136054",
+  "year": 2011,
+  "publisher": "Weidenfeld & Nicolson",
+  "pages": 475,
+  "ol_key": "/works/OL16239762W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Married people",
+   "Crimes against",
+   "Wives",
+   "Husbands",
+   "FICTION / Thrillers",
+   "FICTION / Suspense"
+  ],
+  "found": true
+ },
+ {
+  "category": "Mystery",
+  "title": "The Da Vinci Code",
+  "authors": [
+   "Dan Brown"
+  ],
+  "cover_id": 9255229,
+  "isbn13": "9783785749029",
+  "year": 2003,
+  "publisher": "Planeta",
+  "pages": 489,
+  "ol_key": "/works/OL76837W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Suspense & Thriller",
+   "Spiritual Fiction",
+   "hieros gamos",
+   "Priory of Sion",
+   "Holy Grail",
+   "Vitruvian Man"
+  ],
+  "found": true
+ },
+ {
+  "category": "Mystery",
+  "title": "The Silent Patient",
+  "authors": [
+   "Alex Michaelides"
+  ],
+  "cover_id": 9407338,
+  "isbn13": "9781250301703",
+  "year": 2018,
+  "publisher": "DEBOLSILLO",
+  "pages": 352,
+  "ol_key": "/works/OL19096402W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Fiction, psychological",
+   "Fiction, thrillers",
+   "London (england), fiction",
+   "Artists, fiction",
+   "Marriage, fiction",
+   "New York Times bestseller"
+  ],
+  "found": true
+ },
+ {
+  "category": "Mystery",
+  "title": "A Study in Scarlet",
+  "authors": [
+   "Arthur Conan Doyle"
+  ],
+  "cover_id": 13405534,
+  "isbn13": "9788475250182",
+  "year": 1887,
+  "publisher": "Quality Paperback Book Club",
+  "pages": 162,
+  "ol_key": "/works/OL262496W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Action & Adventure Fiction",
+   "aortic aneurysm",
+   "Battle of Maiwand",
+   "Blessing and cursing",
+   "Children's fiction",
+   "Classics"
+  ],
+  "found": true
+ },
+ {
+  "category": "Mystery",
+  "title": "The Big Sleep",
+  "authors": [
+   "Raymond Chandler"
+  ],
+  "cover_id": 7268475,
+  "isbn13": "9781597770521",
+  "year": 1939,
+  "publisher": "Knopf Doubleday Publishing Group",
+  "pages": 229,
+  "ol_key": "/works/OL15400582W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Fiction",
+   "Private investigators",
+   "Detective and mystery stories",
+   "Women",
+   "General",
+   "California, fiction"
+  ],
+  "found": true
+ },
+ {
+  "category": "Horror",
+  "title": "Dracula",
+  "authors": [
+   "Bram Stoker"
+  ],
+  "cover_id": 12216503,
+  "isbn13": "9780754055471",
+  "year": 1897,
+  "publisher": "Yoyo Music USA Inc",
+  "pages": 384,
+  "ol_key": "/works/OL85892W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "English literature",
+   "Fiction",
+   "Horror",
+   "Horror stories",
+   "Horror tales",
+   "Monsters"
+  ],
+  "found": true
+ },
+ {
+  "category": "Horror",
+  "title": "Frankenstein",
+  "authors": [
+   "Mary Shelley"
+  ],
+  "cover_id": 12356249,
+  "isbn13": "9780030564727",
+  "year": 1818,
+  "publisher": "Dutton",
+  "pages": 240,
+  "ol_key": "/works/OL450063W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Fiction",
+   "Scientists",
+   "Monsters",
+   "Fiction, horror",
+   "Physicians, fiction",
+   "Scientists, fiction"
+  ],
+  "found": true
+ },
+ {
+  "category": "Horror",
+  "title": "The Shining",
+  "authors": [
+   "Stephen King"
+  ],
+  "cover_id": 12376585,
+  "isbn13": "9780385121675",
+  "year": 1977,
+  "publisher": "Publicações Europa-América",
+  "pages": 506,
+  "ol_key": "/works/OL81633W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Fiction",
+   "demonology",
+   "precognition",
+   "gothic & horror",
+   "supernatural thrillers",
+   "ghost fiction"
+  ],
+  "found": true
+ },
+ {
+  "category": "Horror",
+  "title": "It",
+  "authors": [
+   "Stephen King"
+  ],
+  "cover_id": 8569284,
+  "isbn13": "9780340364772",
+  "year": 1986,
+  "publisher": "New American Library",
+  "pages": 1168,
+  "ol_key": "/works/OL81613W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Schwinn bicycles",
+   "catatonia",
+   "blood oaths",
+   "Omniscience",
+   "mummies",
+   "lepers"
+  ],
+  "found": true
+ },
+ {
+  "category": "Horror",
+  "title": "The Haunting of Hill House",
+  "authors": [
+   "Shirley Jackson"
+  ],
+  "cover_id": 4289014,
+  "isbn13": "9781441780829",
+  "year": 1959,
+  "publisher": "Audio Literature",
+  "pages": 246,
+  "ol_key": "/works/OL3171069W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Haunted houses",
+   "Fiction",
+   "Large type books",
+   "Casas embrujadas",
+   "Cuentos de terror",
+   "Ficción"
+  ],
+  "found": true
+ },
+ {
+  "category": "Horror",
+  "title": "The Strange Case of Dr. Jekyll and Mr. Hyde",
+  "authors": [
+   "Robert Louis Stevenson"
+  ],
+  "cover_id": 295773,
+  "isbn13": "9780237522810",
+  "year": 1875,
+  "publisher": "E P Dutton",
+  "pages": 130,
+  "ol_key": "/works/OL24156W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Fiction",
+   "Physicians",
+   "Physicians in fiction",
+   "Multiple personality",
+   "Ficción",
+   "Médicos"
+  ],
+  "found": true
+ },
+ {
+  "category": "Horror",
+  "title": "Carrie",
+  "authors": [
+   "Stephen King"
+  ],
+  "cover_id": 9256043,
+  "isbn13": "9780450030345",
+  "year": 1974,
+  "publisher": "Plaza & Janés",
+  "pages": 255,
+  "ol_key": "/works/OL81626W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "occult & supernatural fiction",
+   "psychological thrillers",
+   "Fiction",
+   "Horror",
+   "American Horror tales",
+   "Epistolary novel"
+  ],
+  "found": true
+ },
+ {
+  "category": "Horror",
+  "title": "The Exorcist",
+  "authors": [
+   "William Peter Blatty"
+  ],
+  "cover_id": 12715730,
+  "isbn13": "9780553247695",
+  "year": 1971,
+  "publisher": "Ekdose",
+  "pages": 400,
+  "ol_key": "/works/OL927199W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Fiction",
+   "Horror",
+   "demonic possession",
+   "Gothic Revival",
+   "priests",
+   "bishops"
+  ],
+  "found": true
+ },
+ {
+  "category": "History",
+  "title": "The Silk Roads",
+  "authors": [
+   "Peter Frankopan"
+  ],
+  "cover_id": 8963642,
+  "isbn13": "9781408839973",
+  "year": 2015,
+  "publisher": "Bloomsbury Children's Books",
+  "pages": 128,
+  "ol_key": "/works/OL19666939W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "East and West",
+   "HISTORY / World",
+   "Trade routes",
+   "Acculturation",
+   "TRAVEL / Asia / China",
+   "Imperialism"
+  ],
+  "found": true
+ },
+ {
+  "category": "History",
+  "title": "A People's History of the United States",
+  "authors": [
+   "Howard Zinn"
+  ],
+  "cover_id": 10592817,
+  "isbn13": "9780965607414",
+  "year": 1980,
+  "publisher": "Tandem Library",
+  "pages": 695,
+  "ol_key": "/works/OL50283W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "New York Times bestseller",
+   "History",
+   "Historia",
+   "Civilización",
+   "História dos estados unidos",
+   "United states, history"
+  ],
+  "found": true
+ },
+ {
+  "category": "History",
+  "title": "The Guns of August",
+  "authors": [
+   "Barbara Tuchman"
+  ],
+  "cover_id": 6616967,
+  "isbn13": "9780786165759",
+  "year": 1962,
+  "publisher": "Brand: Tess Press / Black Dog Leventhal Publishers",
+  "pages": 575,
+  "ol_key": "/works/OL3378527W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Campaigns",
+   "European War, 1914-1918",
+   "Western Front",
+   "World War, 1914-1918",
+   "open_syllabus_project",
+   "Modern History"
+  ],
+  "found": true
+ },
+ {
+  "category": "History",
+  "title": "SPQR",
+  "authors": [
+   "Mary Beard"
+  ],
+  "cover_id": 7418788,
+  "isbn13": "9788498929553",
+  "year": 2015,
+  "publisher": "Profile Books Limited",
+  "pages": 644,
+  "ol_key": "/works/OL17340134W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Historia",
+   "History",
+   "Rome, history",
+   "Histoire",
+   "Antike",
+   "Romerska riket"
+  ],
+  "found": true
+ },
+ {
+  "category": "History",
+  "title": "The Rise and Fall of the Third Reich",
+  "authors": [
+   "William L. Shirer"
+  ],
+  "cover_id": 6558536,
+  "isbn13": "9780671624217",
+  "year": 1734,
+  "publisher": "Stock",
+  "pages": 1249,
+  "ol_key": "/works/OL47181W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "National Book Award Winner",
+   "Third Reich",
+   "National socialism",
+   "History",
+   "World War, 1939-1945",
+   "Germany, history, 1933-1945"
+  ],
+  "found": true
+ },
+ {
+  "category": "History",
+  "title": "Freedom at Midnight",
+  "authors": [
+   "Larry Collins"
+  ],
+  "cover_id": 4410,
+  "isbn13": "9780002160551",
+  "year": 1975,
+  "publisher": "Vikas",
+  "pages": 564,
+  "ol_key": "/works/OL1751683W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Politics and government",
+   "History",
+   "History / India",
+   "India, history, 1947-"
+  ],
+  "found": true
+ },
+ {
+  "category": "History",
+  "title": "The Muqaddimah",
+  "authors": [
+   "Ibn Khaldun"
+  ],
+  "cover_id": 440215,
+  "isbn13": "9782727400318",
+  "year": 1858,
+  "publisher": "al-Dār al-Tūnisīyah",
+  "pages": 512,
+  "ol_key": "/works/OL1597257W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Early works to 1800",
+   "Philosophy",
+   "Civilization",
+   "History",
+   "Arab countries",
+   "Civilization, Islamic"
+  ],
+  "found": true
+ },
+ {
+  "category": "History",
+  "title": "The Anarchy",
+  "authors": [
+   "William Dalrymple"
+  ],
+  "cover_id": 9134924,
+  "isbn13": "9781635575804",
+  "year": 2019,
+  "publisher": "Bloomsbury Publishing USA",
+  "pages": 576,
+  "ol_key": "/works/OL20470129W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "New York Times reviewed",
+   "Asia, history",
+   "History",
+   "Government policy",
+   "Economic conditions",
+   "Economic history"
+  ],
+  "found": true
+ },
+ {
+  "category": "History",
+  "title": "India After Gandhi",
+  "authors": [
+   "Ramachandra Guha"
+  ],
+  "cover_id": 6821235,
+  "isbn13": "9780330396110",
+  "year": 2007,
+  "publisher": "Harper Perennial",
+  "pages": 893,
+  "ol_key": "/works/OL15858520W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Political History",
+   "Histoire",
+   "History",
+   "Politics and government",
+   "New York Times reviewed",
+   "Gandhi, mahatma, 1869-1948"
+  ],
+  "found": true
+ },
+ {
+  "category": "Science",
+  "title": "A Brief History of Time",
+  "authors": [
+   "Stephen Hawking"
+  ],
+  "cover_id": 10432365,
+  "isbn13": "9780553173253",
+  "year": 1988,
+  "publisher": "Recorded Books",
+  "pages": 241,
+  "ol_key": "/works/OL1892617W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Cosmologie",
+   "Temps (durée)",
+   "Espace-temps",
+   "Vulgarisation scientifique",
+   "Univers",
+   "Espace extraterrestre"
+  ],
+  "found": true
+ },
+ {
+  "category": "Science",
+  "title": "Cosmos",
+  "authors": [
+   "Carl Sagan"
+  ],
+  "cover_id": 8283901,
+  "isbn13": "9788377858820",
+  "year": 1980,
+  "publisher": "Abacus",
+  "pages": 363,
+  "ol_key": "/works/OL15829966W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Ouvrages de vulgarisation",
+   "Astronomie",
+   "Astronomy",
+   "Popular works",
+   "History",
+   "Science"
+  ],
+  "found": true
+ },
+ {
+  "category": "Science",
+  "title": "The Selfish Gene",
+  "authors": [
+   "Richard Dawkins"
+  ],
+  "cover_id": 133936,
+  "isbn13": "9788434583634",
+  "year": 1976,
+  "publisher": "Springer-Verlag",
+  "pages": 352,
+  "ol_key": "/works/OL1966488W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Evolution (Biology)",
+   "Genetics",
+   "Sociobiology",
+   "Behavior genetics",
+   "Genetica",
+   "Etologia Animal"
+  ],
+  "found": true
+ },
+ {
+  "category": "Science",
+  "title": "The Gene",
+  "authors": [
+   "Siddhartha Mukherjee"
+  ],
+  "cover_id": 11320163,
+  "isbn13": "9781410490087",
+  "year": 2016,
+  "publisher": "Large Print Press",
+  "pages": 605,
+  "ol_key": "/works/OL17762235W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "history",
+   "genes",
+   "medical ethics",
+   "abortion",
+   "prenatal tests",
+   "AIDS"
+  ],
+  "found": true
+ },
+ {
+  "category": "Science",
+  "title": "The Origin of Species",
+  "authors": [
+   "Charles Darwin"
+  ],
+  "cover_id": 7153600,
+  "isbn13": "9780804461054",
+  "year": 1859,
+  "publisher": "Rand, McNally",
+  "pages": 502,
+  "ol_key": "/works/OL515051W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Evolution",
+   "Evolution (Biology)",
+   "Evolución",
+   "Natural selection",
+   "Nonfiction",
+   "Classic Literature"
+  ],
+  "found": true
+ },
+ {
+  "category": "Science",
+  "title": "Astrophysics for People in a Hurry",
+  "authors": [
+   "Neil deGrasse Tyson"
+  ],
+  "cover_id": 7984709,
+  "isbn13": "9788449333934",
+  "year": 2017,
+  "publisher": "Blackstone Audiobooks",
+  "pages": 209,
+  "ol_key": "/works/OL17710047W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Astrophysics",
+   "Science",
+   "Cosmology",
+   "Universe",
+   "Space and time",
+   "SCIENCE / Space Science"
+  ],
+  "found": true
+ },
+ {
+  "category": "Science",
+  "title": "The Elegant Universe",
+  "authors": [
+   "Brian Greene"
+  ],
+  "cover_id": 1007630,
+  "isbn13": "9781446477779",
+  "year": 1999,
+  "publisher": "Berliner Taschenbuch Verlag",
+  "pages": 456,
+  "ol_key": "/works/OL7920347W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Superstring theories",
+   "Cosmology",
+   "Superstringtheorie",
+   "Gro©e Vereinheitlichung",
+   "Cosmologie",
+   "Große Vereinheitlichung"
+  ],
+  "found": true
+ },
+ {
+  "category": "Science",
+  "title": "Silent Spring",
+  "authors": [
+   "Rachel Carson"
+  ],
+  "cover_id": 3825693,
+  "isbn13": "9780395166116",
+  "year": 1962,
+  "publisher": "Critica",
+  "pages": 336,
+  "ol_key": "/works/OL1884862W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Pesticides",
+   "Biological control",
+   "Toxicology",
+   "Pesticides and wildlife",
+   "Insect pests",
+   "Environmental aspects"
+  ],
+  "found": true
+ },
+ {
+  "category": "Technology",
+  "title": "The Innovators",
+  "authors": [
+   "Walter Isaacson"
+  ],
+  "cover_id": 7313659,
+  "isbn13": "9781471138805",
+  "year": 2014,
+  "publisher": "Simon & Schuster, Incorporated",
+  "pages": 583,
+  "ol_key": "/works/OL17074268W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Biography",
+   "Computer scientists",
+   "History",
+   "Internet",
+   "Computer science",
+   "Bell Telephone Laboratories"
+  ],
+  "found": true
+ },
+ {
+  "category": "Technology",
+  "title": "Steve Jobs",
+  "authors": [
+   "Walter Isaacson"
+  ],
+  "cover_id": 12374726,
+  "isbn13": "9788535919714",
+  "year": 2011,
+  "publisher": "Debate",
+  "pages": 664,
+  "ol_key": "/works/OL16085155W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "History",
+   "Inc Apple Computer",
+   "Computer engineers",
+   "Businesspeople",
+   "Biography",
+   "New York Times bestseller"
+  ],
+  "found": true
+ },
+ {
+  "category": "Technology",
+  "title": "Hackers",
+  "authors": [
+   "Steven Levy"
+  ],
+  "cover_id": 106396,
+  "isbn13": "9780140232691",
+  "year": 1984,
+  "publisher": "PENGUIN BOOKS LTD",
+  "pages": 456,
+  "ol_key": "/works/OL804638W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Computer programming",
+   "Electronic digital computers",
+   "Programming",
+   "Computer hackers",
+   "History",
+   "Internet"
+  ],
+  "found": true
+ },
+ {
+  "category": "Technology",
+  "title": "The Soul of a New Machine",
+  "authors": [
+   "Tracy Kidder"
+  ],
+  "cover_id": 5290886,
+  "isbn13": "9781478939597",
+  "year": 1981,
+  "publisher": "Thorndike Press",
+  "pages": 293,
+  "ol_key": "/works/OL98218W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "minicomputers",
+   "Informatica",
+   "Ordinateurs",
+   "Design and construction",
+   "Ouvrages de vulgarisation",
+   "Computer engineering"
+  ],
+  "found": true
+ },
+ {
+  "category": "Technology",
+  "title": "Zero to One",
+  "authors": [
+   "Peter Thiel"
+  ],
+  "cover_id": 9002334,
+  "isbn13": "9783593501604",
+  "year": 2001,
+  "publisher": "Penguin Random House",
+  "pages": 239,
+  "ol_key": "/works/OL17078706W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Diffusion of innovations",
+   "New business enterprises",
+   "New products",
+   "Entrepreneurship",
+   "BUSINESS & ECONOMICS",
+   "POLITICAL SCIENCE"
+  ],
+  "found": true
+ },
+ {
+  "category": "Technology",
+  "title": "The Code Book",
+  "authors": [
+   "Simon Singh"
+  ],
+  "cover_id": 8231826,
+  "isbn13": "9783423330718",
+  "year": 1999,
+  "publisher": "Anchor",
+  "pages": 416,
+  "ol_key": "/works/OL31157W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Cryptography",
+   "History",
+   "Coding theory",
+   "Confidential communications",
+   "Ciphers",
+   "Codes"
+  ],
+  "found": true
+ },
+ {
+  "category": "Technology",
+  "title": "Code",
+  "authors": [
+   "Charles Petzold"
+  ],
+  "cover_id": 460968,
+  "isbn13": "9780735611313",
+  "year": 1999,
+  "publisher": "Microsoft",
+  "pages": 393,
+  "ol_key": "/works/OL1972516W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Computer programming",
+   "Coding theory",
+   "Datenverarbeitung",
+   "Computers",
+   "Hardware",
+   "Coderingstheorie"
+  ],
+  "found": true
+ },
+ {
+  "category": "Technology",
+  "title": "The Shallows",
+  "authors": [
+   "Nicholas Carr"
+  ],
+  "cover_id": 6458532,
+  "isbn13": "9780393358001",
+  "year": 2010,
+  "publisher": "W.W. Norton & Company",
+  "pages": 290,
+  "ol_key": "/works/OL15297392W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "neurobiology",
+   "human perception",
+   "computers",
+   "Physiological effect",
+   "Internet",
+   "Neuropsychology"
+  ],
+  "found": true
+ },
+ {
+  "category": "Programming",
+  "title": "Clean Code",
+  "authors": [
+   "Robert C. Martin"
+  ],
+  "cover_id": 8065615,
+  "isbn13": "9782326002272",
+  "year": 2008,
+  "publisher": "Pearson Education Canada",
+  "pages": 444,
+  "ol_key": "/works/OL17618370W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Agile software development",
+   "Reliability",
+   "Computer software",
+   "Coding theory"
+  ],
+  "found": true
+ },
+ {
+  "category": "Programming",
+  "title": "The Pragmatic Programmer",
+  "authors": [
+   "Andrew Hunt"
+  ],
+  "cover_id": 10143650,
+  "isbn13": "9785342616224",
+  "year": 1999,
+  "publisher": "PEARSON INDIA",
+  "pages": 352,
+  "ol_key": "/works/OL5748544W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Computer programming",
+   "Vocational education",
+   "Projectmanagement",
+   "Métodos ágeis",
+   "Programmeren (computers)",
+   "Beroepskwalificaties"
+  ],
+  "found": true
+ },
+ {
+  "category": "Programming",
+  "title": "Design Patterns",
+  "authors": [
+   "Erich Gamma"
+  ],
+  "cover_id": 6601119,
+  "isbn13": "9789043002172",
+  "year": 1995,
+  "publisher": "AW",
+  "pages": 395,
+  "ol_key": "/works/OL6030812W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Reusability",
+   "Computer software",
+   "Software patterns",
+   "Entwurfsmuster",
+   "Softwarewiederverwendung",
+   "Programas para computadoras"
+  ],
+  "found": true
+ },
+ {
+  "category": "Programming",
+  "title": "Introduction to Algorithms",
+  "authors": [
+   "Thomas H. Cormen"
+  ],
+  "cover_id": 2341462,
+  "isbn13": "9788120340077",
+  "year": 1990,
+  "publisher": "The MIT Press",
+  "pages": 1292,
+  "ol_key": "/works/OL4781294W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Algorithms",
+   "Computer algorithms",
+   "Computer programming",
+   "open_syllabus_project",
+   "Programming",
+   "Algorithmes"
+  ],
+  "found": true
+ },
+ {
+  "category": "Programming",
+  "title": "Refactoring",
+  "authors": [
+   "Martin Fowler"
+  ],
+  "cover_id": 7087623,
+  "isbn13": "9780201485677",
+  "year": 1999,
+  "publisher": "Addison-Wesley Professional",
+  "pages": null,
+  "ol_key": "/works/OL16551230W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Software refactoring"
+  ],
+  "found": true
+ },
+ {
+  "category": "Programming",
+  "title": "Code Complete",
+  "authors": [
+   "Steve McConnell"
+  ],
+  "cover_id": 461500,
+  "isbn13": "9780735691254",
+  "year": 1993,
+  "publisher": "Microsoft GmbH",
+  "pages": 914,
+  "ol_key": "/works/OL2722063W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Development",
+   "Programmeren (computers)",
+   "Programmatuurtechniek",
+   "Handbooks, manuals",
+   "Computer software",
+   "Développement"
+  ],
+  "found": true
+ },
+ {
+  "category": "Programming",
+  "title": "Eloquent JavaScript",
+  "authors": [
+   "Marijn Haverbeke"
+  ],
+  "cover_id": 7082166,
+  "isbn13": "9781593276614",
+  "year": 2009,
+  "publisher": "No Starch Press, Incorporated",
+  "pages": 446,
+  "ol_key": "/works/OL15444205W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Computer science",
+   "JavaScript",
+   "Programming Languages"
+  ],
+  "found": true
+ },
+ {
+  "category": "Programming",
+  "title": "Structure and Interpretation of Computer Programs",
+  "authors": [
+   "Harold Abelson"
+  ],
+  "cover_id": 149338,
+  "isbn13": "9780070004221",
+  "year": 1985,
+  "publisher": "MIT Press Ltd",
+  "pages": 542,
+  "ol_key": "/works/OL3267304W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Computer programming",
+   "mirror",
+   "pdf.yt",
+   "Computer science",
+   "Programmeren (computers)",
+   "Computers"
+  ],
+  "found": true
+ },
+ {
+  "category": "Programming",
+  "title": "The C Programming Language",
+  "authors": [
+   "Brian W. Kernighan"
+  ],
+  "cover_id": 6684943,
+  "isbn13": "9780133086232",
+  "year": 1978,
+  "publisher": "Prentice Hall PTR",
+  "pages": 274,
+  "ol_key": "/works/OL4617640W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "C (Computer program language)",
+   "C (programmeertaal)",
+   "C (Langage de programmation)",
+   "Computers",
+   "Software",
+   "open_syllabus_project"
+  ],
+  "found": true
+ },
+ {
+  "category": "Artificial Intelligence",
+  "title": "Artificial Intelligence: A Modern Approach",
+  "authors": [
+   "Stuart Russell"
+  ],
+  "cover_id": null,
+  "isbn13": null,
+  "year": null,
+  "publisher": null,
+  "pages": null,
+  "ol_key": null,
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": false
+ },
+ {
+  "category": "Artificial Intelligence",
+  "title": "Life 3.0",
+  "authors": [
+   "Max Tegmark"
+  ],
+  "cover_id": 10239283,
+  "isbn13": "9788430619627",
+  "year": 2017,
+  "publisher": "Maven Publishing",
+  "pages": 384,
+  "ol_key": "/works/OL19717530W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Moral and ethical aspects",
+   "Technological forecasting",
+   "Social aspects",
+   "Philosophy",
+   "Artificial intelligence",
+   "Automation"
+  ],
+  "found": true
+ },
+ {
+  "category": "Artificial Intelligence",
+  "title": "Superintelligence",
+  "authors": [
+   "Nick Bostrom"
+  ],
+  "cover_id": 8039542,
+  "isbn13": "9788594540607",
+  "year": 2014,
+  "publisher": "TEELL",
+  "pages": 352,
+  "ol_key": "/works/OL17319280W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Moral and ethical aspects",
+   "Cognitive science",
+   "Artificial intelligence",
+   "Social aspects",
+   "Philosophy",
+   "Computers and civilization"
+  ],
+  "found": true
+ },
+ {
+  "category": "Artificial Intelligence",
+  "title": "Deep Learning",
+  "authors": [
+   "Ian Goodfellow"
+  ],
+  "cover_id": 8086288,
+  "isbn13": "9780262337373",
+  "year": 2016,
+  "publisher": "MIT Press",
+  "pages": 800,
+  "ol_key": "/works/OL17801809W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Machine learning",
+   "Apprentissage automatique",
+   "Computers and IT",
+   "Maschinelles Lernen",
+   "Electronic books",
+   "Kunstmatige intelligentie"
+  ],
+  "found": true
+ },
+ {
+  "category": "Artificial Intelligence",
+  "title": "Human Compatible",
+  "authors": [
+   "Stuart Russell"
+  ],
+  "cover_id": 11264186,
+  "isbn13": "9780141987507",
+  "year": 2019,
+  "publisher": "Viking",
+  "pages": 349,
+  "ol_key": "/works/OL20492448W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Safety measures",
+   "Risk assessment",
+   "Social aspects",
+   "Accidents",
+   "Artificial intelligence",
+   "Automation"
+  ],
+  "found": true
+ },
+ {
+  "category": "Artificial Intelligence",
+  "title": "The Master Algorithm",
+  "authors": [
+   "Pedro Domingos"
+  ],
+  "cover_id": 9321915,
+  "isbn13": "9780465061921",
+  "year": 2015,
+  "publisher": "Basic Books",
+  "pages": 352,
+  "ol_key": "/works/OL19663805W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Algorithms",
+   "Mathematics",
+   "Philosophy",
+   "Artificial intelligence",
+   "Social aspects",
+   "Information society"
+  ],
+  "found": true
+ },
+ {
+  "category": "Artificial Intelligence",
+  "title": "AI Superpowers",
+  "authors": [
+   "Kai-Fu Lee"
+  ],
+  "cover_id": 8276796,
+  "isbn13": "9781328545862",
+  "year": 2018,
+  "publisher": "Mariner Books",
+  "pages": 264,
+  "ol_key": "/works/OL17994504W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Economic aspects",
+   "Artificial intelligence",
+   "Technology, economic aspects",
+   "nyt:business-books=2018-10-07",
+   "New York Times bestseller",
+   "Intelligence artificielle"
+  ],
+  "found": true
+ },
+ {
+  "category": "Artificial Intelligence",
+  "title": "Hands-On Machine Learning with Scikit-Learn",
+  "authors": [
+   "Aurelien Geron"
+  ],
+  "cover_id": 9388208,
+  "isbn13": "9781492032649",
+  "year": 2019,
+  "publisher": "O'Reilly Media, Incorporated",
+  "pages": 856,
+  "ol_key": "/works/OL20709638W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "machine learning",
+   "Mathematics"
+  ],
+  "found": true
+ },
+ {
+  "category": "Business",
+  "title": "Good to Great",
+  "authors": [
+   "Jim Collins"
+  ],
+  "cover_id": 7431270,
+  "isbn13": "9780066620992",
+  "year": 2001,
+  "publisher": "HarperBusiness",
+  "pages": 300,
+  "ol_key": "/works/OL3486275W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Leadership",
+   "Technological innovations",
+   "Management",
+   "Strategic planning",
+   "Organizational change",
+   "Success in business"
+  ],
+  "found": true
+ },
+ {
+  "category": "Business",
+  "title": "The Lean Startup",
+  "authors": [
+   "Eric Ries"
+  ],
+  "cover_id": 7104760,
+  "isbn13": "9783868815672",
+  "year": 2011,
+  "publisher": "Portfolio Penguin",
+  "pages": 336,
+  "ol_key": "/works/OL16086010W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "New York Times bestseller",
+   "New business enterprises",
+   "Organizational effectiveness",
+   "Consumers' preferences",
+   "Consumer behavior",
+   "Entrepreneurship"
+  ],
+  "found": true
+ },
+ {
+  "category": "Business",
+  "title": "Built to Last",
+  "authors": [
+   "Jim Collins"
+  ],
+  "cover_id": 684195,
+  "isbn13": "9780712661546",
+  "year": 1994,
+  "publisher": "HarperBusiness",
+  "pages": 355,
+  "ol_key": "/works/OL3486276W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Success in business",
+   "Industrial management",
+   "Entrepreneurship",
+   "Business & Management",
+   "Business/Economics",
+   "Business & Economics"
+  ],
+  "found": true
+ },
+ {
+  "category": "Business",
+  "title": "The Innovator's Dilemma",
+  "authors": [
+   "Clayton Christensen"
+  ],
+  "cover_id": 9274687,
+  "isbn13": "9781422196021",
+  "year": 1997,
+  "publisher": "HighBridge Audio",
+  "pages": 286,
+  "ol_key": "/works/OL1999873W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Industrial management",
+   "Disruptive technologies",
+   "Success in business",
+   "Customer services",
+   "innovation",
+   "Service à la clientèle"
+  ],
+  "found": true
+ },
+ {
+  "category": "Business",
+  "title": "Start with Why",
+  "authors": [
+   "Simon Sinek"
+  ],
+  "cover_id": 6395237,
+  "isbn13": "9781596597600",
+  "year": 2009,
+  "publisher": "Portfolio",
+  "pages": 246,
+  "ol_key": "/works/OL13806374W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Business",
+   "Nonfiction",
+   "Leadership",
+   "Management",
+   "Motivational",
+   "Entrepreneurship"
+  ],
+  "found": true
+ },
+ {
+  "category": "Business",
+  "title": "The 7 Habits of Highly Effective People",
+  "authors": [
+   "Stephen R. Covey"
+  ],
+  "cover_id": 10079937,
+  "isbn13": "9780768837339",
+  "year": 1989,
+  "publisher": "Zhong guo qing nian chu ban she",
+  "pages": 374,
+  "ol_key": "/works/OL2629977W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Character",
+   "Success",
+   "Psychological aspects",
+   "Aspectos psicológicos",
+   "Carácter",
+   "Exito"
+  ],
+  "found": true
+ },
+ {
+  "category": "Business",
+  "title": "Blue Ocean Strategy",
+  "authors": [
+   "W. Chan Kim"
+  ],
+  "cover_id": 8219313,
+  "isbn13": "9781591396192",
+  "year": 2005,
+  "publisher": "Tian xia yuan jian chu ban gu fen you xian gong si",
+  "pages": 298,
+  "ol_key": "/works/OL8980380W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Market segmentation",
+   "New products",
+   "New products, management",
+   "Marketing, management",
+   "Economic competition",
+   "Planning techniques"
+  ],
+  "found": true
+ },
+ {
+  "category": "Business",
+  "title": "Shoe Dog",
+  "authors": [
+   "Phil Knight"
+  ],
+  "cover_id": 8858487,
+  "isbn13": "9781501150111",
+  "year": 2014,
+  "publisher": "Simon & Schuster",
+  "pages": 386,
+  "ol_key": "/works/OL17825802W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Business, juvenile literature",
+   "Business, biography",
+   "nyt:sports=2017-11-12",
+   "New York Times bestseller",
+   "Sporting goods industry",
+   "Nike (Firm)"
+  ],
+  "found": true
+ },
+ {
+  "category": "Finance",
+  "title": "Rich Dad Poor Dad",
+  "authors": [
+   "Robert Kiyosaki"
+  ],
+  "cover_id": 8315603,
+  "isbn13": "9781644736623",
+  "year": 1997,
+  "publisher": "Bespoke Books",
+  "pages": 243,
+  "ol_key": "/works/OL2010879W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Rich people",
+   "Personal Finance",
+   "Investments",
+   "Finanzas personales",
+   "Inversiones",
+   "Ricos"
+  ],
+  "found": true
+ },
+ {
+  "category": "Finance",
+  "title": "The Intelligent Investor",
+  "authors": [
+   "Benjamin Graham"
+  ],
+  "cover_id": 36434,
+  "isbn13": "9780062312686",
+  "year": 1949,
+  "publisher": "HarperCollins Focus",
+  "pages": 360,
+  "ol_key": "/works/OL273184W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Securities",
+   "Investments",
+   "investing",
+   "value investing",
+   "stock market",
+   "personal finance"
+  ],
+  "found": true
+ },
+ {
+  "category": "Finance",
+  "title": "The Psychology of Money",
+  "authors": [
+   "Morgan Housel"
+  ],
+  "cover_id": 10389354,
+  "isbn13": "9788408268130",
+  "year": 2020,
+  "publisher": "Morgan housel",
+  "pages": 272,
+  "ol_key": "/works/OL21640039W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Money",
+   "Consumption (Economics)",
+   "Quality of life",
+   "Attitude change",
+   "Accounting",
+   "Ethics"
+  ],
+  "found": true
+ },
+ {
+  "category": "Finance",
+  "title": "The Richest Man in Babylon",
+  "authors": [
+   "George S. Clason"
+  ],
+  "cover_id": 10491331,
+  "isbn13": "9789354401541",
+  "year": 1926,
+  "publisher": "Fingerprint Publishing",
+  "pages": 124,
+  "ol_key": "/works/OL8165007W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Business ethics",
+   "Personal Finance",
+   "Moral and ethical aspects",
+   "Wealth",
+   "Finance, Personal",
+   "Financial Management"
+  ],
+  "found": true
+ },
+ {
+  "category": "Finance",
+  "title": "A Random Walk Down Wall Street",
+  "authors": [
+   "Burton Malkiel"
+  ],
+  "cover_id": 246978,
+  "isbn13": "9780393019995",
+  "year": 1973,
+  "publisher": "Recorded Books, Inc.",
+  "pages": 440,
+  "ol_key": "/works/OL2000283W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Stocks",
+   "Investments",
+   "Gestion financière",
+   "Actions de sociétés",
+   "Valores",
+   "Actions (Titres de société)"
+  ],
+  "found": true
+ },
+ {
+  "category": "Finance",
+  "title": "The Little Book of Common Sense Investing",
+  "authors": [
+   "John C. Bogle"
+  ],
+  "cover_id": 1239500,
+  "isbn13": "9780470139271",
+  "year": 2007,
+  "publisher": "Audio Renaissance",
+  "pages": 228,
+  "ol_key": "/works/OL3928758W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Finance",
+   "Business",
+   "Nonfiction",
+   "Index mutual funds",
+   "Investments",
+   "Portfolio management"
+  ],
+  "found": true
+ },
+ {
+  "category": "Finance",
+  "title": "Your Money or Your Life",
+  "authors": [
+   "Vicki Robin"
+  ],
+  "cover_id": 6975229,
+  "isbn13": "9780140267648",
+  "year": 1992,
+  "publisher": "Robin, Vicki",
+  "pages": 376,
+  "ol_key": "/works/OL4275330W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Finanzas personales",
+   "Personal Finance",
+   "Finance, Personal.",
+   "Finance, personal"
+  ],
+  "found": true
+ },
+ {
+  "category": "Finance",
+  "title": "The Millionaire Next Door",
+  "authors": [
+   "Thomas J. Stanley"
+  ],
+  "cover_id": 797467,
+  "isbn13": "9781589794870",
+  "year": 1996,
+  "publisher": "RosettaBooks",
+  "pages": 258,
+  "ol_key": "/works/OL1986060W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Rich people",
+   "Millionaires",
+   "Richesse",
+   "Millionnaires",
+   "Saving and investment",
+   "Riches"
+  ],
+  "found": true
+ },
+ {
+  "category": "Psychology",
+  "title": "Thinking, Fast and Slow",
+  "authors": [
+   "Daniel Kahneman"
+  ],
+  "cover_id": 13290711,
+  "isbn13": "9787508633558",
+  "year": 2011,
+  "publisher": "Farrar, Straus & Giroux",
+  "pages": 528,
+  "ol_key": "/works/OL15992072W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Intuition",
+   "Thought and thinking",
+   "Reasoning",
+   "Decision making",
+   "New York Times bestseller",
+   "Thinking"
+  ],
+  "found": true
+ },
+ {
+  "category": "Psychology",
+  "title": "Influence",
+  "authors": [
+   "Robert B. Cialdini"
+  ],
+  "cover_id": 431011,
+  "isbn13": "9780061899904",
+  "year": 1983,
+  "publisher": "HarperCollins Publishers",
+  "pages": 287,
+  "ol_key": "/works/OL3902892W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Compliance",
+   "Influence (Psychology)",
+   "Nonfiction",
+   "Persuasion (Psychology)",
+   "Self-Improvement",
+   "Persuasion (Psychologie)"
+  ],
+  "found": true
+ },
+ {
+  "category": "Psychology",
+  "title": "Man's Search for Meaning",
+  "authors": [
+   "Viktor E. Frankl"
+  ],
+  "cover_id": 11203708,
+  "isbn13": "9780807067994",
+  "year": 2017,
+  "publisher": "Beacon Press",
+  "pages": 192,
+  "ol_key": "/works/OL24557376W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Psychologists, biography",
+   "Austria, biography",
+   "Logotherapy",
+   "Frankl, Viktor E",
+   "Holocaust, Jewish (1939-1945)",
+   "Autobiographies"
+  ],
+  "found": true
+ },
+ {
+  "category": "Psychology",
+  "title": "Flow",
+  "authors": [
+   "Mihaly Csikszentmihalyi"
+  ],
+  "cover_id": 11041932,
+  "isbn13": "9780060162535",
+  "year": 1990,
+  "publisher": "Harper & Row",
+  "pages": 317,
+  "ol_key": "/works/OL278571W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Nonfiction",
+   "Psychology",
+   "Lebensfreude",
+   "Flow-Erlebnis",
+   "Attention",
+   "Happiness"
+  ],
+  "found": true
+ },
+ {
+  "category": "Psychology",
+  "title": "Predictably Irrational",
+  "authors": [
+   "Dan Ariely"
+  ],
+  "cover_id": 2314080,
+  "isbn13": "9780061353239",
+  "year": 2008,
+  "publisher": "Harper Perennial",
+  "pages": 368,
+  "ol_key": "/works/OL9302660W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Economics",
+   "Psychological aspects",
+   "Decision making",
+   "Consumer behavior",
+   "Consumers",
+   "Thought and thinking"
+  ],
+  "found": true
+ },
+ {
+  "category": "Psychology",
+  "title": "Emotional Intelligence",
+  "authors": [
+   "Daniel Goleman"
+  ],
+  "cover_id": 1359485,
+  "isbn13": "9781559273824",
+  "year": 1995,
+  "publisher": "Bloomsbury Publishing Plc",
+  "pages": 383,
+  "ol_key": "/works/OL1878267W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Emotions and cognition",
+   "Intellect",
+   "Emotions",
+   "Social aspects",
+   "Emociones",
+   "Emociones y cognición"
+  ],
+  "found": true
+ },
+ {
+  "category": "Psychology",
+  "title": "The Man Who Mistook His Wife for a Hat",
+  "authors": [
+   "Oliver Sacks"
+  ],
+  "cover_id": 6986188,
+  "isbn13": "9788433973382",
+  "year": 1980,
+  "publisher": "HarperCollings",
+  "pages": 308,
+  "ol_key": "/works/OL1811898W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Neurology -",
+   "Anecdotes",
+   "Neurology",
+   "Nervous system",
+   "Mental Disorders",
+   "Psychology, pathological"
+  ],
+  "found": true
+ },
+ {
+  "category": "Psychology",
+  "title": "Mindset",
+  "authors": [
+   "Carol S. Dweck"
+  ],
+  "cover_id": 746414,
+  "isbn13": "9789867059536",
+  "year": 2006,
+  "publisher": "Keter",
+  "pages": 288,
+  "ol_key": "/works/OL2003465W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Belief and doubt",
+   "Nonfiction",
+   "Psychological aspects",
+   "Psychology",
+   "Success",
+   "Selbstbild"
+  ],
+  "found": true
+ },
+ {
+  "category": "Self Development",
+  "title": "Atomic Habits",
+  "authors": [
+   "James Clear"
+  ],
+  "cover_id": 12539702,
+  "isbn13": "9780593207093",
+  "year": 2016,
+  "publisher": "James clear",
+  "pages": 322,
+  "ol_key": "/works/OL17930368W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Habit",
+   "Habit breaking",
+   "Behavior modification",
+   "Business",
+   "psychology",
+   "Personal Growth"
+  ],
+  "found": true
+ },
+ {
+  "category": "Self Development",
+  "title": "How to Win Friends and Influence People",
+  "authors": [
+   "Dale Carnegie"
+  ],
+  "cover_id": 13314878,
+  "isbn13": "9788860411945",
+  "year": 1936,
+  "publisher": "Simon And Schuster",
+  "pages": 283,
+  "ol_key": "/works/OL1063267W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Succès",
+   "Psychologie appliquée",
+   "Psychologie applique e.",
+   "Applied Psychology",
+   "Succe  s.",
+   "Success"
+  ],
+  "found": true
+ },
+ {
+  "category": "Self Development",
+  "title": "The Power of Habit",
+  "authors": [
+   "Charles Duhigg"
+  ],
+  "cover_id": 9078085,
+  "isbn13": "9783492304078",
+  "year": 2012,
+  "publisher": "Penguin Random House",
+  "pages": 408,
+  "ol_key": "/works/OL16015154W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Social aspects",
+   "Habit",
+   "Change (Psychology)",
+   "New York Times bestseller",
+   "Popular Works",
+   "Habits"
+  ],
+  "found": true
+ },
+ {
+  "category": "Self Development",
+  "title": "Deep Work",
+  "authors": [
+   "Cal Newport"
+  ],
+  "cover_id": 7988607,
+  "isbn13": "9781455586660",
+  "year": 2016,
+  "publisher": "Little, Brown Book Group",
+  "pages": 302,
+  "ol_key": "/works/OL17713267W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Mental work",
+   "Distraction",
+   "Success",
+   "Cognition",
+   "Mental fatigue",
+   "Labor productivity"
+  ],
+  "found": true
+ },
+ {
+  "category": "Self Development",
+  "title": "The Subtle Art of Not Giving a F*ck",
+  "authors": [
+   "Mark Manson"
+  ],
+  "cover_id": 8231990,
+  "isbn13": "9789389012996",
+  "year": 2016,
+  "publisher": "HarperCollins Publishers",
+  "pages": 224,
+  "ol_key": "/works/OL17590212W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Self-realization",
+   "Conduct of life",
+   "Conducta de vida",
+   "New York Times bestseller"
+  ],
+  "found": true
+ },
+ {
+  "category": "Self Development",
+  "title": "Ikigai",
+  "authors": [
+   "Hector Garcia"
+  ],
+  "cover_id": 11300391,
+  "isbn13": "9789390085354",
+  "year": 2016,
+  "publisher": "Cornerstone Press Chicago",
+  "pages": 208,
+  "ol_key": "/works/OL19714233W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Ikigai",
+   "Longevity",
+   "Happiness",
+   "Quality of life",
+   "Japan, social conditions",
+   "Large type books"
+  ],
+  "found": true
+ },
+ {
+  "category": "Self Development",
+  "title": "Meditations",
+  "authors": [
+   "Marcus Aurelius"
+  ],
+  "cover_id": 211529,
+  "isbn13": "9781539349907",
+  "year": 1626,
+  "publisher": "Biblioteca universale Rizzoli",
+  "pages": 204,
+  "ol_key": "/works/OL1317211W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Philosophy",
+   "Nonfiction",
+   "Classics",
+   "Self-Help",
+   "Ethics",
+   "Early works to 1800"
+  ],
+  "found": true
+ },
+ {
+  "category": "Self Development",
+  "title": "Grit",
+  "authors": [
+   "Angela Duckworth"
+  ],
+  "cover_id": 7438753,
+  "isbn13": "9781501111112",
+  "year": 2016,
+  "publisher": "Simon & Schuster Audio",
+  "pages": 353,
+  "ol_key": "/works/OL17361140W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Personality",
+   "Perseverance (Ethics.)",
+   "Psychology",
+   "Success",
+   "Expectation (Psychology.)",
+   "Erfolg"
+  ],
+  "found": true
+ },
+ {
+  "category": "Islamic Books",
+  "title": "The Sealed Nectar",
+  "authors": [
+   "Safiur Rahman Mubarakpuri"
+  ],
+  "cover_id": 7319046,
+  "isbn13": "9786035001106",
+  "year": 2011,
+  "publisher": "Darussalam",
+  "pages": 654,
+  "ol_key": "/works/OL17078904W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Seerat-e-Muhammad",
+   "Sirat-e-Muhammad",
+   "Life of Muhammad",
+   "Biography of Prophet Muhammad",
+   "Sirah Rasul ALLAH",
+   "Life of the Messenger of God"
+  ],
+  "found": true
+ },
+ {
+  "category": "Islamic Books",
+  "title": "Muhammad: His Life Based on the Earliest Sources",
+  "authors": [
+   "Martin Lings"
+  ],
+  "cover_id": null,
+  "isbn13": null,
+  "year": null,
+  "publisher": null,
+  "pages": null,
+  "ol_key": null,
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": false
+ },
+ {
+  "category": "Islamic Books",
+  "title": "Riyad as-Salihin",
+  "authors": [
+   "Al-Nawawi"
+  ],
+  "cover_id": 10691520,
+  "isbn13": "9781597843331",
+  "year": 2014,
+  "publisher": "Tughra Books",
+  "pages": 560,
+  "ol_key": "/works/OL20973929W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Texts",
+   "Hadith"
+  ],
+  "found": true
+ },
+ {
+  "category": "Islamic Books",
+  "title": "The Forty Hadith",
+  "authors": [
+   "Al-Nawawi"
+  ],
+  "cover_id": 15283068,
+  "isbn13": "9781842002025",
+  "year": 2000,
+  "publisher": "Ta-Ha Publishers Ltd",
+  "pages": 167,
+  "ol_key": "/works/OL43154983W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Islamic Books",
+  "title": "Don't Be Sad",
+  "authors": [
+   "Aaidh ibn Abdullah al-Qarni"
+  ],
+  "cover_id": 14459889,
+  "isbn13": "9786035010177",
+  "year": 2008,
+  "publisher": "NOAHA",
+  "pages": 476,
+  "ol_key": "/works/OL16310798W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Islamic Books",
+  "title": "Reclaim Your Heart",
+  "authors": [
+   "Yasmin Mogahed"
+  ],
+  "cover_id": 13025974,
+  "isbn13": "9780998537337",
+  "year": 2012,
+  "publisher": "FB Pub.",
+  "pages": 168,
+  "ol_key": "/works/OL19957285W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Spirituality",
+   "Social life and customs",
+   "Muslims",
+   "Religion",
+   "Inspiration",
+   "Customs and practices"
+  ],
+  "found": true
+ },
+ {
+  "category": "Islamic Books",
+  "title": "The Reconstruction of Religious Thought in Islam",
+  "authors": [
+   "Muhammad Iqbal"
+  ],
+  "cover_id": 4968721,
+  "isbn13": "9781850340096",
+  "year": 1930,
+  "publisher": "can be had of Sh. Muhammad Ashraf",
+  "pages": 205,
+  "ol_key": "/works/OL63685W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Philosophy and religion",
+   "Islam",
+   "Histoire",
+   "Islamic religious thought"
+  ],
+  "found": true
+ },
+ {
+  "category": "Islamic Books",
+  "title": "In the Footsteps of the Prophet",
+  "authors": [
+   "Tariq Ramadan"
+  ],
+  "cover_id": 127701,
+  "isbn13": "9780195308808",
+  "year": 2006,
+  "publisher": "Oxford University Press, USA",
+  "pages": 242,
+  "ol_key": "/works/OL982352W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Islamic ethics",
+   "Conduct of life",
+   "Teachings",
+   "Mohammed",
+   "Appreciation",
+   "Muslims"
+  ],
+  "found": true
+ },
+ {
+  "category": "Islamic Books",
+  "title": "Purification of the Heart",
+  "authors": [
+   "Hamza Yusuf"
+  ],
+  "cover_id": 9798380,
+  "isbn13": "9781929694167",
+  "year": 2004,
+  "publisher": "Starlatch Books",
+  "pages": 211,
+  "ol_key": "/works/OL15906066W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Religious life",
+   "Spiritual life",
+   "Islam",
+   "Spiritual direction"
+  ],
+  "found": true
+ },
+ {
+  "category": "Educational Books",
+  "title": "Oxford Advanced Learner's Dictionary",
+  "authors": [
+   "A. S. Hornby"
+  ],
+  "cover_id": 4601387,
+  "isbn13": "9780194314237",
+  "year": 1989,
+  "publisher": "Oxford University Press, USA",
+  "pages": 1680,
+  "ol_key": "/works/OL8000723W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Dictionaries",
+   "English language"
+  ],
+  "found": true
+ },
+ {
+  "category": "Educational Books",
+  "title": "English Grammar in Use",
+  "authors": [
+   "Raymond Murphy"
+  ],
+  "cover_id": 8454904,
+  "isbn13": "9780521189392",
+  "year": 2012,
+  "publisher": "Cambridge University Press",
+  "pages": 392,
+  "ol_key": "/works/OL19341462W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Problems, exercises",
+   "Grammar",
+   "English language",
+   "English language, grammar"
+  ],
+  "found": true
+ },
+ {
+  "category": "Educational Books",
+  "title": "Word Power Made Easy",
+  "authors": [
+   "Norman Lewis"
+  ],
+  "cover_id": 9082714,
+  "isbn13": "9780747506898",
+  "year": 1949,
+  "publisher": "PENGUIN INDIA",
+  "pages": 468,
+  "ol_key": "/works/OL1578299W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Vocabulary",
+   "General",
+   "Reference",
+   "Anglais (Langue)",
+   "Glossaires, vocabulaires",
+   "Communication"
+  ],
+  "found": true
+ },
+ {
+  "category": "Educational Books",
+  "title": "Calculus",
+  "authors": [
+   "James Stewart"
+  ],
+  "cover_id": 364094,
+  "isbn13": "9780840058188",
+  "year": 1986,
+  "publisher": "Wadsworth Pub Co",
+  "pages": 1057,
+  "ol_key": "/works/OL100903W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Calculus",
+   "Problems, exercises",
+   "Analyse (wiskunde)",
+   "Calcul infinitésimal",
+   "Cálculo",
+   "Calculo numerico"
+  ],
+  "found": true
+ },
+ {
+  "category": "Educational Books",
+  "title": "Fundamentals of Physics",
+  "authors": [
+   "David Halliday"
+  ],
+  "cover_id": 1246724,
+  "isbn13": "9780471105589",
+  "year": 1970,
+  "publisher": "LTC",
+  "pages": 981,
+  "ol_key": "/works/OL2538490W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Physics",
+   "Handbooks, manuals",
+   "Physique",
+   "Fi sica",
+   "Natuurkunde",
+   "Exercices"
+  ],
+  "found": true
+ },
+ {
+  "category": "Educational Books",
+  "title": "Campbell Biology",
+  "authors": [
+   "Neil A. Campbell"
+  ],
+  "cover_id": 582019,
+  "isbn13": null,
+  "year": null,
+  "publisher": null,
+  "pages": null,
+  "ol_key": "/works/OL15153236W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Problems, exercises",
+   "Biology",
+   "Biology, Life Sciences",
+   "Science",
+   "Supplementals & Ancillaries",
+   "Science/Mathematics"
+  ],
+  "found": true
+ },
+ {
+  "category": "Educational Books",
+  "title": "The Elements of Style",
+  "authors": [
+   "William Strunk"
+  ],
+  "cover_id": 10515358,
+  "isbn13": "9780205632640",
+  "year": 1920,
+  "publisher": "Coyote Canyon Press",
+  "pages": 76,
+  "ol_key": "/works/OL38285W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "reference",
+   "Report writing",
+   "Rhetoric",
+   "Open Syllabus Project",
+   "Art d'écrire",
+   "Retorica"
+  ],
+  "found": true
+ },
+ {
+  "category": "Educational Books",
+  "title": "How to Read a Book",
+  "authors": [
+   "Mortimer J. Adler"
+  ],
+  "cover_id": 405381,
+  "isbn13": "9781476790152",
+  "year": 1940,
+  "publisher": "Blackstone Audio, Inc.",
+  "pages": 398,
+  "ol_key": "/works/OL487444W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Reading, Psychology of",
+   "Open Library Staff Picks",
+   "Psychology of Reading",
+   "Books and reading",
+   "Lecture",
+   "Reading"
+  ],
+  "found": true
+ },
+ {
+  "category": "Children's Books",
+  "title": "Charlotte's Web",
+  "authors": [
+   "E. B. White"
+  ],
+  "cover_id": 8461797,
+  "isbn13": "9780606045551",
+  "year": 1952,
+  "publisher": "Gomer",
+  "pages": 184,
+  "ol_key": "/works/OL483391W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Farm life",
+   "Animals",
+   "Juvenile fiction",
+   "Domestic animals",
+   "Fantasy",
+   "Spiders"
+  ],
+  "found": true
+ },
+ {
+  "category": "Children's Books",
+  "title": "The Little Prince",
+  "authors": [
+   "Antoine de Saint-Exupery"
+  ],
+  "cover_id": 10746692,
+  "isbn13": "9780544699588",
+  "year": 2003,
+  "publisher": "Houghton Mifflin Harcourt Publishing Company",
+  "pages": 10,
+  "ol_key": "/works/OL24259583W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Princes",
+   "Juvenile fiction",
+   "Fiction",
+   "Children's fiction",
+   "Princes, fiction"
+  ],
+  "found": true
+ },
+ {
+  "category": "Children's Books",
+  "title": "Matilda",
+  "authors": [
+   "Roald Dahl"
+  ],
+  "cover_id": 12889769,
+  "isbn13": "9780784837139",
+  "year": 1988,
+  "publisher": "Contemporary French Fiction",
+  "pages": 240,
+  "ol_key": "/works/OL45846W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "juvenile fiction",
+   "Schools",
+   "Girls",
+   "Spanish language",
+   "Translations from English",
+   "Fiction"
+  ],
+  "found": true
+ },
+ {
+  "category": "Children's Books",
+  "title": "Harry Potter and the Philosopher's Stone",
+  "authors": [
+   "J. K. Rowling"
+  ],
+  "cover_id": 15155833,
+  "isbn13": "9781855496538",
+  "year": 1997,
+  "publisher": "NXB Trke",
+  "pages": 302,
+  "ol_key": "/works/OL82563W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "series:Harry_Potter",
+   "Ghosts",
+   "Monsters",
+   "Vampires",
+   "Witches",
+   "Magic and Supernatural"
+  ],
+  "found": true
+ },
+ {
+  "category": "Children's Books",
+  "title": "The Very Hungry Caterpillar",
+  "authors": [
+   "Eric Carle"
+  ],
+  "cover_id": 7835968,
+  "isbn13": "9788494176500",
+  "year": 1969,
+  "publisher": "Amarin Printing & Publishing",
+  "pages": 26,
+  "ol_key": "/works/OL52987W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Children's fiction",
+   "Caterpillars, fiction",
+   "Toy and movable books",
+   "Fiction",
+   "Caterpillars",
+   "German language materials"
+  ],
+  "found": true
+ },
+ {
+  "category": "Children's Books",
+  "title": "Alice's Adventures in Wonderland",
+  "authors": [
+   "Lewis Carroll"
+  ],
+  "cover_id": 10527843,
+  "isbn13": "9780141199689",
+  "year": 1865,
+  "publisher": "Artemis-verlag",
+  "pages": 133,
+  "ol_key": "/works/OL138052W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Fiction, fantasy, general",
+   "JUVENILE FICTION",
+   "Fantasy & Magic",
+   "Imagination & Play",
+   "anthropomorphism",
+   "children's stories, english"
+  ],
+  "found": true
+ },
+ {
+  "category": "Children's Books",
+  "title": "The Jungle Book",
+  "authors": [
+   "Rudyard Kipling"
+  ],
+  "cover_id": 3344204,
+  "isbn13": "9798499930748",
+  "year": 1893,
+  "publisher": "Nabu Press",
+  "pages": 192,
+  "ol_key": "/works/OL19870W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Jungles",
+   "Fiction",
+   "Juvenile fiction",
+   "Animals",
+   "Novela juvenil",
+   "Selvas"
+  ],
+  "found": true
+ },
+ {
+  "category": "Children's Books",
+  "title": "Charlie and the Chocolate Factory",
+  "authors": [
+   "Roald Dahl"
+  ],
+  "cover_id": 12459564,
+  "isbn13": "9782070558315",
+  "year": 1964,
+  "publisher": "Combel Editorial, S.A.",
+  "pages": 176,
+  "ol_key": "/works/OL45790W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Childrens Media Tie-In Books",
+   "Children's Picture Books",
+   "Avarice",
+   "Behavior",
+   "Chocolat",
+   "Chocolate"
+  ],
+  "found": true
+ },
+ {
+  "category": "Children's Books",
+  "title": "Where the Wild Things Are",
+  "authors": [
+   "Maurice Sendak"
+  ],
+  "cover_id": 12720683,
+  "isbn13": "9780571519330",
+  "year": 1985,
+  "publisher": "Faber Music",
+  "pages": 47,
+  "ol_key": "/works/OL2568793W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Librettos",
+   "Operas",
+   "Juvenile drama",
+   "Juvenile",
+   "Opera"
+  ],
+  "found": true
+ },
+ {
+  "category": "Urdu Literature",
+  "title": "Raja Gidh",
+  "authors": [
+   "Bano Qudsia"
+  ],
+  "cover_id": 6715977,
+  "isbn13": "9789693505146",
+  "year": 2007,
+  "publisher": "Sange-e-Meel Publications",
+  "pages": null,
+  "ol_key": "/works/OL15695298W",
+  "public_domain": false,
+  "language": "Urdu",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Urdu Literature",
+  "title": "Aangan",
+  "authors": [
+   "Khadija Mastoor"
+  ],
+  "cover_id": null,
+  "isbn13": null,
+  "year": null,
+  "publisher": null,
+  "pages": null,
+  "ol_key": null,
+  "public_domain": false,
+  "language": "Urdu",
+  "subjects": [],
+  "found": false
+ },
+ {
+  "category": "Urdu Literature",
+  "title": "Udas Naslain",
+  "authors": [
+   "Abdullah Hussain"
+  ],
+  "cover_id": 6285208,
+  "isbn13": null,
+  "year": 1995,
+  "publisher": "Sang-e-Mil",
+  "pages": null,
+  "ol_key": "/works/OL11250160W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Urdu Literature",
+  "title": "Aag Ka Darya",
+  "authors": [
+   "Qurratulain Hyder"
+  ],
+  "cover_id": null,
+  "isbn13": null,
+  "year": null,
+  "publisher": null,
+  "pages": null,
+  "ol_key": null,
+  "public_domain": false,
+  "language": "Urdu",
+  "subjects": [],
+  "found": false
+ },
+ {
+  "category": "Urdu Literature",
+  "title": "Diwan-e-Ghalib",
+  "authors": [
+   "Mirza Ghalib"
+  ],
+  "cover_id": null,
+  "isbn13": null,
+  "year": 2003,
+  "publisher": "Ghalib Institute",
+  "pages": 859,
+  "ol_key": "/works/OL294741W",
+  "public_domain": false,
+  "language": "Urdu",
+  "subjects": [
+   "Urdu poetry",
+   "Translations into English"
+  ],
+  "found": true
+ },
+ {
+  "category": "Urdu Literature",
+  "title": "Bang-e-Dra",
+  "authors": [
+   "Muhammad Iqbal"
+  ],
+  "cover_id": null,
+  "isbn13": null,
+  "year": 1982,
+  "publisher": "Educational Book House",
+  "pages": null,
+  "ol_key": "/works/OL295754W",
+  "public_domain": false,
+  "language": "Urdu",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Urdu Literature",
+  "title": "Peer-e-Kamil",
+  "authors": [
+   "Umera Ahmed"
+  ],
+  "cover_id": null,
+  "isbn13": null,
+  "year": null,
+  "publisher": null,
+  "pages": null,
+  "ol_key": null,
+  "public_domain": false,
+  "language": "Urdu",
+  "subjects": [],
+  "found": false
+ },
+ {
+  "category": "Urdu Literature",
+  "title": "Shahab Nama",
+  "authors": [
+   "Qudratullah Shahab"
+  ],
+  "cover_id": null,
+  "isbn13": null,
+  "year": null,
+  "publisher": null,
+  "pages": null,
+  "ol_key": null,
+  "public_domain": false,
+  "language": "Urdu",
+  "subjects": [],
+  "found": false
+ },
+ {
+  "category": "Urdu Literature",
+  "title": "Toba Tek Singh",
+  "authors": [
+   "Saadat Hasan Manto"
+  ],
+  "cover_id": null,
+  "isbn13": "9788190763356",
+  "year": 2008,
+  "publisher": "Four Corners",
+  "pages": 77,
+  "ol_key": "/works/OL15084362W",
+  "public_domain": false,
+  "language": "Urdu",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "English Literature",
+  "title": "Great Expectations",
+  "authors": [
+   "Charles Dickens"
+  ],
+  "cover_id": 13322313,
+  "isbn13": "9781686710728",
+  "year": 1861,
+  "publisher": "Macmillan Collector's Library",
+  "pages": 482,
+  "ol_key": "/works/OL8721462W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Authors",
+   "Benefactors",
+   "Bildungsromans",
+   "Boys",
+   "Child and youth fiction",
+   "Classic Literature"
+  ],
+  "found": true
+ },
+ {
+  "category": "English Literature",
+  "title": "Jane Eyre",
+  "authors": [
+   "Charlotte Bronte"
+  ],
+  "cover_id": 8235363,
+  "isbn13": "9781593081171",
+  "year": 1847,
+  "publisher": "Dutton",
+  "pages": 480,
+  "ol_key": "/works/OL1095427W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Fiction",
+   "Romance",
+   "Historical\"",
+   "Charity schools, fiction",
+   "Married people, fiction",
+   "Married men"
+  ],
+  "found": true
+ },
+ {
+  "category": "English Literature",
+  "title": "Wuthering Heights",
+  "authors": [
+   "Emily Bronte"
+  ],
+  "cover_id": 12818862,
+  "isbn13": "9781535440356",
+  "year": 1846,
+  "publisher": "The Large Print Book Company",
+  "pages": 318,
+  "ol_key": "/works/OL21177W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "form:novel",
+   "genre:tragedy",
+   "genre:gothic",
+   "Children's fiction",
+   "Classic fiction",
+   "Classic Literature"
+  ],
+  "found": true
+ },
+ {
+  "category": "English Literature",
+  "title": "Hamlet",
+  "authors": [
+   "William Shakespeare"
+  ],
+  "cover_id": 8281954,
+  "isbn13": "9781522901716",
+  "year": 1603,
+  "publisher": "Ginn & Heath",
+  "pages": 189,
+  "ol_key": "/works/OL9170454W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "performing arts",
+   "Stage history",
+   "Reyes, reinas, soberanos",
+   "Venganza",
+   "History and criticism",
+   "Criticism and interpretation"
+  ],
+  "found": true
+ },
+ {
+  "category": "English Literature",
+  "title": "Nineteen Eighty-Four",
+  "authors": [
+   "George Orwell"
+  ],
+  "cover_id": 10524365,
+  "isbn13": "9789706668462",
+  "year": 1949,
+  "publisher": "Editorium, The",
+  "pages": 360,
+  "ol_key": "/works/OL1167981W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "domestic animals",
+   "Satire",
+   "Fiction",
+   "Political fiction",
+   "Science fiction",
+   "Dystopias"
+  ],
+  "found": true
+ },
+ {
+  "category": "English Literature",
+  "title": "Animal Farm",
+  "authors": [
+   "George Orwell"
+  ],
+  "cover_id": 11261770,
+  "isbn13": "9780008512217",
+  "year": 1945,
+  "publisher": "Signet",
+  "pages": 128,
+  "ol_key": "/works/OL1168007W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "classic",
+   "animal drama",
+   "Fiction, political",
+   "Fiction, satire",
+   "English literature",
+   "Fiction"
+  ],
+  "found": true
+ },
+ {
+  "category": "English Literature",
+  "title": "Middlemarch",
+  "authors": [
+   "George Eliot"
+  ],
+  "cover_id": 252882,
+  "isbn13": "9781513265964",
+  "year": 1800,
+  "publisher": "Simon & Brown",
+  "pages": 783,
+  "ol_key": "/works/OL20867W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Young women",
+   "Married people",
+   "City and town life",
+   "Fiction",
+   "Social life and customs",
+   "Married women"
+  ],
+  "found": true
+ },
+ {
+  "category": "English Literature",
+  "title": "Mrs Dalloway",
+  "authors": [
+   "Virginia Woolf"
+  ],
+  "cover_id": 6397580,
+  "isbn13": "9780156628631",
+  "year": 1925,
+  "publisher": "The Hogarth Press",
+  "pages": 224,
+  "ol_key": "/works/OL39349W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Fiction",
+   "Married women",
+   "Married women in fiction",
+   "Regret",
+   "Suicide victims in fiction",
+   "Middle-aged women"
+  ],
+  "found": true
+ },
+ {
+  "category": "English Literature",
+  "title": "Lord of the Flies",
+  "authors": [
+   "William Golding"
+  ],
+  "cover_id": 8684447,
+  "isbn13": "9781417711567",
+  "year": 1954,
+  "publisher": "Aims International Books",
+  "pages": 243,
+  "ol_key": "/works/OL455327W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "fiction",
+   "morality",
+   "boys",
+   "castaway",
+   "shipwreck",
+   "regression"
+  ],
+  "found": true
+ },
+ {
+  "category": "Biography",
+  "title": "The Diary of a Young Girl",
+  "authors": [
+   "Anne Frank"
+  ],
+  "cover_id": 13526331,
+  "isbn13": "9789352782772",
+  "year": 2001,
+  "publisher": "Rupa",
+  "pages": 320,
+  "ol_key": "/works/OL27294413W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Historical",
+   "Biography"
+  ],
+  "found": true
+ },
+ {
+  "category": "Biography",
+  "title": "Long Walk to Freedom",
+  "authors": [
+   "Nelson Mandela"
+  ],
+  "cover_id": 12702407,
+  "isbn13": "9780030565816",
+  "year": 1994,
+  "publisher": "Little, Brown Book Group Limited",
+  "pages": 643,
+  "ol_key": "/works/OL1783377W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Biography",
+   "Politics and government",
+   "Presidents",
+   "African National Congress",
+   "Civil rights workers",
+   "Political prisoners"
+  ],
+  "found": true
+ },
+ {
+  "category": "Biography",
+  "title": "I Am Malala",
+  "authors": [
+   "Malala Yousafzai"
+  ],
+  "cover_id": 9358664,
+  "isbn13": "9781484474396",
+  "year": 2012,
+  "publisher": "Hodder and Stoughton",
+  "pages": 336,
+  "ol_key": "/works/OL19669045W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Young women",
+   "Education",
+   "Biography",
+   "Crimes against",
+   "Children's rights",
+   "Women, education"
+  ],
+  "found": true
+ },
+ {
+  "category": "Biography",
+  "title": "The Autobiography of Malcolm X",
+  "authors": [
+   "Malcolm X"
+  ],
+  "cover_id": 14875135,
+  "isbn13": null,
+  "year": 1964,
+  "publisher": "Grove Press",
+  "pages": 484,
+  "ol_key": "/works/OL36522668W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Biography",
+  "title": "Wings of Fire",
+  "authors": [
+   "A. P. J. Abdul Kalam"
+  ],
+  "cover_id": 9153819,
+  "isbn13": "9788173715181",
+  "year": 1999,
+  "publisher": "Kendrīya Brela Praisa, Rāshṭrīya Dr̥shṭibādhitārtha Saṃsthāna, Samājika Nyāya evaṃ Adhikāritā Mantrālaya, Bhārata Sarakāra ke adhīna",
+  "pages": 180,
+  "ol_key": "/works/OL1037811W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Biography",
+   "Presidents",
+   "Scientists"
+  ],
+  "found": true
+ },
+ {
+  "category": "Biography",
+  "title": "Becoming",
+  "authors": [
+   "Michelle Obama"
+  ],
+  "cover_id": 8824664,
+  "isbn13": "9780593303764",
+  "year": 2018,
+  "publisher": "Agora",
+  "pages": 494,
+  "ol_key": "/works/OL17930367W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Presidentes",
+   "Legislators' spouses",
+   "Abogadas afronorteamericanas",
+   "Presidents' spouses",
+   "Esposas",
+   "Biography"
+  ],
+  "found": true
+ },
+ {
+  "category": "Biography",
+  "title": "Einstein: His Life and Universe",
+  "authors": [
+   "Walter Isaacson"
+  ],
+  "cover_id": null,
+  "isbn13": null,
+  "year": null,
+  "publisher": null,
+  "pages": null,
+  "ol_key": null,
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": false
+ },
+ {
+  "category": "Biography",
+  "title": "Jinnah of Pakistan",
+  "authors": [
+   "Stanley Wolpert"
+  ],
+  "cover_id": 4226771,
+  "isbn13": "9780195779622",
+  "year": 1984,
+  "publisher": "Kazi Pubns Inc",
+  "pages": 422,
+  "ol_key": "/works/OL8002994W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Biography",
+   "Statesmen",
+   "History",
+   "Statesmen, biography",
+   "Statesmen, asia"
+  ],
+  "found": true
+ },
+ {
+  "category": "Philosophy",
+  "title": "The Republic",
+  "authors": [
+   "Plato"
+  ],
+  "cover_id": 14377522,
+  "isbn13": "9780511897856",
+  "year": 1888,
+  "publisher": "University Press",
+  "pages": 324,
+  "ol_key": "/works/OL380265W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Utopias",
+   "Political science",
+   "Early works to 1800"
+  ],
+  "found": true
+ },
+ {
+  "category": "Philosophy",
+  "title": "Thus Spoke Zarathustra",
+  "authors": [
+   "Friedrich Nietzsche"
+  ],
+  "cover_id": 11161281,
+  "isbn13": "9780368886317",
+  "year": 2016,
+  "publisher": "Lulu.com",
+  "pages": 252,
+  "ol_key": "/works/OL24528372W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Philosophy",
+  "title": "Beyond Good and Evil",
+  "authors": [
+   "Friedrich Nietzsche"
+  ],
+  "cover_id": 14444933,
+  "isbn13": "9781542049405",
+  "year": 2017,
+  "publisher": "Amazon Publishing",
+  "pages": 224,
+  "ol_key": "/works/OL21336519W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Philosophy",
+  "title": "Sophie's World",
+  "authors": [
+   "Jostein Gaarder"
+  ],
+  "cover_id": 10563354,
+  "isbn13": "9780752818672",
+  "year": 1999,
+  "publisher": "[imprint varies",
+  "pages": 142,
+  "ol_key": "/works/OL19671516W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [],
+  "found": true
+ },
+ {
+  "category": "Philosophy",
+  "title": "The Prince",
+  "authors": [
+   "Niccolo Machiavelli"
+  ],
+  "cover_id": 12726168,
+  "isbn13": "9798747013209",
+  "year": 1515,
+  "publisher": "Sensoni",
+  "pages": 156,
+  "ol_key": "/works/OL1089297W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Classic Literature",
+   "Fiction",
+   "Ouvrages avant 1800",
+   "Science politique",
+   "Morale politique",
+   "Political science"
+  ],
+  "found": true
+ },
+ {
+  "category": "Philosophy",
+  "title": "Candide",
+  "authors": [
+   "Voltaire"
+  ],
+  "cover_id": 12736044,
+  "isbn13": "9781973885887",
+  "year": 1746,
+  "publisher": "Editions Larousse",
+  "pages": 152,
+  "ol_key": "/works/OL100672W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Conduct of life",
+   "Readers",
+   "Literatura francesa",
+   "Satire",
+   "Fiction",
+   "Civilization"
+  ],
+  "found": true
+ },
+ {
+  "category": "Philosophy",
+  "title": "Critique of Pure Reason",
+  "authors": [
+   "Immanuel Kant"
+  ],
+  "cover_id": 8462052,
+  "isbn13": "9780521657297",
+  "year": 1999,
+  "publisher": "Cambridge University Press",
+  "pages": 785,
+  "ol_key": "/works/OL17104789W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Knowledge, theory of",
+   "Causation",
+   "Reason"
+  ],
+  "found": true
+ },
+ {
+  "category": "Philosophy",
+  "title": "The Consolation of Philosophy",
+  "authors": [
+   "Boethius"
+  ],
+  "cover_id": 15264490,
+  "isbn13": "9781586174378",
+  "year": 2012,
+  "publisher": "Ignatius Press",
+  "pages": 278,
+  "ol_key": "/works/OL21801860W",
+  "public_domain": false,
+  "language": "English",
+  "subjects": [
+   "Philosophy and religion",
+   "Happiness",
+   "Early works to 1800"
+  ],
+  "found": true
+ },
+ {
+  "category": "Philosophy",
+  "title": "Tao Te Ching",
+  "authors": [
+   "Laozi"
+  ],
+  "cover_id": 662232,
+  "isbn13": "9789622019928",
+  "year": 1842,
+  "publisher": "Heilongjiang ren min chu ban she",
+  "pages": 120,
+  "ol_key": "/works/OL45499W",
+  "public_domain": true,
+  "language": "English",
+  "subjects": [
+   "Chinese Philosophy",
+   "Chinese language materials",
+   "Peace",
+   "Tao",
+   "Taoism",
+   "Ouvrages avant 1800"
+  ],
+  "found": true
+ }
+]
