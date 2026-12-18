@@ -614,8 +614,8 @@ class _SpaceHomeCard extends ConsumerWidget {
             const Text('Robot World character: '),
             SegmentedButton<String>(
               segments: const [
+                ButtonSegment(value: 'robot', label: Text('Advanced robot'), icon: Icon(Icons.smart_toy_rounded)),
                 ButtonSegment(value: 'human', label: Text('Human'), icon: Icon(Icons.directions_walk_rounded)),
-                ButtonSegment(value: 'robot', label: Text('Robot'), icon: Icon(Icons.smart_toy_rounded)),
               ],
               selected: {live.worldAvatar},
               onSelectionChanged: (s) => _save(context, ref, avatar: s.first),

@@ -19,9 +19,9 @@ import 'space_home.dart';
 /// image decoding, cached text, at most ~60 portals, and painting stops while
 /// the tab is in the background.
 class RobotWorld extends StatefulWidget {
-  const RobotWorld({super.key, required this.zones, required this.height, this.title = 'BookVerse World', this.avatar = 'human'});
+  const RobotWorld({super.key, required this.zones, required this.height, this.title = 'BookVerse World', this.avatar = 'robot'});
   final List<SpaceGroup> zones;
-  /// 'human' (a walking person) or 'robot'.
+  /// 'robot' (advanced walking mech, default) or 'human'.
   final String avatar;
   final double height;
   final String title;
@@ -431,7 +431,7 @@ class _WorldPainter extends CustomPainter {
       drawables.add((p.$2, () => _tree(canvas, cam, tr.$1, tr.$2, tr.$3, t)));
     }
     final rp = cam.p(w._x, 0, w._z);
-    if (rp != null) drawables.add((rp.$2, () => w.widget.avatar == 'robot' ? _robot(canvas, cam, t) : _human(canvas, cam, t)));
+    if (rp != null) drawables.add((rp.$2, () => w.widget.avatar == 'human' ? _human(canvas, cam, t) : _human(canvas, cam, t, mech: true)));
     drawables.sort((a, b) => b.$1.compareTo(a.$1));
     for (final d in drawables) {
       d.$2();
@@ -561,7 +561,7 @@ class _WorldPainter extends CustomPainter {
   /// A walking person: proper proportions, walk / run cycle with bending knees
   /// and swinging arms, side view when walking sideways, back view when
   /// walking away, idle breathing and a wave.
-  void _human(Canvas canvas, _Cam cam, double t) {
+  void _human(Canvas canvas, _Cam cam, double t, {bool mech = false}) {
     final g = cam.p(w._x, 0, w._z)!;
     final k = cam.scale(g.$2);
     final u = k * 1.05; // ~1.8 m tall person = 1.9 units
@@ -578,11 +578,12 @@ class _WorldPainter extends CustomPainter {
     canvas.translate(g.$1.dx, g.$1.dy - bounce);
     if (side) canvas.scale(w._face < 0 ? -1 : 1, 1);
 
-    const skin = Color(0xFFE0A87E), skinDark = Color(0xFFC68A62);
-    const shirt = Color(0xFF2563EB), shirtDark = Color(0xFF1E40AF);
-    const jeans = Color(0xFF1F2A44), jeansDark = Color(0xFF151C2E);
-    const shoe = Color(0xFFF8FAFC), sole = Color(0xFF334155);
-    const hair = Color(0xFF2B1B12);
+    // mech: brushed-steel armour, dark joints, glowing accents
+    final skin = mech ? const Color(0xFFCBD5E1) : const Color(0xFFE0A87E), skinDark = mech ? const Color(0xFF94A3B8) : const Color(0xFFC68A62);
+    final shirt = mech ? const Color(0xFFE2E8F0) : const Color(0xFF2563EB), shirtDark = mech ? const Color(0xFF94A3B8) : const Color(0xFF1E40AF);
+    final jeans = mech ? const Color(0xFF475569) : const Color(0xFF1F2A44), jeansDark = mech ? const Color(0xFF334155) : const Color(0xFF151C2E);
+    final shoe = mech ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC), sole = mech ? colors[0] : const Color(0xFF334155);
+    final hair = mech ? const Color(0xFF0F172A) : const Color(0xFF2B1B12);
     Paint fill(Color a, Color b, Rect r) => Paint()..shader = LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [a, b]).createShader(r);
 
     // limb: from (x,y) with length l and angle a (0 = straight down)
@@ -681,7 +682,82 @@ class _WorldPainter extends CustomPainter {
       }
     }
     canvas.restore();
+    if (mech) _mechParts(canvas, g.$1.translate(0, -bounce), u, t, side, back, run);
     _bubble(canvas, g.$1.translate(0, -u * 1.7), k);
+  }
+
+  /// Armour details drawn over the skeleton: helmet with scanning visor,
+  /// chest reactor, shoulder plates, knee lights, jetpack with flames.
+  void _mechParts(Canvas canvas, Offset feet, double u, double t, bool side, bool back, bool run) {
+    final glow = colors[0];
+    canvas.save();
+    canvas.translate(feet.dx, feet.dy);
+    if (side) canvas.scale(w._face < 0 ? -1 : 1, 1);
+    final shoulderY = -u * 1.45;
+    final headC = side ? Offset(u * 0.02 + (run ? u * 0.1 : u * 0.03), -u * 1.71) : Offset(0, shoulderY - u * 0.2);
+    // helmet
+    final helmet = Rect.fromCenter(center: headC, width: u * 0.32, height: u * 0.3);
+    canvas.drawRRect(RRect.fromRectAndRadius(helmet, Radius.circular(u * 0.13)), Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF8FAFC), Color(0xFF64748B)]).createShader(helmet));
+    if (!back) {
+      final visor = side
+          ? Rect.fromLTWH(headC.dx + u * 0.02, headC.dy - u * 0.06, u * 0.15, u * 0.1)
+          : Rect.fromCenter(center: headC.translate(0, u * 0.01), width: u * 0.26, height: u * 0.1);
+      canvas.drawRRect(RRect.fromRectAndRadius(visor, Radius.circular(u * 0.05)), Paint()..color = const Color(0xFF0B1120));
+      final scan = (math.sin(t * 3) * 0.5 + 0.5) * visor.width;
+      canvas.drawRect(Rect.fromLTWH(visor.left + scan - u * 0.02, visor.top + u * 0.015, u * 0.04, visor.height - u * 0.03), Paint()..color = glow);
+      canvas.drawRRect(RRect.fromRectAndRadius(visor, Radius.circular(u * 0.05)), Paint()..style = PaintingStyle.stroke..strokeWidth = u * 0.012..color = glow.withValues(alpha: 0.7));
+    } else {
+      canvas.drawRect(Rect.fromCenter(center: headC.translate(0, u * 0.03), width: u * 0.14, height: u * 0.03), Paint()..color = glow.withValues(alpha: 0.6));
+    }
+    // antenna
+    canvas.drawLine(headC.translate(u * 0.1, -u * 0.12), headC.translate(u * 0.14, -u * 0.3), Paint()..color = const Color(0xFF64748B)..strokeWidth = u * 0.02);
+    canvas.drawCircle(headC.translate(u * 0.14, -u * 0.31), u * 0.03, Paint()..color = math.sin(t * 5) > 0 ? colors[2] : colors[1]);
+    if (!side) {
+      // shoulder plates
+      for (final sx in [-1.0, 1.0]) {
+        final r = Rect.fromCenter(center: Offset(sx * u * 0.2, shoulderY + u * 0.05), width: u * 0.16, height: u * 0.12);
+        canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(u * 0.06)), Paint()..color = const Color(0xFF94A3B8));
+        canvas.drawRect(Rect.fromLTWH(r.left + u * 0.02, r.bottom - u * 0.03, r.width - u * 0.04, u * 0.015), Paint()..color = glow);
+      }
+      if (!back) {
+        // chest reactor
+        final c = Offset(0, shoulderY + u * 0.2);
+        canvas.drawCircle(c, u * 0.07, Paint()..color = const Color(0xFF0B1120));
+        canvas.drawCircle(c, u * (0.04 + 0.01 * math.sin(t * 6)), Paint()..color = glow);
+        canvas.drawCircle(c, u * 0.07, Paint()..style = PaintingStyle.stroke..strokeWidth = u * 0.012..color = glow.withValues(alpha: 0.6));
+        // abdomen plates
+        for (var i = 0; i < 3; i++) {
+          canvas.drawRect(Rect.fromLTWH(-u * 0.1, shoulderY + u * (0.32 + i * 0.06), u * 0.2, u * 0.035), Paint()..color = const Color(0xFF94A3B8));
+        }
+      } else {
+        // jetpack on the back
+        final jp = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(0, shoulderY + u * 0.25), width: u * 0.3, height: u * 0.32), Radius.circular(u * 0.06));
+        canvas.drawRRect(jp, Paint()..color = const Color(0xFF334155));
+        for (final jx in [-0.08, 0.08]) {
+          canvas.drawCircle(Offset(jx * u, jp.bottom), u * 0.045, Paint()..color = const Color(0xFF0F172A));
+        }
+      }
+      // knee lights
+      for (final sx in [-1.0, 1.0]) {
+        canvas.drawCircle(Offset(sx * u * 0.085, -u * 0.5), u * 0.025, Paint()..color = glow.withValues(alpha: 0.9));
+      }
+    } else {
+      // side: jetpack behind the back + knee light
+      final jp = RRect.fromRectAndRadius(Rect.fromLTWH(-u * 0.3, shoulderY + u * 0.08, u * 0.15, u * 0.32), Radius.circular(u * 0.05));
+      canvas.drawRRect(jp, Paint()..color = const Color(0xFF334155));
+      canvas.drawCircle(Offset(-u * 0.22, shoulderY + u * 0.2), u * 0.025, Paint()..color = glow);
+    }
+    // jet flames while running
+    if (run) {
+      final fx = side ? -u * 0.225 : 0.0;
+      final fy = side ? shoulderY + u * 0.4 : shoulderY + u * 0.41;
+      final fl = u * (0.3 + 0.12 * math.sin(t * 40));
+      for (final dx in side ? [0.0] : [-0.08 * u, 0.08 * u]) {
+        canvas.drawPath(Path()..moveTo(fx + dx - u * 0.04, fy)..lineTo(fx + dx + u * 0.04, fy)..lineTo(fx + dx, fy + fl)..close(), Paint()..color = const Color(0xFFFFA43B));
+        canvas.drawPath(Path()..moveTo(fx + dx - u * 0.02, fy)..lineTo(fx + dx + u * 0.02, fy)..lineTo(fx + dx, fy + fl * 0.6)..close(), Paint()..color = const Color(0xFFFFF3B0));
+      }
+    }
+    canvas.restore();
   }
 
   void _bubble(Canvas canvas, Offset at, double k) {
@@ -698,87 +774,6 @@ class _WorldPainter extends CustomPainter {
     canvas.drawRRect(r, Paint()..color = Colors.white);
     canvas.drawPath(Path()..moveTo(r.left + 10, r.bottom)..lineTo(r.left + 4, r.bottom + 8)..lineTo(r.left + 20, r.bottom), Paint()..color = Colors.white);
     tp.paint(canvas, Offset(r.left + 9, r.top + 6));
-  }
-
-  void _robot(Canvas canvas, _Cam cam, double t) {
-    final g = cam.p(w._x, 0, w._z)!;
-    final k = cam.scale(g.$2);
-    final moving = w._vx.abs() + w._vz.abs() > 0.4;
-    final hover = 0.25 + math.sin(t * 4) * 0.06 + (moving ? math.sin(w._walk) * 0.05 : 0);
-    final body = cam.p(w._x, 0.9 + hover, w._z)!.$1;
-    final back = w._vz < -0.5; // walking away: show the back
-    // shadow + thruster glow
-    canvas.drawOval(Rect.fromCenter(center: g.$1, width: k * 1.3, height: k * 0.35), Paint()..color = Colors.black.withValues(alpha: 0.45));
-    canvas.drawOval(Rect.fromCenter(center: g.$1, width: k * 0.8, height: k * 0.22), Paint()..color = colors[0].withValues(alpha: 0.35 + 0.2 * math.sin(t * 12)));
-    canvas.save();
-    canvas.translate(body.dx, body.dy);
-    canvas.scale(w._face < 0 ? -1 : 1, 1);
-    final u = k; // 1 world unit in px
-    final metal = Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF1F5F9), Color(0xFF94A3B8)]).createShader(Rect.fromCenter(center: Offset.zero, width: u, height: u * 1.6));
-    final dark = Paint()..color = const Color(0xFF1E293B);
-    final swing = moving ? math.sin(w._walk) * 0.5 : math.sin(t * 2) * 0.08;
-    // legs / jets
-    for (final sx in [-0.18, 0.18]) {
-      final leg = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(sx * u, u * 0.42 + (sx < 0 ? swing : -swing) * u * 0.08), width: u * 0.16, height: u * 0.3), Radius.circular(u * 0.06));
-      canvas.drawRRect(leg, dark);
-      canvas.drawCircle(Offset(sx * u, u * 0.6), u * 0.06, Paint()..color = colors[0].withValues(alpha: 0.8));
-    }
-    // jetpack + flames while running
-    if (w._sprint && moving) {
-      for (final jx in [-0.2, 0.2]) {
-        final fl = u * (0.35 + 0.15 * math.sin(t * 40 + jx * 10));
-        canvas.drawPath(Path()..moveTo(jx * u - u * 0.08, u * 0.35)..lineTo(jx * u + u * 0.08, u * 0.35)..lineTo(jx * u, u * 0.35 + fl)..close(), Paint()..color = const Color(0xFFFFA43B));
-        canvas.drawPath(Path()..moveTo(jx * u - u * 0.04, u * 0.35)..lineTo(jx * u + u * 0.04, u * 0.35)..lineTo(jx * u, u * 0.35 + fl * 0.6)..close(), Paint()..color = const Color(0xFFFFF3B0));
-      }
-    }
-    // arms (the right one waves hello when the robot stands still)
-    final wave = w._idle > 1.5 && !back;
-    for (final (sx, ph) in [(-0.42, 1.0), (0.42, -1.0)]) {
-      canvas.save();
-      canvas.translate(sx * u, -u * 0.05);
-      canvas.rotate(wave && sx > 0 ? -2.4 + math.sin(t * 8) * 0.35 : (w._near != null && sx > 0 ? -1.2 : swing * ph * 0.7));
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-u * 0.07, 0, u * 0.14, u * 0.42), Radius.circular(u * 0.07)), metal);
-      canvas.drawCircle(Offset(0, u * 0.44), u * 0.08, dark);
-      canvas.restore();
-    }
-    // torso
-    final torso = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(0, u * 0.12), width: u * 0.7, height: u * 0.6), Radius.circular(u * 0.18));
-    canvas.drawRRect(torso, metal);
-    if (!back) {
-      canvas.drawCircle(Offset(0, u * 0.14), u * 0.09, Paint()..color = colors[1].withValues(alpha: 0.6 + 0.4 * math.sin(t * 3)));
-    }
-    // head
-    final head = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(0, -u * 0.42), width: u * 0.8, height: u * 0.55), Radius.circular(u * 0.22));
-    canvas.drawRRect(head, metal);
-    if (!back) {
-      final visor = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(u * 0.04, -u * 0.42), width: u * 0.62, height: u * 0.3), Radius.circular(u * 0.14));
-      canvas.drawRRect(visor, dark);
-      final blink = (t % 3.5) < 0.12 ? 0.15 : 1.0;
-      final eye = Paint()..color = colors[0];
-      for (final ex in [-0.1, 0.2]) {
-        canvas.drawOval(Rect.fromCenter(center: Offset(ex * u, -u * 0.42), width: u * 0.12, height: u * 0.14 * blink), eye);
-      }
-    }
-    // antenna
-    canvas.drawLine(Offset(0, -u * 0.7), Offset(0, -u * 0.9), Paint()..color = const Color(0xFF64748B)..strokeWidth = u * 0.04);
-    canvas.drawCircle(Offset(0, -u * 0.93), u * 0.07, Paint()..color = (math.sin(t * 5) > 0 ? colors[2] : colors[1]));
-    canvas.restore();
-    // speech bubble
-    final say = w._near != null ? 'Open ${w._near!.item.name}?' : (w._idle > 1.5 ? 'Hi! Walk me to a portal' : null);
-    if (say != null) {
-      final tp = TextPainter(
-        text: TextSpan(text: say, style: TextStyle(color: const Color(0xFF0F172A), fontSize: (k * 0.26).clamp(10.0, 16.0), fontWeight: FontWeight.w700)),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-        ellipsis: '…',
-      )..layout(maxWidth: 220);
-      final anchor = body.translate(k * 0.5, -k * 1.25);
-      final r = RRect.fromRectAndRadius(Rect.fromLTWH(anchor.dx, anchor.dy - tp.height - 12, tp.width + 18, tp.height + 12), const Radius.circular(12));
-      canvas.drawRRect(r.shift(const Offset(0, 2)), Paint()..color = const Color(0x33000000));
-      canvas.drawRRect(r, Paint()..color = Colors.white);
-      canvas.drawPath(Path()..moveTo(r.left + 10, r.bottom)..lineTo(r.left + 4, r.bottom + 8)..lineTo(r.left + 20, r.bottom), Paint()..color = Colors.white);
-      tp.paint(canvas, Offset(r.left + 9, r.top + 6));
-    }
   }
 
   @override
