@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,7 +75,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     try {
       if (!silent && mounted) flyToCart(context, _coverKey, coverUrl: b.coverUrl, title: b.title);
       await ref.read(cartProvider.notifier).add(b.id, f, qty: _qty);
-      if (mounted && !silent) showAppSnack(context, '${f.label} added to cart', actionLabel: 'View cart', onAction: () => context.push('/cart'));
+      if (mounted && !silent) showAppSnack(context, '${f.label} added to cart', actionLabel: bvT('View cart'), onAction: () => context.push('/cart'));
       return true;
     } catch (e) {
       if (mounted) showAppSnack(context, AppException.from(e).message, error: true);
@@ -161,7 +162,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
             runSpacing: 6,
             children: [
               for (final c in b.categories) ActionChip(label: Text(c), onPressed: () => context.push('/category/${b.categorySlugs[b.categories.indexOf(c)]}')),
-              if (b.isDemoPrice) const Chip(label: Text('Demo pricing'), avatar: Icon(Icons.info_outline_rounded, size: 16)),
+              if (b.isDemoPrice) Chip(label: Text(bvT('Demo pricing')), avatar: Icon(Icons.info_outline_rounded, size: 16)),
             ],
           ),
           const SizedBox(height: 10),
@@ -169,8 +170,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
           const SizedBox(height: 4),
           InkWell(
             onTap: () => context.push('/search?author=${Uri.encodeComponent(b.authors.firstOrNull ?? '')}'),
-            child: Text(
-              'by ${b.authorLine}',
+            child: Text(bvT('by ${b.authorLine}'),
               style: t.titleMedium?.copyWith(color: AppColors.secondary, fontWeight: FontWeight.w500),
             ),
           ),
@@ -210,8 +210,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
           if (b.isDemoPrice)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'Reference prices on this demo store are illustrative and not verified retail prices.',
+              child: Text(bvT('Reference prices on this demo store are illustrative and not verified retail prices.'),
                 style: t.bodySmall?.copyWith(color: AppColors.muted),
               ),
             ),
@@ -224,7 +223,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => context.push('/sample/${b.id}'),
                     icon: const Icon(Icons.chrome_reader_mode_rounded),
-                    label: const Text('Read sample'),
+                    label: Text(bvT('Read sample')),
                   ),
                 ),
               if (b.hasSample) const SizedBox(width: 10),
@@ -232,18 +231,18 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () => SharePlus.instance.share(ShareParams(text: '${b.title} by ${b.authorLine} on BookVerse – ${Env.appUrl}/book/${b.id}')),
                   icon: const Icon(Icons.ios_share_rounded),
-                  label: const Text('Share'),
+                  label: Text(bvT('Share')),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 26),
-          Text('About this book', style: t.titleLarge),
+          Text(bvT('About this book'), style: t.titleLarge),
           const SizedBox(height: 8),
           _ExpandableText(b.description ?? 'No description available.'),
           if (b.aiSummaryAllowed) _AiSummary(bookId: b.id),
           const SizedBox(height: 22),
-          Text('Details', style: t.titleLarge),
+          Text(bvT('Details'), style: t.titleLarge),
           const SizedBox(height: 8),
           _DetailsTable(
             rows: {
@@ -326,7 +325,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                   ? const SizedBox.shrink()
                   : Column(
                       children: [
-                        const SectionHeader(title: 'Similar books'),
+                        SectionHeader(title: bvT('Similar books')),
                         BookShelf(books: list, heroPrefix: 'similar-${b.id}'),
                       ],
                     ),
@@ -348,7 +347,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
             child: FilledButton.icon(
               onPressed: () => context.push('/reader/${b.id}'),
               icon: const Icon(Icons.auto_stories_rounded),
-              label: const Text('Read now'),
+              label: Text(bvT('Read now')),
             ),
           ),
           const SizedBox(width: 10),
@@ -363,7 +362,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                 }
               },
               icon: const Icon(Icons.download_rounded),
-              label: const Text('Download PDF'),
+              label: Text(bvT('Download PDF')),
             ),
           ),
         ],
@@ -375,7 +374,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
           child: OutlinedButton.icon(
             onPressed: _busy ? null : () => _add(b),
             icon: const Icon(Icons.add_shopping_cart_rounded),
-            label: const Text('Add to cart'),
+            label: Text(bvT('Add to cart')),
           ),
         ),
         const SizedBox(width: 10),
@@ -386,7 +385,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                 : () async {
                     if (await _add(b, silent: true) && mounted) context.push('/checkout');
                   },
-            child: const Text('Buy now'),
+            child: Text(bvT('Buy now')),
           ),
         ),
       ],
@@ -441,17 +440,16 @@ class _QtyStepper extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(tooltip: 'Decrease', onPressed: value > 1 ? () => onChanged(value - 1) : null, icon: const Icon(Icons.remove_rounded)),
+        IconButton(tooltip: bvT('Decrease'), onPressed: value > 1 ? () => onChanged(value - 1) : null, icon: const Icon(Icons.remove_rounded)),
         AnimatedSwitcher(
           duration: Motion.of(context, Motion.fast),
           transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-          child: Text(
-            '$value',
+          child: Text(bvT('$value'),
             key: ValueKey(value),
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
           ),
         ),
-        IconButton(tooltip: 'Increase', onPressed: value < max ? () => onChanged(value + 1) : null, icon: const Icon(Icons.add_rounded)),
+        IconButton(tooltip: bvT('Increase'), onPressed: value < max ? () => onChanged(value + 1) : null, icon: const Icon(Icons.add_rounded)),
       ],
     ),
   );
@@ -542,7 +540,7 @@ class _AiSummaryState extends ConsumerState<_AiSummary> {
               children: [
                 Icon(Icons.auto_awesome_rounded, color: AppColors.secondary),
                 const SizedBox(width: 8),
-                Text('AI summary', style: Theme.of(context).textTheme.titleMedium),
+                Text(bvT('AI summary'), style: Theme.of(context).textTheme.titleMedium),
                 const Spacer(),
                 if (_text == null)
                   TextButton(
@@ -566,7 +564,7 @@ class _AiSummaryState extends ConsumerState<_AiSummary> {
             AnimatedSize(
               duration: Motion.of(context, Motion.slow),
               child: _text == null
-                  ? Text('A short, spoiler-free overview based on the book metadata.', style: TextStyle(color: AppColors.muted))
+                  ? Text(bvT('A short, spoiler-free overview based on the book metadata.'), style: TextStyle(color: AppColors.muted))
                   : Text(_text!, style: const TextStyle(height: 1.5)),
             ),
           ],
@@ -588,7 +586,7 @@ class _BoughtTogether extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: 'Frequently bought together'),
+        SectionHeader(title: bvT('Frequently bought together')),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Card(
@@ -613,7 +611,7 @@ class _BoughtTogether extends ConsumerWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text('Total ${Money.pkr(total)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        child: Text(bvT('Total ${Money.pkr(total)}'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                       ),
                       FilledButton(
                         onPressed: () async {
@@ -628,7 +626,7 @@ class _BoughtTogether extends ConsumerWidget {
                             if (context.mounted) showAppSnack(context, AppException.from(e).message, error: true);
                           }
                         },
-                        child: const Text('Add all'),
+                        child: Text(bvT('Add all')),
                       ),
                     ],
                   ),

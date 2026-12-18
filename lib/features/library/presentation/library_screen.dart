@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import '../../../core/animations/card_fx.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,20 +28,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget build(BuildContext context) {
     if (!ref.watch(isSignedInProvider)) {
       return Scaffold(
-        appBar: AppBar(title: const SpaceText('My Library')),
+        appBar: AppBar(title: SpaceText(bvT('My Library'))),
         body: EmptyState(
           icon: Icons.auto_stories_outlined,
-          title: 'Your digital library',
-          message: 'Sign in to read the PDFs you own on any device.',
-          actionLabel: 'Sign in',
+          title: bvT('Your digital library'),
+          message: bvT('Sign in to read the PDFs you own on any device.'),
+          actionLabel: bvT('Sign in'),
           onAction: () => context.push('/login?from=/library'),
         ),
       );
     }
     return Scaffold(
       appBar: AppBar(
-        title: const SpaceText('My Library'),
-        actions: [IconButton(tooltip: 'Reading stats', onPressed: () => context.push('/profile/goals'), icon: const Icon(Icons.insights_rounded))],
+        title: SpaceText(bvT('My Library')),
+        actions: [IconButton(tooltip: bvT('Reading stats'), onPressed: () => context.push('/profile/goals'), icon: const Icon(Icons.insights_rounded))],
       ),
       body: ref
           .watch(libraryProvider)
@@ -51,9 +52,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               if (all.isEmpty) {
                 return EmptyState(
                   icon: Icons.auto_stories_outlined,
-                  title: 'No PDFs yet',
-                  message: 'PDFs you buy appear here instantly after payment – always at half the hard-copy price.',
-                  actionLabel: 'Browse PDFs',
+                  title: bvT('No PDFs yet'),
+                  message: bvT('PDFs you buy appear here instantly after payment – always at half the hard-copy price.'),
+                  actionLabel: bvT('Browse PDFs'),
                   onAction: () => context.push('/search?pdf=1'),
                 );
               }
@@ -151,9 +152,9 @@ class _LibraryCard extends ConsumerWidget {
                     context.push('/book/${b.id}');
                   }
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'download', child: Text('Download PDF')),
-                  PopupMenuItem(value: 'details', child: Text('Book details')),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'download', child: Text(bvT('Download PDF'))),
+                  PopupMenuItem(value: 'details', child: Text(bvT('Book details'))),
                 ],
               ),
             ],

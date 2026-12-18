@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -34,7 +37,7 @@ class AdminCmsScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminCmsScreenState extends ConsumerState<AdminCmsScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 8, vsync: this);
+  late final TabController _tabs = TabController(length: 9, vsync: this);
 
   @override
   void dispose() {
@@ -103,6 +106,7 @@ class _AdminCmsScreenState extends ConsumerState<AdminCmsScreen> with SingleTick
           tabAlignment: TabAlignment.start,
           tabs: const [
             Tab(text: 'Branding & splash'),
+            Tab(text: 'Words & texts'),
             Tab(text: 'Layout & sections'),
             Tab(text: 'Pages'),
             Tab(text: 'FAQs'),
@@ -122,6 +126,7 @@ class _AdminCmsScreenState extends ConsumerState<AdminCmsScreen> with SingleTick
                 controller: _tabs,
                 children: [
                   _BrandingTab(c: c),
+                  _TextsTab(c: c),
                   _LayoutTab(c: c),
                   _PagesTab(c: c),
                   _FaqTab(c: c),
@@ -168,9 +173,13 @@ Widget _field(TextEditingController c, String label, {int lines = 1, String? hin
 Widget _saveButton(BuildContext context, WidgetRef ref, String section, Map<String, dynamic> Function() value) => Align(
   alignment: Alignment.centerRight,
   child: FilledButton.tonalIcon(
-    onPressed: () => _act(context, () => ref.read(cmsRepositoryProvider).saveSection(section, value()), 'Saved to draft – publish to make it live'),
-    icon: const Icon(Icons.save_rounded),
-    label: const Text('Save to draft'),
+    onPressed: () => _act(context, () async {
+      final repo = ref.read(cmsRepositoryProvider);
+      await repo.saveSection(section, value());
+      await repo.publish(note: 'Updated $section');
+    }, 'Saved and live on the website and app'),
+    icon: const Icon(Icons.publish_rounded),
+    label: const Text('Save & publish'),
   ),
 );
 
@@ -622,5 +631,116 @@ class _VersionsTab extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+
+// ---------------------------------------------------------------- Words & texts
+/// Every word of the website and app can be changed here: swap a word
+/// everywhere (e.g. "Book" → "Novel") or rewrite any single text. Changes are
+/// published at once and every visitor's screen updates live.
+class _TextsTab extends ConsumerStatefulWidget {
+  const _TextsTab({required this.c});
+  final SiteConfig c;
+  @override
+  ConsumerState<_TextsTab> createState() => _TextsTabState();
+}
+
+class _TextsTabState extends ConsumerState<_TextsTab> {
+  List<({String t, String a})> _all = const [];
+  late final Map<String, TextEditingController> _edit = {for (final e in widget.c.texts.entries) e.key: TextEditingController(text: e.value)};
+  late final List<(TextEditingController, TextEditingController)> _words = [
+    for (final e in widget.c.words.entries) (TextEditingController(text: e.key), TextEditingController(text: e.value)),
+  ];
+  String _q = '';
+  String _area = 'all';
+  bool _changedOnly = false;
+
+  @override
+  void initState() {
+    super.initState();
+    rootBundle.loadString('assets/texts/strings.json').then((raw) {
+      final list = (jsonDecode(raw) as List).cast<Map>().map((m) => (t: '${m['t']}', a: '${m['a']}')).toList();
+      if (mounted) setState(() => _all = list);
+    });
+  }
+
+  TextEditingController _ctrl(String k) => _edit.putIfAbsent(k, TextEditingController.new);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final areas = {'all', ..._all.map((e) => e.a)}.toList();
+    final q = _q.toLowerCase();
+    final shown = _all.where((e) {
+      if (_area != 'all' && e.a != _area) return false;
+      if (_changedOnly && (_edit[e.t]?.text.trim().isEmpty ?? true)) return false;
+      return q.isEmpty || e.t.toLowerCase().contains(q) || (_edit[e.t]?.text.toLowerCase().contains(q) ?? false);
+    }).toList();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Replace a word everywhere', style: t.titleMedium),
+            Text('Every place the word appears on the website and app changes (case-sensitive). The store name itself is changed in Branding.', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+            const SizedBox(height: 8),
+            for (final (i, w) in _words.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [
+                  Expanded(child: TextField(controller: w.$1, decoration: const InputDecoration(labelText: 'Word / phrase', isDense: true))),
+                  const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.arrow_forward_rounded)),
+                  Expanded(child: TextField(controller: w.$2, decoration: const InputDecoration(labelText: 'Replace with', isDense: true))),
+                  IconButton(tooltip: 'Remove', onPressed: () => setState(() => _words.removeAt(i)), icon: const Icon(Icons.close_rounded)),
+                ]),
+              ),
+            Row(children: [
+              TextButton.icon(onPressed: () => setState(() => _words.add((TextEditingController(), TextEditingController()))), icon: const Icon(Icons.add_rounded), label: const Text('Add word')),
+              const Spacer(),
+              _saveButton(context, ref, 'words', () => {for (final w in _words) if (w.$1.text.trim().isNotEmpty) w.$1.text: w.$2.text}),
+            ]),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Every text of the website & app (${_all.length})', style: t.titleMedium),
+            Text('Type a new wording next to any text – buttons, headings, messages, menu, footer. Leave empty to keep the original.', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+            const SizedBox(height: 10),
+            Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              SizedBox(width: 320, child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search a text…', isDense: true), onChanged: (v) => setState(() => _q = v))),
+              DropdownButton<String>(
+                value: areas.contains(_area) ? _area : 'all',
+                items: [for (final a in areas) DropdownMenuItem(value: a, child: Text(a == 'all' ? 'All pages' : a))],
+                onChanged: (v) => setState(() => _area = v ?? 'all'),
+              ),
+              FilterChip(label: const Text('Changed only'), selected: _changedOnly, onSelected: (v) => setState(() => _changedOnly = v)),
+              _saveButton(context, ref, 'texts', () => {for (final e in _edit.entries) if (e.value.text.trim().isNotEmpty) e.key: e.value.text}),
+            ]),
+            const SizedBox(height: 8),
+            if (_all.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+            for (final e in shown.take(150))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: LayoutBuilder(builder: (context, box) {
+                  final orig = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(e.a, style: t.labelSmall?.copyWith(color: AppColors.secondary)),
+                    SelectableText(e.t, style: t.bodyMedium),
+                  ]);
+                  final field = TextField(controller: _ctrl(e.t), minLines: 1, maxLines: 4, decoration: const InputDecoration(hintText: 'New wording (optional)', isDense: true), onChanged: (_) => _changedOnly ? setState(() {}) : null);
+                  return box.maxWidth > 700
+                      ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: orig), const SizedBox(width: 12), Expanded(child: field)])
+                      : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [orig, const SizedBox(height: 4), field]);
+                }),
+              ),
+            if (shown.length > 150) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Showing 150 of ${shown.length} – search to find the rest.', style: t.bodySmall?.copyWith(color: AppColors.muted))),
+          ]),
+        ),
+      ),
+    ]);
   }
 }

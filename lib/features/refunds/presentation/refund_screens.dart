@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -251,7 +252,7 @@ class _RefundRequestScreenState extends ConsumerState<RefundRequestScreen> {
     final cfg = ref.watch(configProvider);
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: BackAwareAppBar(title: const SpaceText('Request a refund'), fallback: '/orders/${widget.orderId}'),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Request a refund')), fallback: '/orders/${widget.orderId}'),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(orderProvider(widget.orderId))),
@@ -280,11 +281,11 @@ class _RefundRequestScreenState extends ConsumerState<RefundRequestScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
                 children: [
-                  Text('Order ${o.number}', style: t.titleLarge),
+                  Text(bvT('Order ${o.number}'), style: t.titleLarge),
                   const SizedBox(height: 4),
-                  Text('Paid ${Money.pkr(o.grandTotal)} · ${DateFormat.yMMMd().format(o.createdAt)}', style: t.bodyMedium?.copyWith(color: AppColors.muted)),
+                  Text(bvT('Paid ${Money.pkr(o.grandTotal)} · ${DateFormat.yMMMd().format(o.createdAt)}'), style: t.bodyMedium?.copyWith(color: AppColors.muted)),
                   const SizedBox(height: 18),
-                  Text('1. Select the items', style: t.titleMedium),
+                  Text(bvT('1. Select the items'), style: t.titleMedium),
                   const SizedBox(height: 8),
                   Card(
                     child: Column(
@@ -309,9 +310,9 @@ class _RefundRequestScreenState extends ConsumerState<RefundRequestScreen> {
                     ),
                   ),
                   if (eligible.isEmpty)
-                    Padding(padding: const EdgeInsets.only(top: 8), child: Text('No items of this order can be refunded right now.', style: t.bodyMedium?.copyWith(color: AppColors.discount))),
+                    Padding(padding: const EdgeInsets.only(top: 8), child: Text(bvT('No items of this order can be refunded right now.'), style: t.bodyMedium?.copyWith(color: AppColors.discount))),
                   const SizedBox(height: 20),
-                  Text('2. Reason', style: t.titleMedium),
+                  Text(bvT('2. Reason'), style: t.titleMedium),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     key: ValueKey(hasPdf),
@@ -326,7 +327,7 @@ class _RefundRequestScreenState extends ConsumerState<RefundRequestScreen> {
                     maxLines: 4,
                     maxLength: 2000,
                     onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(labelText: 'Describe the problem', hintText: hasPdf ? 'e.g. pages 45–60 are blank' : 'e.g. the cover was torn on arrival'),
+                    decoration: InputDecoration(labelText: bvT('Describe the problem'), hintText: hasPdf ? 'e.g. pages 45–60 are blank' : 'e.g. the cover was torn on arrival'),
                   ),
                   const SizedBox(height: 12),
                   Text('3. Evidence ${needsEvidence ? '(required for PDFs)' : '(optional)'}', style: t.titleMedium),
@@ -343,7 +344,7 @@ class _RefundRequestScreenState extends ConsumerState<RefundRequestScreen> {
                               right: 2,
                               top: 2,
                               child: IconButton.filledTonal(
-                                tooltip: 'Remove',
+                                tooltip: bvT('Remove'),
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () => setState(() => _evidence.remove(e)),
                                 icon: const Icon(Icons.close_rounded, size: 16),
@@ -365,7 +366,7 @@ class _RefundRequestScreenState extends ConsumerState<RefundRequestScreen> {
                     ],
                   ),
                   const SizedBox(height: 22),
-                  Text('4. Your refund', style: t.titleMedium),
+                  Text(bvT('4. Your refund'), style: t.titleMedium),
                   const SizedBox(height: 8),
                   _RefundBreakdown(calc: calc),
                   const SizedBox(height: 10),
@@ -375,7 +376,7 @@ class _RefundRequestScreenState extends ConsumerState<RefundRequestScreen> {
                     controlAffinity: ListTileControlAffinity.leading,
                     value: _agreed,
                     onChanged: (v) => setState(() => _agreed = v ?? false),
-                    title: const SpaceText('I have read the Refund & Return Policy and understand the deduction shown above'),
+                    title: SpaceText(bvT('I have read the Refund & Return Policy and understand the deduction shown above')),
                   ),
                   if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_error!, style: t.bodyMedium?.copyWith(color: AppColors.discount))),
                   FilledButton.icon(
@@ -408,7 +409,7 @@ class _RefundBreakdown extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: calc.lines.isEmpty
-            ? Text('Select items to see the refund amount', style: t.bodyMedium?.copyWith(color: AppColors.muted))
+            ? Text(bvT('Select items to see the refund amount'), style: t.bodyMedium?.copyWith(color: AppColors.muted))
             : Column(
                 children: [
                   for (final l in calc.lines) ...[
@@ -437,15 +438,15 @@ class MyRefundsScreen extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: BackAwareAppBar(
-        title: const SpaceText('My refunds'),
+        title: SpaceText(bvT('My refunds')),
         fallback: '/profile',
-        actions: [TextButton.icon(onPressed: () => context.push('/refund-policy'), icon: const Icon(Icons.policy_outlined), label: const Text('Policy'))],
+        actions: [TextButton.icon(onPressed: () => context.push('/refund-policy'), icon: const Icon(Icons.policy_outlined), label: Text(bvT('Policy')))],
       ),
       body: reqs.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(myRefundRequestsProvider)),
         data: (list) => list.isEmpty && tx.isEmpty
-            ? EmptyState(icon: Icons.currency_exchange_rounded, title: 'No refund requests', message: 'Requests you make from My orders appear here with their status.', actionLabel: 'My orders', onAction: () => context.go('/orders'))
+            ? EmptyState(icon: Icons.currency_exchange_rounded, title: bvT('No refund requests'), message: bvT('Requests you make from My orders appear here with their status.'), actionLabel: bvT('My orders'), onAction: () => context.go('/orders'))
             : Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 820),
@@ -455,7 +456,7 @@ class MyRefundsScreen extends ConsumerWidget {
                       for (final r in list) _RefundCard(r: r),
                       if (tx.isNotEmpty) ...[
                         const SizedBox(height: 18),
-                        Text('Refund transactions', style: t.titleMedium),
+                        Text(bvT('Refund transactions'), style: t.titleMedium),
                         const SizedBox(height: 8),
                         Card(
                           child: Column(
@@ -504,7 +505,7 @@ class _RefundCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text('Order ${r.orderNumber}', style: t.titleMedium)),
+                Expanded(child: Text(bvT('Order ${r.orderNumber}'), style: t.titleMedium)),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
@@ -513,7 +514,7 @@ class _RefundCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text('${hardReasons[r.reason] ?? pdfReasons[r.reason] ?? r.reason} · ${DateFormat.yMMMd().format(r.createdAt)}', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+            Text(bvT('${hardReasons[r.reason] ?? pdfReasons[r.reason] ?? r.reason} · ${DateFormat.yMMMd().format(r.createdAt)}'), style: t.bodySmall?.copyWith(color: AppColors.muted)),
             if (r.items.isNotEmpty) ...[
               const SizedBox(height: 8),
               for (final i in r.items) Text('• ${i['title']} (${i['format'] == 'pdf' ? 'PDF' : 'Hard copy'})', style: t.bodyMedium),
@@ -534,11 +535,11 @@ class _RefundCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text('Paid ${Money.pkr(r.paid)}  ·  Deduction ${r.waived ? 'waived' : Money.pkr(r.deduction)}', style: t.bodySmall)),
-                Text('Refund ${Money.pkr(r.refund)}', style: t.titleSmall?.copyWith(color: AppColors.success)),
+                Text(bvT('Refund ${Money.pkr(r.refund)}'), style: t.titleSmall?.copyWith(color: AppColors.success)),
               ],
             ),
-            if (r.adminNote != null && r.adminNote!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Note from BookVerse: ${r.adminNote}', style: t.bodySmall)),
-            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => context.push('/orders/${r.orderId}'), child: const Text('View order'))),
+            if (r.adminNote != null && r.adminNote!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(bvT('Note from BookVerse: ${r.adminNote}'), style: t.bodySmall)),
+            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => context.push('/orders/${r.orderId}'), child: Text(bvT('View order')))),
           ],
         ),
       ),

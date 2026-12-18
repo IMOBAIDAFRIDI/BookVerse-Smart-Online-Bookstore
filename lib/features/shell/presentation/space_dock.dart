@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bookverse/core/config/texts.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -117,7 +118,7 @@ class _SpaceDockState extends State<SpaceDock> with TickerProviderStateMixin {
                   boxShadow: [BoxShadow(color: const Color(0xFF22D3EE).withValues(alpha: 0.6 * near), blurRadius: 16 * near)],
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (sel) Text('»', style: TextStyle(color: const Color(0xFFFF2BD6), fontWeight: FontWeight.w900, fontSize: 16 + 2 * math.sin(_t.value * math.pi * 8))),
+                  if (sel) Text(bvT('»'), style: TextStyle(color: const Color(0xFFFF2BD6), fontWeight: FontWeight.w900, fontSize: 16 + 2 * math.sin(_t.value * math.pi * 8))),
                   if (sel) const SizedBox(width: 4),
                   icon,
                 ]),
@@ -360,7 +361,7 @@ class _ExploreOrb extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: 'Explore everything in 3D space',
+    message: bvT('Explore everything in 3D space'),
     child: InkResponse(
       onTap: onTap,
       radius: 30,
@@ -422,8 +423,8 @@ class _SpaceNavigator extends StatelessWidget {
           Column(children: [
             Row(children: [
               const SizedBox(width: 16),
-              const Expanded(child: SpaceText('Where to, explorer?', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800))),
-              IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: Colors.white)),
+              Expanded(child: SpaceText(bvT('Where to, explorer?'), style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800))),
+              IconButton(tooltip: bvT('Close'), onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: Colors.white)),
             ]),
             Expanded(
               child: Center(
@@ -437,4 +438,29 @@ class _SpaceNavigator extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Animated per-style background (galaxy nebula / planet orbits / warp streaks)
+/// used behind the space navbar and footer so each mode has its own look.
+class SpaceBackdrop extends StatefulWidget {
+  const SpaceBackdrop({super.key, required this.style});
+  final SpaceStyle style;
+  @override
+  State<SpaceBackdrop> createState() => _SpaceBackdropState();
+}
+
+class _SpaceBackdropState extends State<SpaceBackdrop> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 24))..repeat();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: RepaintBoundary(
+      child: AnimatedBuilder(animation: _c, builder: (_, _) => CustomPaint(painter: _DockBackdrop(widget.style, _c.value, 0.5, true), size: Size.infinite)),
+    ),
+  );
 }

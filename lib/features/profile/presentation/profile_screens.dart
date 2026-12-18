@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,7 +71,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     if (signedIn)
                       IconButton(
-                        tooltip: 'Edit profile',
+                        tooltip: bvT('Edit profile'),
                         onPressed: () => context.push('/profile/edit'),
                         icon: const Icon(Icons.edit_rounded, color: Colors.white),
                       ),
@@ -81,7 +82,7 @@ class ProfileScreen extends ConsumerWidget {
                   FilledButton(
                     onPressed: () => context.push('/login'),
                     style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.primary),
-                    child: const Text('Sign in / Register'),
+                    child: Text(bvT('Sign in / Register')),
                   ),
                 ],
                 if (stats != null) ...[
@@ -119,7 +120,7 @@ class ProfileScreen extends ConsumerWidget {
           if (signedIn)
             ListTile(
               leading: Icon(Icons.logout_rounded, color: AppColors.discount),
-              title: SpaceText('Log out', style: TextStyle(color: AppColors.discount)),
+              title: SpaceText(bvT('Log out'), style: TextStyle(color: AppColors.discount)),
               onTap: () async {
                 await ref.read(authRepositoryProvider).signOut();
                 if (context.mounted) context.go('/home');
@@ -177,7 +178,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       _dob = p.dateOfBirth == null ? null : DateTime.tryParse(p.dateOfBirth!);
     }
     return Scaffold(
-      appBar: BackAwareAppBar(title: const SpaceText('Edit profile'), fallback: '/profile'),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Edit profile')), fallback: '/profile'),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -189,7 +190,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   right: 0,
                   bottom: 0,
                   child: IconButton.filled(
-                    tooltip: 'Change photo',
+                    tooltip: bvT('Change photo'),
                     onPressed: () async {
                       final img = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 600, imageQuality: 80);
                       if (img == null) return;
@@ -210,13 +211,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           const SizedBox(height: 24),
           TextField(
             controller: _name,
-            decoration: const InputDecoration(labelText: 'Full name'),
+            decoration: InputDecoration(labelText: bvT('Full name')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Mobile number'),
+            decoration: InputDecoration(labelText: bvT('Mobile number')),
           ),
           const SizedBox(height: 12),
           ListTile(
@@ -254,7 +255,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       if (mounted) setState(() => _busy = false);
                     }
                   },
-            child: const Text('Save changes'),
+            child: Text(bvT('Save changes')),
           ),
         ],
       ),
@@ -267,11 +268,11 @@ class AddressesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: BackAwareAppBar(title: const SpaceText('Saved addresses'), fallback: '/profile'),
+    appBar: BackAwareAppBar(title: SpaceText(bvT('Saved addresses')), fallback: '/profile'),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: () => showAddressForm(context),
       icon: const Icon(Icons.add),
-      label: const Text('Add address'),
+      label: Text(bvT('Add address')),
     ),
     body: ref
         .watch(addressesProvider)
@@ -279,7 +280,7 @@ class AddressesScreen extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(addressesProvider)),
           data: (list) => list.isEmpty
-              ? const EmptyState(icon: Icons.location_off_outlined, title: 'No saved addresses', message: 'Add an address for faster checkout.')
+              ? EmptyState(icon: Icons.location_off_outlined, title: bvT('No saved addresses'), message: bvT('Add an address for faster checkout.'))
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
@@ -289,7 +290,7 @@ class AddressesScreen extends ConsumerWidget {
                         child: ListTile(
                           leading: Icon(a.isDefault ? Icons.home_rounded : Icons.location_on_outlined, color: AppColors.secondary),
                           title: SpaceText('${a.label}${a.isDefault ? ' · Default' : ''}'),
-                          subtitle: Text('${a.recipient}, ${a.phone}\n${a.oneLine}'),
+                          subtitle: Text(bvT('${a.recipient}, ${a.phone}\n${a.oneLine}')),
                           isThreeLine: true,
                           trailing: PopupMenuButton<String>(
                             onSelected: (v) async {
@@ -299,9 +300,9 @@ class AddressesScreen extends ConsumerWidget {
                                 ref.invalidate(addressesProvider);
                               }
                             },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Edit')),
-                              PopupMenuItem(value: 'delete', child: Text('Delete')),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: 'edit', child: Text(bvT('Edit'))),
+                              PopupMenuItem(value: 'delete', child: Text(bvT('Delete'))),
                             ],
                           ),
                         ),
@@ -327,11 +328,11 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: BackAwareAppBar(title: const SpaceText('Security'), fallback: '/profile'),
+    appBar: BackAwareAppBar(title: SpaceText(bvT('Security')), fallback: '/profile'),
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text('Change password', style: Theme.of(context).textTheme.titleMedium),
+        Text(bvT('Change password'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
         Form(
           key: _form,
@@ -339,7 +340,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
             children: [
               ShakeField(
                 controller: _current,
-                label: 'Current password',
+                label: bvT('Current password'),
                 obscure: true,
                 icon: Icons.lock_outline,
                 validator: (v) => (v ?? '').isEmpty ? 'Required' : null,
@@ -347,7 +348,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
               const SizedBox(height: 12),
               ShakeField(
                 controller: _next,
-                label: 'New password',
+                label: bvT('New password'),
                 obscure: true,
                 icon: Icons.lock_reset,
                 validator: validatePassword,
@@ -375,14 +376,14 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                     if (mounted) setState(() => _busy = false);
                   }
                 },
-          child: const Text('Update password'),
+          child: Text(bvT('Update password')),
         ),
         const SizedBox(height: 36),
         const Divider(),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.devices_rounded),
-          title: const SpaceText('Sign out of all devices'),
+          title: SpaceText(bvT('Sign out of all devices')),
           onTap: () async {
             await ref.read(authRepositoryProvider).signOutEverywhere();
             if (context.mounted) context.go('/login');
@@ -391,20 +392,20 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.delete_forever_rounded, color: AppColors.discount),
-          title: SpaceText('Delete my account', style: TextStyle(color: AppColors.discount)),
-          subtitle: const Text('Removes your profile, addresses, library access and reading data. Order records are kept anonymously for accounting.'),
+          title: SpaceText(bvT('Delete my account'), style: TextStyle(color: AppColors.discount)),
+          subtitle: Text(bvT('Removes your profile, addresses, library access and reading data. Order records are kept anonymously for accounting.')),
           onTap: () async {
             final ok = await showDialog<bool>(
               context: context,
               builder: (ctx) => AlertDialog(
-                title: const SpaceText('Delete account permanently?'),
-                content: const Text('You will lose access to all PDFs you purchased. This cannot be undone.'),
+                title: SpaceText(bvT('Delete account permanently?')),
+                content: Text(bvT('You will lose access to all PDFs you purchased. This cannot be undone.')),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep account')),
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(bvT('Keep account'))),
                   FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: AppColors.discount),
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Delete'),
+                    child: Text(bvT('Delete')),
                   ),
                 ],
               ),
@@ -431,19 +432,19 @@ class SettingsScreen extends ConsumerWidget {
     final mode = ref.watch(themeModeProvider);
     final p = ref.watch(profileProvider).value;
     return Scaffold(
-      appBar: BackAwareAppBar(title: const SpaceText('Settings & privacy'), fallback: '/profile'),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Settings & privacy')), fallback: '/profile'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
+          Text(bvT('Appearance'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Builder(
             builder: (bctx) {
               return SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded), label: Text('Light')),
-                  ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded), label: Text('Dark')),
-                  ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded), label: Text('System')),
+                segments: [
+                  ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded), label: Text(bvT('Light'))),
+                  ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded), label: Text(bvT('Dark'))),
+                  ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded), label: Text(bvT('System'))),
                 ],
                 selected: {mode},
                 onSelectionChanged: (s) {
@@ -461,11 +462,11 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           if (p != null) ...[
-            Text('Privacy', style: Theme.of(context).textTheme.titleMedium),
+            Text(bvT('Privacy'), style: Theme.of(context).textTheme.titleMedium),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const SpaceText('Promotional emails'),
-              subtitle: const Text('Offers, abandoned-cart reminders and birthday discounts. Order and security emails are always sent.'),
+              title: SpaceText(bvT('Promotional emails')),
+              subtitle: Text(bvT('Offers, abandoned-cart reminders and birthday discounts. Order and security emails are always sent.')),
               value: p.marketingOptIn,
               onChanged: (v) async {
                 await ref.read(profileRepositoryProvider).update({'marketing_opt_in': v});
@@ -477,8 +478,8 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.info_outline),
-            title: const SpaceText('About BookVerse'),
-            subtitle: const Text('Version 1.0.0 · Aptech eProject'),
+            title: SpaceText(bvT('About BookVerse')),
+            subtitle: Text(bvT('Version 1.0.0 · Aptech eProject')),
           ),
         ],
       ),
@@ -494,7 +495,7 @@ class GoalsScreen extends ConsumerWidget {
     final stats = ref.watch(statsProvider);
     final goals = ref.watch(goalsProvider).value ?? const [];
     return Scaffold(
-      appBar: BackAwareAppBar(title: const SpaceText('Reading goals & stats'), fallback: '/profile'),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Reading goals & stats')), fallback: '/profile'),
       body: stats.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(statsProvider)),
@@ -517,9 +518,9 @@ class GoalsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(left: 8, bottom: 12),
-                        child: Text('Minutes read – last 7 days', style: TextStyle(fontWeight: FontWeight.w700)),
+                        child: Text(bvT('Minutes read – last 7 days'), style: TextStyle(fontWeight: FontWeight.w700)),
                       ),
                       SizedBox(
                         height: 180,
@@ -563,7 +564,7 @@ class GoalsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Your goals', style: Theme.of(context).textTheme.titleMedium),
+              Text(bvT('Your goals'), style: Theme.of(context).textTheme.titleMedium),
               for (final (period, label, def) in const [('daily', 'Daily minutes', 20), ('weekly', 'Weekly minutes', 120), ('monthly', 'Monthly books', 2)])
                 Builder(
                   builder: (context) {
@@ -588,15 +589,15 @@ class GoalsScreen extends ConsumerWidget {
                           ),
                         ),
                         trailing: TextButton(
-                          child: Text('$done / $target'),
+                          child: Text(bvT('$done / $target')),
                           onPressed: () async {
                             final c = TextEditingController(text: '$target');
                             final v = await showDialog<int>(
                               context: context,
                               builder: (ctx) => AlertDialog(
-                                title: SpaceText('Set $label goal'),
+                                title: SpaceText(bvT('Set $label goal')),
                                 content: TextField(controller: c, keyboardType: TextInputType.number),
-                                actions: [FilledButton(onPressed: () => Navigator.pop(ctx, int.tryParse(c.text)), child: const Text('Save'))],
+                                actions: [FilledButton(onPressed: () => Navigator.pop(ctx, int.tryParse(c.text)), child: Text(bvT('Save')))],
                               ),
                             );
                             if (v == null || v <= 0) return;
@@ -660,7 +661,7 @@ class AchievementsScreen extends ConsumerWidget {
     final ledger = ref.watch(_loyaltyProvider).value ?? const [];
     final ach = ((stats?['achievements'] as List?) ?? const []).cast<Map>();
     return Scaffold(
-      appBar: BackAwareAppBar(title: const SpaceText('Achievements & loyalty'), fallback: '/profile'),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Achievements & loyalty')), fallback: '/profile'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -678,7 +679,7 @@ class AchievementsScreen extends ConsumerWidget {
                       '${stats?['points'] ?? 0} points',
                       style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
                     ),
-                    const Text('1 point per Rs. 100 spent · bonus points for achievements', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    Text(bvT('1 point per Rs. 100 spent · bonus points for achievements'), style: TextStyle(color: Colors.white70, fontSize: 12)),
                   ],
                 ),
               ],
@@ -722,7 +723,7 @@ class AchievementsScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Text('Points history', style: Theme.of(context).textTheme.titleMedium),
+          Text(bvT('Points history'), style: Theme.of(context).textTheme.titleMedium),
           for (final l in ledger)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -760,8 +761,8 @@ class NotificationsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: backFallbackLeading(context, '/home'),
-        title: const SpaceText('Notifications'),
-        actions: [TextButton(onPressed: () => ref.read(profileRepositoryProvider).markRead(null), child: const Text('Mark all read'))],
+        title: SpaceText(bvT('Notifications')),
+        actions: [TextButton(onPressed: () => ref.read(profileRepositoryProvider).markRead(null), child: Text(bvT('Mark all read')))],
       ),
       body: ref
           .watch(notificationsProvider)
@@ -769,10 +770,10 @@ class NotificationsScreen extends ConsumerWidget {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(notificationsProvider)),
             data: (list) => list.isEmpty
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.notifications_none_rounded,
-                    title: "You're all caught up",
-                    message: 'Order updates, price drops and new library books will show up here.',
+                    title: bvT("You're all caught up"),
+                    message: bvT('Order updates, price drops and new library books will show up here.'),
                   )
                 : ListView.separated(
                     itemCount: list.length,
@@ -786,7 +787,7 @@ class NotificationsScreen extends ConsumerWidget {
                           child: Icon(icon(n.type), color: AppColors.secondary),
                         ),
                         title: SpaceText(n.title, style: TextStyle(fontWeight: n.isRead ? FontWeight.w500 : FontWeight.w800)),
-                        subtitle: Text('${n.body}\n${DateFormat.MMMd().add_jm().format(n.createdAt)}'),
+                        subtitle: Text(bvT('${n.body}\n${DateFormat.MMMd().add_jm().format(n.createdAt)}')),
                         isThreeLine: true,
                         onTap: () {
                           ref.read(profileRepositoryProvider).markRead(n.id);
@@ -815,7 +816,7 @@ class HelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: BackAwareAppBar(title: const SpaceText('Help & FAQ'), fallback: '/profile'),
+    appBar: BackAwareAppBar(title: SpaceText(bvT('Help & FAQ')), fallback: '/profile'),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -827,7 +828,7 @@ class HelpScreen extends StatelessWidget {
         const SizedBox(height: 16),
         ListTile(
           leading: const Icon(Icons.mail_outline_rounded),
-          title: const SpaceText('Contact support'),
+          title: SpaceText(bvT('Contact support')),
           subtitle: const Text(Env.supportEmail),
           onTap: () => launchUrl(Uri.parse('mailto:${Env.supportEmail}')),
         ),

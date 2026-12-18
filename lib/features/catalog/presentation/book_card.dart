@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bookverse/core/config/texts.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -163,7 +164,7 @@ class _BookCardState extends ConsumerState<BookCard> with TickerProviderStateMix
       if (!mounted) return false;
       if (_entry == null) flyToCart(context, _coverKey, coverUrl: b.coverUrl, title: b.title);
       await ref.read(cartProvider.notifier).add(b.id, format);
-      if (mounted) showAppSnack(context, '${format.label} added to cart', actionLabel: 'View', onAction: () => context.push('/cart'));
+      if (mounted) showAppSnack(context, '${format.label} added to cart', actionLabel: bvT('View'), onAction: () => context.push('/cart'));
       return true;
     } catch (e) {
       if (mounted) showAppSnack(context, AppException.from(e).message, error: true);
@@ -287,7 +288,7 @@ class _BookCardState extends ConsumerState<BookCard> with TickerProviderStateMix
     final front = _Front(book: b, coverKey: _coverKey, heroTag: heroTag, wished: wished, onWish: _toggleWish, adding: _adding, onQuickAdd: () => _add(quick: true), hover: _hover, glow: _glow, showWish: ref.watch(configProvider).feature('wishlist'));
     return Semantics(
       button: true,
-      label: '${b.title} by ${b.authorLine}. Tap to flip the card for details.',
+      label: bvT('${b.title} by ${b.authorLine}. Tap to flip the card for details.'),
       child: MouseRegion(
         onEnter: (_) {
           setState(() => _hover = true);
@@ -441,7 +442,7 @@ class _Front extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(6)),
-                    child: const Text('PDF only', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                    child: Text(bvT('PDF only'), style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
                   ),
                 ),
               // hover hint
@@ -462,10 +463,10 @@ class _Front extends StatelessWidget {
                             borderRadius: BorderRadius.circular(30),
                             boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.6), blurRadius: 18)],
                           ),
-                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.threesixty_rounded, color: Colors.white, size: 16),
                             SizedBox(width: 6),
-                            Text('Click for details', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                            Text(bvT('Click for details'), style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                           ]),
                         ),
                       ),
@@ -549,7 +550,7 @@ class _Ribbon extends StatelessWidget {
         borderRadius: BorderRadius.horizontal(right: Radius.circular(14)),
         boxShadow: [BoxShadow(color: Color(0x66EF4444), blurRadius: 10, offset: Offset(0, 4))],
       ),
-      child: Text('$percent% OFF', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.4)),
+      child: Text(bvT('$percent% OFF'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.4)),
     );
     if (shine == null) return body;
     return AnimatedBuilder(
@@ -633,7 +634,7 @@ class _Back extends ConsumerWidget {
                   Text(b.authorLine, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: Colors.white70)),
                 ]),
               ),
-              const Tooltip(message: 'Flip back', child: Icon(Icons.flip_to_front_rounded, size: 24, color: Colors.white)),
+              Tooltip(message: bvT('Flip back'), child: Icon(Icons.flip_to_front_rounded, size: 24, color: Colors.white)),
             ]),
           ),
         ),
@@ -668,7 +669,7 @@ class _Back extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Row(children: [
-                          Text('$star', style: t.labelSmall?.copyWith(color: fg)),
+                          Text(bvT('$star'), style: t.labelSmall?.copyWith(color: fg)),
                           const SizedBox(width: 6),
                           Expanded(
                             child: ClipRRect(
@@ -682,7 +683,7 @@ class _Back extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          SizedBox(width: 22, child: Text('${dist[star] ?? 0}', style: t.labelSmall?.copyWith(color: AppColors.muted))),
+                          SizedBox(width: 22, child: Text(bvT('${dist[star] ?? 0}'), style: t.labelSmall?.copyWith(color: AppColors.muted))),
                         ]),
                       ),
                   ]),
@@ -696,7 +697,7 @@ class _Back extends ConsumerWidget {
                   child: Row(children: [
                     Icon(Icons.rate_review_outlined, color: AppColors.muted),
                     const SizedBox(width: 10),
-                    Expanded(child: Text('No reviews yet – be the first to review this book on its page.', style: t.bodySmall?.copyWith(color: AppColors.muted))),
+                    Expanded(child: Text(bvT('No reviews yet – be the first to review this book on its page.'), style: t.bodySmall?.copyWith(color: AppColors.muted))),
                   ]),
                 )),
               for (var i = 0; i < reviews.length && i < 6; i++)
@@ -725,7 +726,7 @@ class _Back extends ConsumerWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 11),
             decoration: BoxDecoration(border: Border(top: BorderSide(color: fg.withValues(alpha: 0.1)))),
-            child: Text('Open the full book page →', textAlign: TextAlign.center, style: t.labelLarge?.copyWith(color: AppColors.secondary)),
+            child: Text(bvT('Open the full book page →'), textAlign: TextAlign.center, style: t.labelLarge?.copyWith(color: AppColors.secondary)),
           ),
         ),
       ]),

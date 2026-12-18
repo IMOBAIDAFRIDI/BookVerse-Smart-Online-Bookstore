@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/animations/motion.dart';
@@ -89,7 +90,7 @@ class _FormatCard extends StatelessWidget {
     return SpaceEntrance(child: Semantics(
       selected: selected,
       button: true,
-      label: '$name, ${Money.pkr(price.selling)}',
+      label: bvT('$name, ${Money.pkr(price.selling)}'),
       child: PressableScale(
         onTap: enabled ? onTap : null,
         child: AnimatedContainer(

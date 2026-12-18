@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bookverse/core/config/texts.dart';
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,9 +96,9 @@ class _MinimalHome extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.fromLTRB(p, 48, p, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Find your next book.', style: t.displaySmall?.copyWith(fontWeight: FontWeight.w300, letterSpacing: -1)),
+            Text(bvT('Find your next book.'), style: t.displaySmall?.copyWith(fontWeight: FontWeight.w300, letterSpacing: -1)),
             const SizedBox(height: 8),
-            Text('${all.fold(0, (n, c) => n + c.bookCount)} books in ${all.length} sections.', style: t.bodyLarge?.copyWith(color: AppColors.muted)),
+            Text(bvT('${all.fold(0, (n, c) => n + c.bookCount)} books in ${all.length} sections.'), style: t.bodyLarge?.copyWith(color: AppColors.muted)),
             const SizedBox(height: 28),
             _searchPill(context, radius: 8),
             for (final g in groups) ...[
@@ -113,7 +114,7 @@ class _MinimalHome extends StatelessWidget {
                       SizedBox(width: 34, height: 48, child: BookCover(url: _cover(c), title: c.name, radius: 3)),
                       const SizedBox(width: 18),
                       Expanded(child: Text(c.name, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w500))),
-                      Text('${c.bookCount}', style: t.bodyMedium?.copyWith(color: AppColors.muted)),
+                      Text(bvT('${c.bookCount}'), style: t.bodyMedium?.copyWith(color: AppColors.muted)),
                       const SizedBox(width: 14),
                       const Icon(Icons.arrow_forward, size: 18),
                     ]),
@@ -148,16 +149,16 @@ class _LuxuryHome extends StatelessWidget {
           const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66000000), Color(0xFF070707)]))),
           Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('THE BOOKVERSE COLLECTION', style: t.labelLarge?.copyWith(color: gold, letterSpacing: 6)),
+              Text(bvT('THE BOOKVERSE COLLECTION'), style: t.labelLarge?.copyWith(color: gold, letterSpacing: 6)),
               const SizedBox(height: 18),
-              Text('Timeless Stories.\nExquisitely Curated.', textAlign: TextAlign.center, style: t.displayMedium?.copyWith(color: Colors.white, height: 1.1)),
+              Text(bvT('Timeless Stories.\nExquisitely Curated.'), textAlign: TextAlign.center, style: t.displayMedium?.copyWith(color: Colors.white, height: 1.1)),
               const SizedBox(height: 26),
               Container(width: 80, height: 1, color: gold),
               const SizedBox(height: 26),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: gold, side: BorderSide(color: gold), padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 18)),
                 onPressed: () => context.push('/search'),
-                child: const Text('EXPLORE THE LIBRARY', style: TextStyle(letterSpacing: 3)),
+                child: Text(bvT('EXPLORE THE LIBRARY'), style: TextStyle(letterSpacing: 3)),
               ),
             ]),
           ),
@@ -185,7 +186,7 @@ class _LuxuryHome extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(c.name.toUpperCase(), textAlign: TextAlign.center, maxLines: 2, style: t.titleSmall?.copyWith(color: Colors.white, letterSpacing: 2)),
-                      Text('${c.bookCount} titles', style: t.bodySmall?.copyWith(color: gold)),
+                      Text(bvT('${c.bookCount} titles'), style: t.bodySmall?.copyWith(color: gold)),
                     ]),
                   ),
                 )),
@@ -241,10 +242,10 @@ class _GlassHomeState extends State<_GlassHome> with SingleTickerProviderStateMi
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ShaderMask(
               shaderCallback: (r) => LinearGradient(colors: [AppColors.accent, AppColors.secondary, const Color(0xFFEC4899)]).createShader(r),
-              child: Text('Read the future.', style: t.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+              child: Text(bvT('Read the future.'), style: t.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
             ),
             const SizedBox(height: 8),
-            Text('${widget.all.length} glowing sections, one tap away.', style: t.bodyLarge?.copyWith(color: Colors.white70)),
+            Text(bvT('${widget.all.length} glowing sections, one tap away.'), style: t.bodyLarge?.copyWith(color: Colors.white70)),
             const SizedBox(height: 20),
             _searchPill(context, fill: Colors.white.withValues(alpha: 0.08), fg: Colors.white70, radius: 30),
           ]),
@@ -277,7 +278,7 @@ class _GlassHomeState extends State<_GlassHome> with SingleTickerProviderStateMi
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                               decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: LinearGradient(colors: [AppColors.secondary, AppColors.accent])),
-                              child: Text('${list[i].bookCount} books', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                              child: Text(bvT('${list[i].bookCount} books'), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                             ),
                           ]),
                         ),
@@ -306,9 +307,9 @@ class _ShelvesHome extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(p, 34, p, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Center(child: Text('~ The Reading Room ~', style: t.headlineMedium?.copyWith(fontStyle: FontStyle.italic, color: AppColors.primary))),
+        Center(child: Text(bvT('~ The Reading Room ~'), style: t.headlineMedium?.copyWith(fontStyle: FontStyle.italic, color: AppColors.primary))),
         const SizedBox(height: 6),
-        Center(child: Text('Est. 2026 · Karachi', style: t.bodySmall?.copyWith(letterSpacing: 3, color: AppColors.secondary))),
+        Center(child: Text(bvT('Est. 2026 · Karachi'), style: t.bodySmall?.copyWith(letterSpacing: 3, color: AppColors.secondary))),
         const SizedBox(height: 22),
         _searchPill(context, radius: 4, fill: const Color(0xFFFBF5E6)),
         for (final g in groups) ...[
@@ -337,7 +338,7 @@ class _ShelvesHome extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(right: 12),
                         child: Tooltip(
-                          message: '${c.name} · ${c.bookCount} books',
+                          message: bvT('${c.name} · ${c.bookCount} books'),
                           child: CardFx(radius: 18, child: InkWell(
                             onTap: () => _open(context, c),
                             child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -384,17 +385,17 @@ class _NeonHome extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(p, 34, p, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Stack(children: [
-          Transform.translate(offset: const Offset(3, 0), child: Text('BOOKVERSE://2077', style: t.displaySmall?.copyWith(color: pink.withValues(alpha: 0.7)))),
-          Transform.translate(offset: const Offset(-3, 0), child: Text('BOOKVERSE://2077', style: t.displaySmall?.copyWith(color: cyan.withValues(alpha: 0.7)))),
-          Text('BOOKVERSE://2077', style: t.displaySmall?.copyWith(color: Colors.white)),
+          Transform.translate(offset: const Offset(3, 0), child: Text(bvT('BOOKVERSE://2077'), style: t.displaySmall?.copyWith(color: pink.withValues(alpha: 0.7)))),
+          Transform.translate(offset: const Offset(-3, 0), child: Text(bvT('BOOKVERSE://2077'), style: t.displaySmall?.copyWith(color: cyan.withValues(alpha: 0.7)))),
+          Text(bvT('BOOKVERSE://2077'), style: t.displaySmall?.copyWith(color: Colors.white)),
         ]),
         const SizedBox(height: 8),
-        Text('> ${all.length} data sectors online. Jack in.', style: t.titleMedium?.copyWith(color: cyan)),
+        Text(bvT('> ${all.length} data sectors online. Jack in.'), style: t.titleMedium?.copyWith(color: cyan)),
         const SizedBox(height: 22),
         _searchPill(context, radius: 0, fill: Colors.black.withValues(alpha: 0.6), fg: cyan, hint: 'QUERY THE ARCHIVE…'),
         for (final g in groups) ...[
           const SizedBox(height: 36),
-          Text('// ${g.$2.toUpperCase()}', style: t.titleLarge?.copyWith(color: pink, shadows: [Shadow(color: pink, blurRadius: 12)])),
+          Text(bvT('// ${g.$2.toUpperCase()}'), style: t.titleLarge?.copyWith(color: pink, shadows: [Shadow(color: pink, blurRadius: 12)])),
           const SizedBox(height: 14),
           LayoutBuilder(builder: (context, box) {
             final w = (box.maxWidth - (cols - 1) * 14) / cols;
@@ -419,7 +420,7 @@ class _NeonHome extends StatelessWidget {
                           Text((++n).toString().padLeft(2, '0'), style: t.headlineSmall?.copyWith(color: pink, shadows: [Shadow(color: pink, blurRadius: 10)])),
                           const Spacer(),
                           Text(c.name.toUpperCase(), maxLines: 2, style: t.titleSmall?.copyWith(color: Colors.white, letterSpacing: 1)),
-                          Text('${c.bookCount} FILES', style: t.labelSmall?.copyWith(color: cyan)),
+                          Text(bvT('${c.bookCount} FILES'), style: t.labelSmall?.copyWith(color: cyan)),
                         ]),
                       ),
                     ]),
@@ -447,9 +448,9 @@ class _BubblesHome extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(p, 30, p, 0),
       child: Column(children: [
-        Text('Hello, bookworm! 🌸', style: t.displaySmall?.copyWith(color: AppColors.primary)),
+        Text(bvT('Hello, bookworm! 🌸'), style: t.displaySmall?.copyWith(color: AppColors.primary)),
         const SizedBox(height: 6),
-        Text('Pick a bubble and start reading', style: t.titleMedium?.copyWith(color: AppColors.muted)),
+        Text(bvT('Pick a bubble and start reading'), style: t.titleMedium?.copyWith(color: AppColors.muted)),
         const SizedBox(height: 20),
         ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: _searchPill(context, radius: 40)),
         for (final g in groups) ...[
@@ -501,7 +502,7 @@ class _BubbleState extends State<_Bubble> {
               ClipOval(child: SizedBox(width: 54, height: 54, child: BookCover(url: _cover(c), title: c.name, radius: 0))),
               const SizedBox(height: 8),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Text(c.name, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF3F3D56)))),
-              Text('${c.bookCount} books', style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+              Text(bvT('${c.bookCount} books'), style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
             ]),
           ),
         ),
@@ -582,10 +583,10 @@ class _MarketHomeState extends State<_MarketHome> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final k in [('all', 'All sections'), ...widget.groups.map((g) => (g.$1, g.$2))])
             ChoiceChip(label: Text(k.$2), selected: _kind == k.$1, onSelected: (_) => setState(() => _kind = k.$1)),
-          ActionChip(avatar: const Icon(Icons.tune_rounded, size: 18), label: const Text('Advanced filters'), onPressed: () => context.push('/search')),
+          ActionChip(avatar: const Icon(Icons.tune_rounded, size: 18), label: Text(bvT('Advanced filters')), onPressed: () => context.push('/search')),
         ]),
         const SizedBox(height: 14),
-        Text('Shop by section (${list.length})', style: t.titleLarge),
+        Text(bvT('Shop by section (${list.length})'), style: t.titleLarge),
         const SizedBox(height: 10),
         LayoutBuilder(builder: (context, box) {
           final w = (box.maxWidth - (cols - 1) * 12) / cols;
@@ -608,9 +609,9 @@ class _MarketHomeState extends State<_MarketHome> {
                         padding: const EdgeInsets.all(10),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleSmall),
-                          Text('${c.bookCount} books in stock', style: t.bodySmall?.copyWith(color: const Color(0xFF059669))),
+                          Text(bvT('${c.bookCount} books in stock'), style: t.bodySmall?.copyWith(color: const Color(0xFF059669))),
                           const SizedBox(height: 6),
-                          Text('Shop now ›', style: t.labelLarge?.copyWith(color: AppColors.secondary)),
+                          Text(bvT('Shop now ›'), style: t.labelLarge?.copyWith(color: AppColors.secondary)),
                         ]),
                       ),
                     ]),
@@ -645,16 +646,16 @@ class _CinemaHome extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(_hPad(context), 90, _hPad(context), 40),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('FEATURED COLLECTION', style: t.labelLarge?.copyWith(color: AppColors.secondary, letterSpacing: 3)),
+                Text(bvT('FEATURED COLLECTION'), style: t.labelLarge?.copyWith(color: AppColors.secondary, letterSpacing: 3)),
                 const SizedBox(height: 8),
                 Text(hero.name.toUpperCase(), style: t.displayLarge?.copyWith(color: Colors.white, height: 0.95)),
                 const SizedBox(height: 10),
                 Text('${hero.bookCount} books · ${hero.tagline ?? 'Now streaming on your bookshelf'}', style: t.titleMedium?.copyWith(color: Colors.white70)),
                 const SizedBox(height: 20),
                 Row(children: [
-                  FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black), onPressed: () => _open(context, hero), icon: const Icon(Icons.play_arrow_rounded), label: const Text('Explore')),
+                  FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black), onPressed: () => _open(context, hero), icon: const Icon(Icons.play_arrow_rounded), label: Text(bvT('Explore'))),
                   const SizedBox(width: 12),
-                  OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)), onPressed: () => context.push('/search'), icon: const Icon(Icons.search_rounded), label: const Text('Search')),
+                  OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)), onPressed: () => context.push('/search'), icon: const Icon(Icons.search_rounded), label: Text(bvT('Search'))),
                 ]),
               ]),
             ),
@@ -707,7 +708,7 @@ class _PosterTileState extends State<_PosterTile> {
               bottom: 10,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(widget.c.name, maxLines: 2, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                Text('${widget.c.bookCount} books', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                Text(bvT('${widget.c.bookCount} books'), style: const TextStyle(color: Colors.white60, fontSize: 11)),
               ]),
             ),
           ]),
@@ -738,12 +739,12 @@ class _EditorialHome extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(p, 26, p, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Text('THE READING ISSUE', style: t.labelMedium?.copyWith(letterSpacing: 3)),
+              Text(bvT('THE READING ISSUE'), style: t.labelMedium?.copyWith(letterSpacing: 3)),
               const Spacer(),
-              Text('${months[now.month - 1]} ${now.year}'.toUpperCase(), style: t.labelMedium?.copyWith(letterSpacing: 3)),
+              Text(bvT('${months[now.month - 1]} ${now.year}').toUpperCase(), style: t.labelMedium?.copyWith(letterSpacing: 3)),
             ]),
             const Divider(thickness: 2, color: Colors.black87, height: 20),
-            Text('Stories worth\nyour evening.', style: t.displayLarge?.copyWith(fontSize: wide ? 84 : 48, height: 0.95, color: AppColors.primary)),
+            Text(bvT('Stories worth\nyour evening.'), style: t.displayLarge?.copyWith(fontSize: wide ? 84 : 48, height: 0.95, color: AppColors.primary)),
             const SizedBox(height: 26),
             if (lead != null)
               CardFx(radius: 18, child: InkWell(
@@ -753,7 +754,7 @@ class _EditorialHome extends StatelessWidget {
                   SizedBox(width: wide ? 36 : 0, height: wide ? 0 : 16),
                   (wide ? (Widget c) => Expanded(child: c) : (Widget c) => c)(
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('COVER STORY', style: t.labelMedium?.copyWith(color: AppColors.secondary, letterSpacing: 3)),
+                      Text(bvT('COVER STORY'), style: t.labelMedium?.copyWith(color: AppColors.secondary, letterSpacing: 3)),
                       const SizedBox(height: 10),
                       Text(lead.name, style: t.displaySmall),
                       const SizedBox(height: 12),
@@ -762,7 +763,7 @@ class _EditorialHome extends StatelessWidget {
                         style: t.titleMedium?.copyWith(height: 1.6, fontWeight: FontWeight.w400),
                       ),
                       const SizedBox(height: 18),
-                      Text('Read the collection →', style: t.titleSmall?.copyWith(color: AppColors.secondary, decoration: TextDecoration.underline)),
+                      Text(bvT('Read the collection →'), style: t.titleSmall?.copyWith(color: AppColors.secondary, decoration: TextDecoration.underline)),
                     ]),
                   ),
                 ]),
@@ -791,7 +792,7 @@ class _EditorialHome extends StatelessWidget {
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(c.name, style: t.titleLarge?.copyWith(fontFamily: t.displaySmall?.fontFamily, fontWeight: FontWeight.w400)),
-                                Text('${c.bookCount} titles', style: t.bodySmall?.copyWith(letterSpacing: 1.5)),
+                                Text(bvT('${c.bookCount} titles'), style: t.bodySmall?.copyWith(letterSpacing: 1.5)),
                               ]),
                             ),
                             SizedBox(width: 46, height: 64, child: BookCover(url: _cover(c), title: c.name, radius: 0)),

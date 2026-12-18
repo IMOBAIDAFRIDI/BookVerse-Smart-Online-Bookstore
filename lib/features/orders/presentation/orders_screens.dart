@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -32,7 +33,7 @@ class OrdersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: BackAwareAppBar(title: const SpaceText('My orders'), fallback: '/profile'),
+    appBar: BackAwareAppBar(title: SpaceText(bvT('My orders')), fallback: '/profile'),
     body: ref
         .watch(myOrdersProvider)
         .when(
@@ -53,9 +54,9 @@ class OrdersScreen extends ConsumerWidget {
           data: (orders) => orders.isEmpty
               ? EmptyState(
                   icon: Icons.receipt_long_outlined,
-                  title: 'No orders yet',
-                  message: 'When you buy books, you can track them here.',
-                  actionLabel: 'Shop now',
+                  title: bvT('No orders yet'),
+                  message: bvT('When you buy books, you can track them here.'),
+                  actionLabel: bvT('Shop now'),
                   onAction: () => context.go('/home'),
                 )
               : RefreshIndicator(
@@ -126,8 +127,7 @@ class OrdersScreen extends ConsumerWidget {
                                             ),
                                           ),
                                           const SizedBox(height: 6),
-                                          Text(
-                                            '${o.items.length} item(s) · ${Money.pkr(o.grandTotal)}',
+                                          Text(bvT('${o.items.length} item(s) · ${Money.pkr(o.grandTotal)}'),
                                           ),
                                           const SizedBox(height: 6),
                                           _StatusPill(o.displayStatus),
@@ -188,7 +188,7 @@ class OrderDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(orderProvider(orderId));
     return Scaffold(
-      appBar: BackAwareAppBar(title: const SpaceText('Order details'), fallback: '/orders'),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Order details')), fallback: '/orders'),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(
@@ -211,8 +211,7 @@ class OrderDetailScreen extends ConsumerWidget {
                             o.number,
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          Text(
-                            'Placed ${DateFormat.yMMMd().add_jm().format(o.createdAt)}',
+                          Text(bvT('Placed ${DateFormat.yMMMd().add_jm().format(o.createdAt)}'),
                             style: TextStyle(color: AppColors.muted),
                           ),
                         ],
@@ -227,9 +226,8 @@ class OrderDetailScreen extends ConsumerWidget {
                     color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
                     child: ListTile(
                       leading: const Icon(Icons.hourglass_top_rounded),
-                      title: const SpaceText('Payment pending'),
-                      subtitle: const Text(
-                        'Complete payment to confirm this order and unlock any PDFs.',
+                      title: SpaceText(bvT('Payment pending')),
+                      subtitle: Text(bvT('Complete payment to confirm this order and unlock any PDFs.'),
                       ),
                       trailing: FilledButton(
                         onPressed: o.latestPaymentId == null
@@ -237,7 +235,7 @@ class OrderDetailScreen extends ConsumerWidget {
                             : () => context.push(
                                 '/payment/${o.id}?pid=${o.latestPaymentId}&method=${o.paymentMethod}',
                               ),
-                        child: const Text('Pay now'),
+                        child: Text(bvT('Pay now')),
                       ),
                     ),
                   ),
@@ -252,7 +250,7 @@ class OrderDetailScreen extends ConsumerWidget {
                   DeliveryTracker(order: o),
                 ],
                 const SizedBox(height: 18),
-                Text('Items', style: Theme.of(context).textTheme.titleMedium),
+                Text(bvT('Items'), style: Theme.of(context).textTheme.titleMedium),
                 for (final i in o.items)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -288,8 +286,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         ),
                         if (i.unitOriginal != null &&
                             i.unitOriginal! > i.unitPrice)
-                          Text(
-                            '${i.discountPercent.toDouble().round()}% OFF',
+                          Text(bvT('${i.discountPercent.toDouble().round()}% OFF'),
                             style: TextStyle(
                               color: AppColors.discount,
                               fontSize: 11.5,
@@ -305,7 +302,7 @@ class OrderDetailScreen extends ConsumerWidget {
                     child: TextButton.icon(
                       onPressed: () => context.go('/library'),
                       icon: const Icon(Icons.auto_stories_rounded),
-                      label: const Text('Open My Library'),
+                      label: Text(bvT('Open My Library')),
                     ),
                   ),
                 const Divider(height: 28),
@@ -372,7 +369,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         }
                       },
                       icon: const Icon(Icons.picture_as_pdf_outlined),
-                      label: const Text('Download invoice'),
+                      label: Text(bvT('Download invoice')),
                     ),
                     OutlinedButton.icon(
                       onPressed: () async {
@@ -384,12 +381,12 @@ class OrderDetailScreen extends ConsumerWidget {
                           if (context.mounted) {
                             if (n == 0) {
                               showAppSnack(context, 'You already own every PDF in this order – open it from My Library.',
-                                  actionLabel: 'Library', onAction: () => context.go('/library'));
+                                  actionLabel: bvT('Library'), onAction: () => context.go('/library'));
                             } else {
                               showAppSnack(
                                 context,
                                 n == 1 ? '1 item added to your cart' : '$n items added to your cart',
-                                actionLabel: 'Cart',
+                                actionLabel: bvT('Cart'),
                                 onAction: () => context.push('/cart'),
                               );
                             }
@@ -405,7 +402,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         }
                       },
                       icon: const Icon(Icons.replay_rounded),
-                      label: const Text('Reorder'),
+                      label: Text(bvT('Reorder')),
                     ),
                     if (o.cancellable)
                       OutlinedButton.icon(
@@ -415,13 +412,13 @@ class OrderDetailScreen extends ConsumerWidget {
                         onPressed: () =>
                             _reasonDialog(context, ref, o, cancel: true),
                         icon: const Icon(Icons.cancel_outlined),
-                        label: const Text('Cancel order'),
+                        label: Text(bvT('Cancel order')),
                       ),
                     if (o.refundable && !o.cancellable)
                       OutlinedButton.icon(
                         onPressed: () => context.push('/orders/${o.id}/refund'),
                         icon: const Icon(Icons.currency_exchange_rounded),
-                        label: const Text('Request refund'),
+                        label: Text(bvT('Request refund')),
                       ),
                   ],
                 ),
@@ -448,12 +445,12 @@ class OrderDetailScreen extends ConsumerWidget {
         content: TextField(
           controller: c,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Reason'),
+          decoration: InputDecoration(labelText: bvT('Reason')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Back'),
+            child: Text(bvT('Back')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(
@@ -510,8 +507,7 @@ class DeliveryTracker extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  'Delivery tracking',
+                Text(bvT('Delivery tracking'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const Spacer(),
@@ -523,8 +519,7 @@ class DeliveryTracker extends StatelessWidget {
               ],
             ),
             if (order.estimatedDelivery != null && order.status != 'delivered')
-              Text(
-                'Estimated delivery ${DateFormat.MMMEd().format(order.estimatedDelivery!)}',
+              Text(bvT('Estimated delivery ${DateFormat.MMMEd().format(order.estimatedDelivery!)}'),
                 style: TextStyle(color: AppColors.muted),
               ),
             const SizedBox(height: 16),

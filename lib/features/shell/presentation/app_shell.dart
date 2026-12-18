@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bookverse/core/config/texts.dart';
 
 import 'dart:ui';
 
@@ -45,16 +46,25 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final cartCount = ref.watch(cartCountProvider);
-    ref.watch(configProvider); // rebuild when the admin switches the space style
+    final cfg = ref.watch(configProvider); // rebuild when the admin switches the space / nav style
     final nav = BookVerseStyle.of(context).nav;
     final content = TabSwing3D(index: shell.currentIndex, child: shell);
-    // Admin chose a 3D space style → the space dock replaces the theme's nav.
-    final space = spaceStyle.value;
+    // Admin → Themes → Navbar style: auto follows the 3D space style, simple keeps
+    // the theme's classic bar, dock is the slim space dock, galaxy / planets / warp
+    // force that space navbar.
+    final ns = cfg.navStyle;
+    final dockOnly = ns == 'dock';
+    final space = switch (ns) {
+      'simple' => null,
+      'auto' => spaceStyle.value,
+      'dock' => spaceStyle.value ?? SpaceStyle.galaxy,
+      _ => spaceStyleFrom(ns) ?? spaceStyle.value,
+    };
     if (space != null) {
       final items = [for (final d in _dests) DockItem(d.label, d.icon, d.active)];
       final unread = ref.watch(unreadCountProvider);
       SpaceItem dest(String name, String sub, IconData icon, Color color, void Function(BuildContext) go) =>
-          SpaceItem(name: name, kindLabel: 'BOOKVERSE', sub: sub, covers: const [], color: color, icon: icon, open: (ctx) => go(context));
+          SpaceItem(name: bvT(name), kindLabel: cfg.appName.toUpperCase(), sub: bvT(sub), covers: const [], color: color, icon: icon, open: (ctx) => go(context));
       final navGroups = [
         SpaceGroup('main', 'Browse', Icons.explore_rounded, [
           dest('Home', 'Sections', Icons.home_rounded, const Color(0xFF7C3AED), (_) => _go(0)),
@@ -75,11 +85,12 @@ class AppShell extends ConsumerWidget {
           dest('FAQ', 'Quick answers', Icons.help_rounded, const Color(0xFF22C55E), (c) => c.push('/faq')),
         ]),
       ];
-      void explore() => spaceNavOpen.value = true;
+      void explore() => dockOnly ? showSpaceNavigator(context, space, groups: navGroups) : spaceNavOpen.value = true;
       // The navbar itself lives inside the 3D space (like the footer): every
       // destination is a card in the admin-chosen galaxy / planets / warp.
       Widget panel({required bool wide, List<Widget> trailing = const []}) => _SpaceNavPanel(
         mode: SpaceMode.values[space.index],
+        style: space,
         // one group → no Browse / Shopping / Help chips above the nav
         groups: [SpaceGroup('nav', 'Menu', Icons.explore_rounded, [for (final g in navGroups) ...g.items])],
         height: wide ? 100 : 92,
@@ -91,18 +102,21 @@ class AppShell extends ConsumerWidget {
         // Cart & notifications are cards inside the space too (Shopping / Help);
         // a tiny invisible anchor keeps the fly-to-cart animation landing here.
         final trailing = <Widget>[
-          if (isAdmin) TextButton.icon(onPressed: () => context.go('/admin'), icon: const Icon(Icons.dashboard_customize_rounded, size: 18), label: const Text('Admin')),
+          if (isAdmin) TextButton.icon(onPressed: () => context.go('/admin'), icon: const Icon(Icons.dashboard_customize_rounded, size: 18), label: Text(bvT('Admin'))),
           SizedBox(key: cartIconKey, width: 1, height: 1),
         ];
         return Scaffold(
           body: Column(children: [
             ValueListenableBuilder<bool>(
               valueListenable: spaceNavOpen,
-              builder: (context, open, dock) => AnimatedSwitcher(
-                duration: const Duration(milliseconds: 500),
-                transitionBuilder: (c, a) => SizeTransition(sizeFactor: a, child: FadeTransition(opacity: a, child: c)),
-                child: open ? KeyedSubtree(key: const ValueKey('panel'), child: SafeArea(bottom: false, child: panel(wide: true, trailing: trailing))) : KeyedSubtree(key: const ValueKey('dock'), child: dock!),
-              ),
+              builder: (context, open0, dock) {
+                final open = open0 && !dockOnly;
+                return AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 500),
+                  transitionBuilder: (c, a) => SizeTransition(sizeFactor: a, child: FadeTransition(opacity: a, child: c)),
+                  child: open ? KeyedSubtree(key: const ValueKey('panel'), child: SafeArea(bottom: false, child: panel(wide: true, trailing: trailing))) : KeyedSubtree(key: const ValueKey('dock'), child: dock!),
+                );
+              },
               child: SafeArea(
               bottom: false,
               child: Padding(
@@ -116,14 +130,14 @@ class AppShell extends ConsumerWidget {
                   onTap: _go,
                   leading: const BrandLogo(),
                   trailing: [
-                    if (isAdmin) TextButton.icon(onPressed: () => context.go('/admin'), icon: const Icon(Icons.dashboard_customize_rounded, size: 18), label: const Text('Admin')),
-                    if (ref.watch(configProvider).feature('assistant')) IconButton(tooltip: 'AI assistant', onPressed: () => context.push('/assistant'), icon: const Icon(Icons.auto_awesome_rounded)),
-                    IconButton(tooltip: 'Notifications', onPressed: () => context.push('/notifications'), icon: const Icon(Icons.notifications_none_rounded)),
+                    if (isAdmin) TextButton.icon(onPressed: () => context.go('/admin'), icon: const Icon(Icons.dashboard_customize_rounded, size: 18), label: Text(bvT('Admin'))),
+                    if (ref.watch(configProvider).feature('assistant')) IconButton(tooltip: bvT('AI assistant'), onPressed: () => context.push('/assistant'), icon: const Icon(Icons.auto_awesome_rounded)),
+                    IconButton(tooltip: bvT('Notifications'), onPressed: () => context.push('/notifications'), icon: const Icon(Icons.notifications_none_rounded)),
                     const SizedBox(width: 6),
                     FilledButton.icon(
                       onPressed: () => context.push('/cart'),
                       icon: CountBadge(count: cartCount, child: Icon(Icons.shopping_bag_rounded, key: cartIconKey, size: 20)),
-                      label: const Text('Cart'),
+                      label: Text(bvT('Cart')),
                     ),
                   ],
                 ),
@@ -136,7 +150,9 @@ class AppShell extends ConsumerWidget {
       }
       return ValueListenableBuilder<bool>(
         valueListenable: spaceNavOpen,
-        builder: (context, open, _) => Scaffold(
+        builder: (context, open0, _) {
+          final open = open0 && !dockOnly;
+          return Scaffold(
         extendBody: !open,
         body: open ? Column(children: [SafeArea(bottom: false, child: panel(wide: false, trailing: [SizedBox(key: cartIconKey, width: 1, height: 1)])), Expanded(child: content)]) : content,
         floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -147,7 +163,7 @@ class AppShell extends ConsumerWidget {
                   heroTag: 'cart-fab',
                   backgroundColor: AppColors.secondary,
                   foregroundColor: Colors.white,
-                  tooltip: 'Cart',
+                  tooltip: bvT('Cart'),
                   onPressed: () => context.push('/cart'),
                   child: CountBadge(count: cartCount, child: Icon(Icons.shopping_bag_rounded, key: cartIconKey)),
                 ),
@@ -161,7 +177,8 @@ class AppShell extends ConsumerWidget {
                   child: SpaceDock(style: space, items: items, index: shell.currentIndex, onTap: _go, onExplore: explore),
                 ),
               ),
-        ),
+          );
+        },
       );
     }
     if (wide) {
@@ -191,7 +208,7 @@ class AppShell extends ConsumerWidget {
                 heroTag: 'cart-fab',
                 backgroundColor: AppColors.secondary,
                 foregroundColor: AppColors.secondary.computeLuminance() > 0.45 ? Colors.black : Colors.white,
-                tooltip: 'Cart',
+                tooltip: bvT('Cart'),
                 onPressed: () => context.push('/cart'),
                 child: CountBadge(
                   count: cartCount,
@@ -227,7 +244,7 @@ class _FlatBar extends StatelessWidget {
         onDestinationSelected: onTap,
         backgroundColor: dark ? AppColors.darkSurface : Colors.white,
         indicatorColor: AppColors.secondary.withValues(alpha: 0.18),
-        destinations: [for (final d in _dests) NavigationDestination(icon: SpaceNavMark(active: false, child: Icon(d.icon)), selectedIcon: SpaceNavMark(active: true, child: Icon(d.active, color: AppColors.secondary)), label: d.label)],
+        destinations: [for (final d in _dests) NavigationDestination(icon: SpaceNavMark(active: false, child: Icon(d.icon)), selectedIcon: SpaceNavMark(active: true, child: Icon(d.active, color: AppColors.secondary)), label: bvT(d.label))],
       ),
     );
   }
@@ -278,11 +295,11 @@ class _SideRail extends ConsumerWidget {
                 ),
               ),
             const Spacer(),
-            if (isAdmin) IconButton(tooltip: 'Admin', onPressed: () => context.go('/admin'), icon: const Icon(Icons.dashboard_customize_rounded)),
-            if (ref.watch(configProvider).feature('assistant')) IconButton(tooltip: 'AI assistant', onPressed: () => context.push('/assistant'), icon: const Icon(Icons.auto_awesome_rounded)),
-            IconButton(tooltip: 'Notifications', onPressed: () => context.push('/notifications'), icon: const Icon(Icons.notifications_none_rounded)),
+            if (isAdmin) IconButton(tooltip: bvT('Admin'), onPressed: () => context.go('/admin'), icon: const Icon(Icons.dashboard_customize_rounded)),
+            if (ref.watch(configProvider).feature('assistant')) IconButton(tooltip: bvT('AI assistant'), onPressed: () => context.push('/assistant'), icon: const Icon(Icons.auto_awesome_rounded)),
+            IconButton(tooltip: bvT('Notifications'), onPressed: () => context.push('/notifications'), icon: const Icon(Icons.notifications_none_rounded)),
             IconButton(
-              tooltip: 'Cart',
+              tooltip: bvT('Cart'),
               onPressed: () => context.push('/cart'),
               icon: CountBadge(count: cartCount, child: Icon(Icons.shopping_bag_rounded, key: cartIconKey, color: AppColors.secondary)),
             ),
@@ -404,15 +421,15 @@ class _DesktopNav extends ConsumerWidget {
       if (isAdmin)
         Padding(
           padding: const EdgeInsets.only(right: 4),
-          child: OutlinedButton.icon(onPressed: () => context.go('/admin'), icon: const Icon(Icons.dashboard_customize_rounded, size: 18), label: const Text('Admin')),
+          child: OutlinedButton.icon(onPressed: () => context.go('/admin'), icon: const Icon(Icons.dashboard_customize_rounded, size: 18), label: Text(bvT('Admin'))),
         ),
-      if (ref.watch(configProvider).feature('assistant')) IconButton(tooltip: 'AI assistant', onPressed: () => context.push('/assistant'), icon: const Icon(Icons.auto_awesome_rounded)),
-      IconButton(tooltip: 'Notifications', onPressed: () => context.push('/notifications'), icon: const Icon(Icons.notifications_none_rounded)),
+      if (ref.watch(configProvider).feature('assistant')) IconButton(tooltip: bvT('AI assistant'), onPressed: () => context.push('/assistant'), icon: const Icon(Icons.auto_awesome_rounded)),
+      IconButton(tooltip: bvT('Notifications'), onPressed: () => context.push('/notifications'), icon: const Icon(Icons.notifications_none_rounded)),
       const SizedBox(width: 6),
       FilledButton.icon(
         onPressed: () => context.push('/cart'),
         icon: CountBadge(count: cartCount, child: Icon(Icons.shopping_bag_rounded, key: cartIconKey, size: 20)),
-        label: const Text('Cart'),
+        label: Text(bvT('Cart')),
         style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
       ),
     ];
@@ -490,7 +507,7 @@ class _DesktopNav extends ConsumerWidget {
                           const SizedBox(width: 14),
                           const Icon(Icons.search_rounded, color: Colors.black54),
                           const SizedBox(width: 10),
-                          const Expanded(child: Text('Search books, authors, ISBN…', style: TextStyle(color: Colors.black54))),
+                          Expanded(child: Text(bvT('Search books, authors, ISBN…'), style: TextStyle(color: Colors.black54))),
                           Container(
                             width: 56,
                             height: 44,
@@ -503,13 +520,13 @@ class _DesktopNav extends ConsumerWidget {
                   ),
                   const SizedBox(width: 20),
                   IconTheme(data: const IconThemeData(color: Colors.white), child: Row(children: utilities.whereType<IconButton>().toList())),
-                  if (isAdmin) TextButton(onPressed: () => context.go('/admin'), child: const Text('Admin', style: TextStyle(color: Colors.white))),
+                  if (isAdmin) TextButton(onPressed: () => context.go('/admin'), child: Text(bvT('Admin'), style: TextStyle(color: Colors.white))),
                   const SizedBox(width: 6),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white, minimumSize: const Size(0, 44)),
                     onPressed: () => context.push('/cart'),
                     icon: CountBadge(count: cartCount, child: Icon(Icons.shopping_cart_rounded, key: cartIconKey, size: 20)),
-                    label: const Text('Cart'),
+                    label: Text(bvT('Cart')),
                   ),
                 ]),
               ),
@@ -525,7 +542,7 @@ class _DesktopNav extends ConsumerWidget {
                       label: Text(_dests[i].label, style: TextStyle(color: Colors.white, fontWeight: i == index ? FontWeight.w800 : FontWeight.w500, decoration: i == index ? TextDecoration.underline : null, decorationColor: Colors.white)),
                     ),
                   const Spacer(),
-                  const Text('Free delivery over Rs. 5,000  ·  PDFs always 50% of the hard copy', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+                  Text(bvT('Free delivery over Rs. 5,000  ·  PDFs always 50% of the hard copy'), style: TextStyle(color: Colors.white, fontSize: 12.5)),
                 ]),
               ),
             ]),
@@ -705,8 +722,9 @@ class _TabSwing3DState extends State<TabSwing3D> with SingleTickerProviderStateM
 final spaceNavOpen = ValueNotifier<bool>(true);
 
 class _SpaceNavPanel extends StatelessWidget {
-  const _SpaceNavPanel({required this.mode, required this.groups, required this.height, this.leading, this.trailing = const []});
+  const _SpaceNavPanel({required this.mode, required this.style, required this.groups, required this.height, this.leading, this.trailing = const []});
   final SpaceMode mode;
+  final SpaceStyle style;
   final List<SpaceGroup> groups;
   final double height;
   final Widget? leading;
@@ -715,7 +733,7 @@ class _SpaceNavPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fold = IconButton(
-      tooltip: 'Fold the space navbar',
+      tooltip: bvT('Fold the space navbar'),
       onPressed: () => spaceNavOpen.value = false,
       icon: const Icon(Icons.keyboard_double_arrow_up_rounded, color: Colors.white70),
     );
@@ -724,7 +742,9 @@ class _SpaceNavPanel extends StatelessWidget {
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2070A16), Color(0xCC070A16), Color(0x00070A16)], stops: [0, 0.8, 1]),
       ),
       padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Stack(children: [
+        Positioned.fill(child: Opacity(opacity: 0.55, child: SpaceBackdrop(style: style))),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (leading != null) Padding(padding: const EdgeInsets.only(top: 6, right: 8), child: Theme(data: ThemeData.dark(), child: leading!)),
         // Laid out at a comfortable size, then scaled down to the slim height so
         // the cards, planets and rings shrink together instead of being clipped.
@@ -745,6 +765,7 @@ class _SpaceNavPanel extends StatelessWidget {
           padding: const EdgeInsets.only(top: 10),
           child: Row(mainAxisSize: MainAxisSize.min, children: [...trailing, fold]),
         ),
+      ]),
       ]),
     );
   }

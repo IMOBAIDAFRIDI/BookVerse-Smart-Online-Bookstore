@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,8 +54,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      title: 'Welcome back',
-      subtitle: 'Sign in to continue your reading journey.',
+      title: bvT('Welcome back'),
+      subtitle: bvT('Sign in to continue your reading journey.'),
       child: AutofillGroup(
         child: Form(
           key: _form,
@@ -63,7 +64,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             children: [
               ShakeField(
                 controller: _email,
-                label: 'Email',
+                label: bvT('Email'),
                 icon: Icons.mail_outline_rounded,
                 validator: validateEmail,
                 keyboard: TextInputType.emailAddress,
@@ -72,7 +73,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const SizedBox(height: 14),
               ShakeField(
                 controller: _pass,
-                label: 'Password',
+                label: bvT('Password'),
                 icon: Icons.lock_outline_rounded,
                 obscure: true,
                 validator: (v) => (v == null || v.isEmpty) ? 'Password is required' : null,
@@ -82,9 +83,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Row(
                 children: [
                   Checkbox(value: _remember, onChanged: (v) => setState(() => _remember = v ?? true)),
-                  const Text('Remember me'),
+                  Text(bvT('Remember me')),
                   const Spacer(),
-                  TextButton(onPressed: () => context.push('/forgot-password'), child: const Text('Forgot password?')),
+                  TextButton(onPressed: () => context.push('/forgot-password'), child: Text(bvT('Forgot password?'))),
                 ],
               ),
               const SizedBox(height: 8),
@@ -92,7 +93,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-                    : const Text('Sign in'),
+                    : Text(bvT('Sign in')),
               ),
               const OrDivider(),
               GoogleButton(
@@ -108,11 +109,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('New to BookVerse?'),
-                  TextButton(onPressed: () => context.push('/register'), child: const Text('Create account')),
+                  Text(bvT('New to BookVerse?')),
+                  TextButton(onPressed: () => context.push('/register'), child: Text(bvT('Create account'))),
                 ],
               ),
-              TextButton(onPressed: () => context.go('/home'), child: const Text('Continue as guest')),
+              TextButton(onPressed: () => context.go('/home'), child: Text(bvT('Continue as guest'))),
             ],
           ),
         ),
@@ -160,8 +161,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      title: 'Create your account',
-      subtitle: 'Join BookVerse and get 100 welcome loyalty points.',
+      title: bvT('Create your account'),
+      subtitle: bvT('Join BookVerse and get 100 welcome loyalty points.'),
       child: AutofillGroup(
         child: Form(
           key: _form,
@@ -170,7 +171,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             children: [
               ShakeField(
                 controller: _name,
-                label: 'Full name',
+                label: bvT('Full name'),
                 icon: Icons.person_outline_rounded,
                 autofill: const [AutofillHints.name],
                 validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your name' : null,
@@ -178,7 +179,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               const SizedBox(height: 14),
               ShakeField(
                 controller: _email,
-                label: 'Email',
+                label: bvT('Email'),
                 icon: Icons.mail_outline_rounded,
                 validator: validateEmail,
                 keyboard: TextInputType.emailAddress,
@@ -187,7 +188,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               const SizedBox(height: 14),
               ShakeField(
                 controller: _pass,
-                label: 'Password',
+                label: bvT('Password'),
                 icon: Icons.lock_outline_rounded,
                 obscure: true,
                 validator: validatePassword,
@@ -198,7 +199,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               const SizedBox(height: 14),
               ShakeField(
                 controller: _confirm,
-                label: 'Confirm password',
+                label: bvT('Confirm password'),
                 icon: Icons.lock_reset_rounded,
                 obscure: true,
                 validator: (v) => v != _pass.text ? 'Passwords do not match' : null,
@@ -210,21 +211,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 onChanged: (v) => setState(() => _terms = v ?? false),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: const SpaceText('I agree to the Terms of Service and Privacy Policy'),
+                title: SpaceText(bvT('I agree to the Terms of Service and Privacy Policy')),
               ),
               CheckboxListTile(
                 value: _marketing,
                 onChanged: (v) => setState(() => _marketing = v ?? false),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: const SpaceText('Email me offers and new arrivals (optional)'),
+                title: SpaceText(bvT('Email me offers and new arrivals (optional)')),
               ),
               const SizedBox(height: 8),
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-                    : const Text('Create account'),
+                    : Text(bvT('Create account')),
               ),
               const OrDivider(),
               GoogleButton(
@@ -236,8 +237,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Already have an account?'),
-                  TextButton(onPressed: () => context.go('/login'), child: const Text('Sign in')),
+                  Text(bvT('Already have an account?')),
+                  TextButton(onPressed: () => context.go('/login'), child: Text(bvT('Sign in'))),
                 ],
               ),
             ],
@@ -337,9 +338,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with WidgetsBindingObserv
             children: [
               const SuccessCheck(size: 110),
               const SizedBox(height: 20),
-              Text('Email verified!', style: t.headlineSmall),
+              Text(bvT('Email verified!'), style: t.headlineSmall),
               const SizedBox(height: 6),
-              const Text('Welcome to BookVerse.'),
+              Text(bvT('Welcome to BookVerse.')),
             ],
           ),
         ),
@@ -357,14 +358,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with WidgetsBindingObserv
           Center(child: Icon(Icons.mark_email_unread_rounded, size: 84, color: AppColors.primary)),
           const SizedBox(height: 22),
           if (recovery)
-            FilledButton(onPressed: () => context.go('/login'), child: const Text('Back to sign in'))
+            FilledButton(onPressed: () => context.go('/login'), child: Text(bvT('Back to sign in')))
           else
             FilledButton(onPressed: _busy ? null : () => _check(), child: Text(_busy ? 'Checking…' : "I've verified my email")),
           const SizedBox(height: 10),
           OutlinedButton(onPressed: _cooldown > 0 ? null : _resend, child: Text(_cooldown > 0 ? 'Resend in ${_cooldown}s' : 'Resend link')),
           const SizedBox(height: 12),
-          Text(
-            "Didn't get it? Check your spam folder. Links expire after 1 hour.",
+          Text(bvT("Didn't get it? Check your spam folder. Links expire after 1 hour."),
             textAlign: TextAlign.center,
             style: t.bodySmall?.copyWith(color: AppColors.muted),
           ),
@@ -401,8 +401,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) => AuthScaffold(
-    title: 'Forgot password?',
-    subtitle: "Enter your email and we'll email you a secure reset link.",
+    title: bvT('Forgot password?'),
+    subtitle: bvT("Enter your email and we'll email you a secure reset link."),
     child: Form(
       key: _form,
       child: Column(
@@ -410,7 +410,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         children: [
           ShakeField(
             controller: _email,
-            label: 'Email',
+            label: bvT('Email'),
             icon: Icons.mail_outline_rounded,
             validator: validateEmail,
             keyboard: TextInputType.emailAddress,
@@ -457,16 +457,16 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       return Scaffold(
         body: EmptyState(
           icon: Icons.verified_user_rounded,
-          title: 'Password reset successful',
-          message: "Your password has been updated. We've emailed you a confirmation.",
-          actionLabel: 'Continue',
+          title: bvT('Password reset successful'),
+          message: bvT("Your password has been updated. We've emailed you a confirmation."),
+          actionLabel: bvT('Continue'),
           onAction: () => context.go('/home'),
         ),
       );
     }
     return AuthScaffold(
-      title: 'Choose a new password',
-      subtitle: 'Make it strong – at least 8 characters with a mix of letters, numbers and symbols.',
+      title: bvT('Choose a new password'),
+      subtitle: bvT('Make it strong – at least 8 characters with a mix of letters, numbers and symbols.'),
       child: Form(
         key: _form,
         child: Column(
@@ -474,7 +474,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           children: [
             ShakeField(
               controller: _pass,
-              label: 'New password',
+              label: bvT('New password'),
               icon: Icons.lock_outline_rounded,
               obscure: true,
               validator: validatePassword,
@@ -484,14 +484,14 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             const SizedBox(height: 14),
             ShakeField(
               controller: _confirm,
-              label: 'Confirm password',
+              label: bvT('Confirm password'),
               icon: Icons.lock_reset_rounded,
               obscure: true,
               validator: (v) => v != _pass.text ? 'Passwords do not match' : null,
               textInputAction: TextInputAction.done,
             ),
             const SizedBox(height: 20),
-            FilledButton(onPressed: _busy ? null : _save, child: const Text('Update password')),
+            FilledButton(onPressed: _busy ? null : _save, child: Text(bvT('Update password'))),
           ],
         ),
       ),

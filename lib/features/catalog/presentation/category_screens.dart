@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:bookverse/features/home/presentation/space_home.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,7 @@ class CategoriesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: BackAwareAppBar(title: const SpaceText('All categories')),
+    appBar: BackAwareAppBar(title: SpaceText(bvT('All categories'))),
     body: ref
         .watch(categoriesProvider)
         .when(
@@ -114,8 +115,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                                     style: const TextStyle(color: Colors.white60, letterSpacing: 2, fontSize: 11, fontWeight: FontWeight.w700),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    '${all.length} real books · every PDF is the complete book',
+                                  Text(bvT('${all.length} real books · every PDF is the complete book'),
                                     style: const TextStyle(color: Colors.white70),
                                   ),
                                 ],
@@ -172,7 +172,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
                     child: Row(children: [
-                      Expanded(child: SpaceText('All ${list.length} books', style: Theme.of(context).textTheme.titleLarge)),
+                      Expanded(child: SpaceText(bvT('All ${list.length} books'), style: Theme.of(context).textTheme.titleLarge)),
                       TextButton.icon(
                         onPressed: () => setState(() => _grid = !_grid),
                         icon: Icon(_grid ? Icons.public_rounded : Icons.grid_view_rounded),
@@ -182,9 +182,9 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                   ),
                 ),
               if (list.isEmpty)
-                const SliverFillRemaining(
+                SliverFillRemaining(
                   hasScrollBody: false,
-                  child: EmptyState(icon: Icons.menu_book_rounded, title: 'No books found', message: 'Try another search.'),
+                  child: EmptyState(icon: Icons.menu_book_rounded, title: bvT('No books found'), message: bvT('Try another search.')),
                 )
               else if (spaceStyle.value != null && !_grid)
                 // every book of the section orbits inside the 3D space, 36 per explorer

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bookverse/core/config/texts.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -58,10 +59,9 @@ class AuthScaffold extends StatelessWidget {
                       children: [
                         const BrandLogo(size: 30, light: true),
                         const SizedBox(height: 28),
-                        Text('Every Book Opens\na New World.', style: t.displaySmall?.copyWith(color: Colors.white)),
+                        Text(bvT('Every Book Opens\na New World.'), style: t.displaySmall?.copyWith(color: Colors.white)),
                         const SizedBox(height: 16),
-                        Text(
-                          'Hard copies delivered across Pakistan. PDFs instantly – always at half price.',
+                        Text(bvT('Hard copies delivered across Pakistan. PDFs instantly – always at half price.'),
                           style: t.titleMedium?.copyWith(color: Colors.white70, fontWeight: FontWeight.w400),
                         ),
                       ],
@@ -381,13 +381,12 @@ class GoogleButton extends StatelessWidget {
           height: 22,
           alignment: Alignment.center,
           decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-          child: const Text(
-            'G',
+          child: Text(bvT('G'),
             style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF4285F4)),
           ),
         ),
         const SizedBox(width: 12),
-        const Text('Continue with Google'),
+        Text(bvT('Continue with Google')),
       ],
     ),
   );
@@ -403,7 +402,7 @@ class OrDivider extends StatelessWidget {
         Expanded(child: Divider()),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 12),
-          child: Text('or', style: TextStyle(color: AppColors.muted)),
+          child: Text(bvT('or'), style: TextStyle(color: AppColors.muted)),
         ),
         Expanded(child: Divider()),
       ],

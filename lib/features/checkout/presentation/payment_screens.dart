@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import '../../../core/animations/celebrate.dart';
 import 'dart:async';
 
@@ -128,7 +129,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           if (_sandbox)
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: Chip(label: const Text('SANDBOX MODE'), avatar: const Icon(Icons.science_rounded, size: 16), backgroundColor: AppColors.accent.withValues(alpha: .25)),
+              child: Chip(label: Text(bvT('SANDBOX MODE')), avatar: const Icon(Icons.science_rounded, size: 16), backgroundColor: AppColors.accent.withValues(alpha: .25)),
             ),
         ],
       ),
@@ -168,7 +169,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                                   color: AppColors.discount,
                                   text: 'Previous attempt ${status == 'failed' ? 'failed' : status}: ${p['last_message'] ?? ''}. You have not been charged – choose a method and try again.',
                                 ),
-                              Text('Payment method', style: Theme.of(context).textTheme.titleMedium),
+                              Text(bvT('Payment method'), style: Theme.of(context).textTheme.titleMedium),
                               const SizedBox(height: 8),
                               SizedBox(
                                 height: 46,
@@ -235,7 +236,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             onChanged: (_) => setState(() => _mobileError = null),
             decoration: InputDecoration(
               labelText: _method == PayMethod.otherWallet ? 'Wallet mobile number' : 'Registered ${_method.label} mobile number',
-              hintText: '03XX XXXXXXX',
+              hintText: bvT('03XX XXXXXXX'),
               prefixIcon: const Icon(Icons.phone_iphone_rounded),
               errorText: _mobileError,
               suffixIcon: PkMobile.normalize(_mobile.text) != null ? Icon(Icons.check_circle_rounded, color: AppColors.success) : null,
@@ -297,11 +298,11 @@ class _AmountHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('TOTAL PAYABLE', style: TextStyle(color: Colors.white60, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
+              Text(bvT('TOTAL PAYABLE'), style: TextStyle(color: Colors.white60, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Text(Money.pkr(amount), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
-              Text('Order $orderNumber · PKR', style: const TextStyle(color: Colors.white70)),
+              Text(bvT('Order $orderNumber · PKR'), style: const TextStyle(color: Colors.white70)),
             ],
           ),
         ),
@@ -527,16 +528,16 @@ class _PaymentStatusViewState extends ConsumerState<PaymentStatusView> {
                     label: Text(_checking ? 'Checking with the gateway…' : 'Check Payment Status'),
                   ),
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(onPressed: _acting ? null : _cancel, icon: const Icon(Icons.close_rounded), label: const Text('Cancel payment')),
+                  OutlinedButton.icon(onPressed: _acting ? null : _cancel, icon: const Icon(Icons.close_rounded), label: Text(bvT('Cancel payment'))),
                 ],
                 if (bad) ...[
-                  FilledButton.icon(onPressed: widget.onRetry, icon: const Icon(Icons.replay_rounded), label: const Text('Retry payment')),
+                  FilledButton.icon(onPressed: widget.onRetry, icon: const Icon(Icons.replay_rounded), label: Text(bvT('Retry payment'))),
                   const SizedBox(height: 8),
                   if (st != 'cancelled')
                     OutlinedButton.icon(
                       onPressed: canCheck ? _check : null,
                       icon: const Icon(Icons.sync_rounded),
-                      label: const Text('I already paid – check again'),
+                      label: Text(bvT('I already paid – check again')),
                     ),
                 ],
                 if (open && widget.sandbox) ...[
@@ -544,8 +545,7 @@ class _PaymentStatusViewState extends ConsumerState<PaymentStatusView> {
                   _SimulatorPanel(card: card, busy: _acting, otp: _otp, onAction: _sim, method: m),
                 ],
                 const SizedBox(height: 12),
-                Text(
-                  'Payments are confirmed only by the gateway, never by screenshots or transaction IDs typed in the app. This page updates automatically.',
+                Text(bvT('Payments are confirmed only by the gateway, never by screenshots or transaction IDs typed in the app. This page updates automatically.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11.5, color: AppColors.muted),
                 ),
@@ -745,13 +745,13 @@ class _SimulatorPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text('Test environment only – simulates the customer acting in the official app. No real money.', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+        Text(bvT('Test environment only – simulates the customer acting in the official app. No real money.'), style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
         if (card) ...[
           const SizedBox(height: 10),
           TextField(
             controller: otp,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Sandbox OTP', hintText: '123456', isDense: true),
+            decoration: InputDecoration(labelText: bvT('Sandbox OTP'), hintText: bvT('123456'), isDense: true),
           ),
         ],
         const SizedBox(height: 10),
@@ -759,14 +759,14 @@ class _SimulatorPanel extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton.tonalIcon(onPressed: busy ? null : () => onAction('approve'), icon: const Icon(Icons.check_rounded), label: const Text('Approve')),
-            OutlinedButton.icon(onPressed: busy ? null : () => onAction('decline'), icon: const Icon(Icons.block_rounded), label: const Text('Decline')),
+            FilledButton.tonalIcon(onPressed: busy ? null : () => onAction('approve'), icon: const Icon(Icons.check_rounded), label: Text(bvT('Approve'))),
+            OutlinedButton.icon(onPressed: busy ? null : () => onAction('decline'), icon: const Icon(Icons.block_rounded), label: Text(bvT('Decline'))),
             OutlinedButton.icon(
               onPressed: busy ? null : () => onAction('approve_without_webhook'),
               icon: const Icon(Icons.wifi_off_rounded),
-              label: const Text('Approve, notification lost'),
+              label: Text(bvT('Approve, notification lost')),
             ),
-            OutlinedButton.icon(onPressed: busy ? null : () => onAction('expire'), icon: const Icon(Icons.timer_off_rounded), label: const Text('Let it expire')),
+            OutlinedButton.icon(onPressed: busy ? null : () => onAction('expire'), icon: const Icon(Icons.timer_off_rounded), label: Text(bvT('Let it expire'))),
           ],
         ),
       ],
@@ -824,7 +824,7 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> {
                       const SizedBox(height: 24),
                       Text(o.paymentMethod == 'cod' ? 'Order placed!' : 'Payment successful!', style: t.headlineMedium, textAlign: TextAlign.center),
                       const SizedBox(height: 8),
-                      Text('Order ${o.number}', style: t.titleMedium?.copyWith(color: AppColors.secondary)),
+                      Text(bvT('Order ${o.number}'), style: t.titleMedium?.copyWith(color: AppColors.secondary)),
                       const SizedBox(height: 16),
                       Card(
                         child: Padding(
@@ -834,13 +834,13 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> {
                               if (o.hasDigital && o.isPaid)
                                 ListTile(
                                   leading: Icon(Icons.auto_stories_rounded, color: AppColors.success),
-                                  title: SpaceText('Your PDFs are in My Library'),
-                                  subtitle: Text('Read now on any device'),
+                                  title: SpaceText(bvT('Your PDFs are in My Library')),
+                                  subtitle: Text(bvT('Read now on any device')),
                                 ),
                               if (o.hasPhysical)
                                 ListTile(
                                   leading: Icon(Icons.local_shipping_rounded, color: AppColors.secondary),
-                                  title: const SpaceText('Hard copies on the way'),
+                                  title: SpaceText(bvT('Hard copies on the way')),
                                   subtitle: Text(
                                     o.estimatedDelivery == null
                                         ? 'Estimated in 3–5 days'
@@ -849,10 +849,10 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> {
                                 ),
                               ListTile(
                                 leading: Icon(Icons.savings_rounded, color: AppColors.success),
-                                title: SpaceText('You saved ${Money.pkr(o.productSavings + o.couponDiscount)}'),
+                                title: SpaceText(bvT('You saved ${Money.pkr(o.productSavings + o.couponDiscount)}')),
                                 subtitle: Text(o.isPaid ? 'Total paid ${Money.pkr(o.grandTotal)}' : 'To pay on delivery: ${Money.pkr(o.grandTotal)}'),
                               ),
-                              const ListTile(leading: Icon(Icons.mark_email_read_outlined), title: SpaceText('Confirmation email sent')),
+                              ListTile(leading: Icon(Icons.mark_email_read_outlined), title: SpaceText(bvT('Confirmation email sent'))),
                             ],
                           ),
                         ),
@@ -861,14 +861,14 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> {
                       if (o.hasDigital && o.isPaid)
                         SizedBox(
                           width: double.infinity,
-                          child: FilledButton(onPressed: () => context.go('/library'), child: const Text('Open My Library')),
+                          child: FilledButton(onPressed: () => context.go('/library'), child: Text(bvT('Open My Library'))),
                         ),
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
-                        child: OutlinedButton(onPressed: () => context.go('/orders/${o.id}'), child: const Text('Track order')),
+                        child: OutlinedButton(onPressed: () => context.go('/orders/${o.id}'), child: Text(bvT('Track order'))),
                       ),
-                      TextButton(onPressed: () => context.go('/home'), child: const Text('Continue shopping')),
+                      TextButton(onPressed: () => context.go('/home'), child: Text(bvT('Continue shopping'))),
                     ],
                   ),
                 ),
@@ -895,9 +895,9 @@ class PaymentFailedScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     body: EmptyState(
       icon: Icons.credit_card_off_rounded,
-      title: 'Payment failed',
-      message: 'Your payment did not go through and you have not been charged. Reserved stock was released.',
-      actionLabel: 'Put items back in cart and retry',
+      title: bvT('Payment failed'),
+      message: bvT('Your payment did not go through and you have not been charged. Reserved stock was released.'),
+      actionLabel: bvT('Put items back in cart and retry'),
       onAction: () async {
         try {
           await ref.read(ordersRepositoryProvider).reorder(orderId);
@@ -929,16 +929,16 @@ class _ReferenceBox extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Payment reference – quote this in your bank transfer', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text(bvT('Payment reference – quote this in your bank transfer'), style: TextStyle(fontSize: 12, color: AppColors.muted)),
                   const SizedBox(height: 4),
                   SelectableText(reference, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
                   const SizedBox(height: 2),
-                  Text('Amount: $amount (exactly)', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text(bvT('Amount: $amount (exactly)'), style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 ],
               ),
             ),
             IconButton(
-              tooltip: 'Copy reference',
+              tooltip: bvT('Copy reference'),
               icon: const Icon(Icons.copy_rounded),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: reference));

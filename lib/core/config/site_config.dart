@@ -36,6 +36,18 @@ class SiteConfig {
   String? get faviconUrl => _nonEmpty(branding['favicon_url']);
   String? get splashLogoUrl => _nonEmpty(branding['splash_logo_url']) ?? logoUrl;
 
+  /// Admin wording overrides {original text: replacement} (CMS → Words & texts).
+  Map<String, String> get texts => {
+    for (final e in ((raw['texts'] as Map?) ?? const {}).entries)
+      if ('${e.value}'.trim().isNotEmpty) '${e.key}': '${e.value}',
+  };
+
+  /// Word swaps applied everywhere {old word: new word}.
+  Map<String, String> get words => {
+    for (final e in ((raw['words'] as Map?) ?? const {}).entries)
+      if ('${e.key}'.trim().isNotEmpty) '${e.key}': '${e.value}',
+  };
+
   // ---------------------------------------------------------------- splash
   Map<String, dynamic> get splash => _m('splash');
   bool get splashEnabled => _v(splash, 'enabled', true);
@@ -76,6 +88,10 @@ class SiteConfig {
   /// 3D space home explorer: off | galaxy | planets | warp (Admin → Themes).
   String get spaceHome => _v(design, 'space_home', 'galaxy');
   /// aurora = only on the 3D Interactive Bookstore theme, all = every theme.
+  /// Navbar look: auto (follows the space style) | simple | dock | galaxy | planets | warp
+  String get navStyle => _v(design, 'nav_style', 'auto');
+  /// Footer look: auto | simple | galaxy | planets | warp
+  String get footerStyle => _v(design, 'footer_style', 'auto');
   String get spaceScope => _v(design, 'space_scope', 'aurora');
   bool sectionVisible(String id) => ((design['hidden_sections'] as List?) ?? const []).contains(id) == false;
 

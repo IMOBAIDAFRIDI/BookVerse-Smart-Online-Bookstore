@@ -1,4 +1,5 @@
 import '../animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,7 +26,7 @@ class BackAwareAppBar extends StatelessWidget implements PreferredSizeWidget {
       // page titles arrive in the admin-chosen 3D space style
       title: title is Text && (title as Text).data != null ? SpaceText((title as Text).data!, style: (title as Text).style) : title,
       actions: actions,
-      leading: canPop ? null : IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.go(fallback)),
+      leading: canPop ? null : IconButton(tooltip: bvT('Back'), icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.go(fallback)),
     );
   }
 }
@@ -33,4 +34,4 @@ class BackAwareAppBar extends StatelessWidget implements PreferredSizeWidget {
 /// For custom AppBars: a back arrow to [fallback] when there is nothing to pop.
 Widget? backFallbackLeading(BuildContext context, String fallback) => Navigator.of(context).canPop()
     ? null
-    : IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.go(fallback));
+    : IconButton(tooltip: bvT('Back'), icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.go(fallback));

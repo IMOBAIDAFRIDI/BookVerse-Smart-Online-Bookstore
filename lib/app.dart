@@ -9,6 +9,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/theme/app_colors.dart';
 import 'core/config/site_config.dart';
+import 'core/config/texts.dart';
 import 'core/theme/active_theme.dart';
 import 'core/theme/theme_background.dart';
 import 'core/animations/ambient_3d.dart';
@@ -47,6 +48,15 @@ class BookVerseApp extends ConsumerWidget {
     );
     final isAdmin = ref.watch(isAdminProvider);
     // site-wide 3D space style (Admin → Themes → 3D Space); ?spaceHome= previews it in one tab
+    // admin wording (CMS → Words & texts) and the brand name, used by bvT() everywhere
+    textOverrides
+      ..clear()
+      ..addAll(cfg.texts);
+    wordReplacements
+      ..clear()
+      ..addAll(cfg.words);
+    currentAppName = cfg.appName;
+    final textsSig = Object.hashAll([cfg.appName, ...cfg.texts.entries.map((e) => '${e.key}=${e.value}'), ...cfg.words.entries.map((e) => '${e.key}=${e.value}')]);
     spaceStyle.value = spaceStyleFrom(Uri.base.queryParameters['spaceHome'] ?? cfg.spaceHome);
     final previewing = ref.watch(configPreviewProvider) != null;
     return MaterialApp.router(
@@ -131,7 +141,7 @@ class BookVerseApp extends ConsumerWidget {
                         child: Stack(children: [
                         // living 3D particles & tumbling books behind every page
                         if (cfg.feature('ambient_motion')) const Positioned.fill(child: Ambient3D()),
-                        Positioned.fill(child: KeyedSubtree(key: ValueKey('theme-${spec.id}-${spec.primary}-${spec.secondary}-${spec.accent}-${spec.radius}-${spec.displayFont}-${spec.bodyFont}'), child: child ?? const SizedBox())),
+                        Positioned.fill(child: KeyedSubtree(key: ValueKey('theme-$textsSig-${spec.id}-${spec.primary}-${spec.secondary}-${spec.accent}-${spec.radius}-${spec.displayFont}-${spec.bodyFont}'), child: child ?? const SizedBox())),
                       ]),
                       );
                     },

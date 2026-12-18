@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import '../../../core/config/site_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,7 +23,7 @@ class CartScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartProvider);
     return Scaffold(
-      appBar: BackAwareAppBar(title: const SpaceText('Shopping cart')),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Shopping cart'))),
       body: cart.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(cartProvider)),
@@ -30,9 +31,9 @@ class CartScreen extends ConsumerWidget {
           if (s.items.isEmpty) {
             return EmptyState(
               icon: Icons.shopping_bag_outlined,
-              title: 'Your cart is empty',
-              message: 'Hard copies and PDFs you add will appear here.',
-              actionLabel: 'Start shopping',
+              title: bvT('Your cart is empty'),
+              message: bvT('Hard copies and PDFs you add will appear here.'),
+              actionLabel: bvT('Start shopping'),
               onAction: () => context.go('/home'),
             );
           }
@@ -51,13 +52,13 @@ class CartScreen extends ConsumerWidget {
                   ),
               for (final i in s.active) _CartTile(item: i),
               if (s.active.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text('Everything is saved for later.', textAlign: TextAlign.center),
+                  child: Text(bvT('Everything is saved for later.'), textAlign: TextAlign.center),
                 ),
               if (s.saved.isNotEmpty) ...[
                 const SizedBox(height: 18),
-                Text('Saved for later (${s.saved.length})', style: Theme.of(context).textTheme.titleMedium),
+                Text(bvT('Saved for later (${s.saved.length})'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 for (final i in s.saved) _CartTile(item: i, saved: true),
               ],
@@ -125,12 +126,12 @@ class _CartTile extends ConsumerWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
         decoration: BoxDecoration(color: AppColors.discount, borderRadius: BorderRadius.circular(16)),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.delete_rounded, color: Colors.white),
             SizedBox(width: 6),
-            Text('Remove', style: TextStyle(color: Colors.white)),
+            Text(bvT('Remove'), style: TextStyle(color: Colors.white)),
           ],
         ),
       ),
@@ -165,12 +166,12 @@ class _CartTile extends ConsumerWidget {
                       segments: [
                         ButtonSegment(
                           value: BookFormat.hard,
-                          label: const Text('Hard', style: TextStyle(fontSize: 12)),
+                          label: Text(bvT('Hard'), style: TextStyle(fontSize: 12)),
                           enabled: item.book.inStock || item.format == BookFormat.hard,
                         ),
                         ButtonSegment(
                           value: BookFormat.pdf,
-                          label: const Text('PDF', style: TextStyle(fontSize: 12)),
+                          label: Text(bvT('PDF'), style: TextStyle(fontSize: 12)),
                           enabled: item.book.pdfAvailable,
                         ),
                       ],
@@ -185,12 +186,12 @@ class _CartTile extends ConsumerWidget {
                         if (item.format == BookFormat.hard && !saved)
                           _Qty(value: item.quantity, max: item.book.stock.clamp(1, 20), onChanged: (q) => run(() => c.setQuantity(item, q)))
                         else if (item.format == BookFormat.pdf)
-                          Text('1 digital copy', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                          Text(bvT('1 digital copy'), style: TextStyle(fontSize: 12, color: AppColors.muted)),
                         const Spacer(),
                         TextButton(onPressed: () => run(() => c.saveForLater(item, !saved)), child: Text(saved ? 'Move to cart' : 'Save for later')),
                         // Swipe-to-remove is not discoverable with a mouse – always offer a button too.
                         IconButton(
-                          tooltip: 'Remove from cart',
+                          tooltip: bvT('Remove from cart'),
                           icon: const Icon(Icons.delete_outline_rounded),
                           onPressed: () => run(() => c.remove(item)),
                         ),
@@ -223,17 +224,16 @@ class _Qty extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(iconSize: 18, tooltip: 'Decrease', onPressed: value > 1 ? () => onChanged(value - 1) : null, icon: const Icon(Icons.remove_rounded)),
+        IconButton(iconSize: 18, tooltip: bvT('Decrease'), onPressed: value > 1 ? () => onChanged(value - 1) : null, icon: const Icon(Icons.remove_rounded)),
         AnimatedSwitcher(
           duration: Motion.of(context, Motion.fast),
           transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-          child: Text(
-            '$value',
+          child: Text(bvT('$value'),
             key: ValueKey(value),
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
-        IconButton(iconSize: 18, tooltip: 'Increase', onPressed: value < max ? () => onChanged(value + 1) : null, icon: const Icon(Icons.add_rounded)),
+        IconButton(iconSize: 18, tooltip: bvT('Increase'), onPressed: value < max ? () => onChanged(value + 1) : null, icon: const Icon(Icons.add_rounded)),
       ],
     ),
   );
@@ -277,11 +277,11 @@ class _SummaryState extends ConsumerState<_Summary> {
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Coupon code (try WELCOME10)',
+                  hintText: bvT('Coupon code (try WELCOME10)'),
                   prefixIcon: const Icon(Icons.local_offer_outlined),
                   suffixIcon: widget.state.coupon != null
                       ? IconButton(
-                          tooltip: 'Remove coupon',
+                          tooltip: bvT('Remove coupon'),
                           icon: const Icon(Icons.close_rounded),
                           onPressed: () async {
                             _coupon.clear();
@@ -314,7 +314,7 @@ class _SummaryState extends ConsumerState<_Summary> {
                       }
                     },
               style: FilledButton.styleFrom(minimumSize: const Size(80, 48)),
-              child: const Text('Apply'),
+              child: Text(bvT('Apply')),
             ),
           ],
         ),
@@ -326,12 +326,12 @@ class _SummaryState extends ConsumerState<_Summary> {
         if (hasHard && fee > dec(0))
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text('Free delivery on hard copies over ${Money.pkr(threshold)}', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            child: Text(bvT('Free delivery on hard copies over ${Money.pkr(threshold)}'), style: TextStyle(fontSize: 12, color: AppColors.muted)),
           ),
         const Divider(height: 18),
         Row(
           children: [
-            Text('Total', style: Theme.of(context).textTheme.titleLarge),
+            Text(bvT('Total'), style: Theme.of(context).textTheme.titleLarge),
             const Spacer(),
             AnimatedSwitcher(
               duration: Motion.of(context),
@@ -356,14 +356,13 @@ class _SummaryState extends ConsumerState<_Summary> {
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: savings.toDouble()),
               duration: Motion.of(context, const Duration(milliseconds: 700)),
-              builder: (_, v, _) => Text(
-                'You save ${Money.pkr(v.round())}',
+              builder: (_, v, _) => Text(bvT('You save ${Money.pkr(v.round())}'),
                 style: TextStyle(color: AppColors.success, fontWeight: FontWeight.w700),
               ),
             ),
           ),
         const SizedBox(height: 12),
-        FilledButton(onPressed: (q?.isValid ?? true) ? () => context.push('/checkout') : null, child: const Text('Proceed to checkout')),
+        FilledButton(onPressed: (q?.isValid ?? true) ? () => context.push('/checkout') : null, child: Text(bvT('Proceed to checkout'))),
       ],
     );
   }

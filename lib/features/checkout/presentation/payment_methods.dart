@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/animations/motion.dart';
@@ -111,7 +112,7 @@ class PaymentMethodCard extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: .2), borderRadius: BorderRadius.circular(6)),
-                              child: const Text('SANDBOX', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .6)),
+                              child: Text(bvT('SANDBOX'), style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .6)),
                             ),
                           ],
                         ],

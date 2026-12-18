@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../refunds/presentation/refund_screens.dart';
@@ -67,7 +68,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
     return Scaffold(
-      appBar: BackAwareAppBar(title: const SpaceText('Checkout'), fallback: '/cart'),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Checkout')), fallback: '/cart'),
       body: cart.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(cartProvider)),
@@ -76,18 +77,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           if (s.active.isNotEmpty && q == null) {
             return EmptyState(
               icon: Icons.cloud_off_rounded,
-              title: 'Checkout server not reachable',
-              message: 'Secure checkout runs on our server (Cloud Functions). It is not available right now – your cart is saved, please try again shortly.',
-              actionLabel: 'Retry',
+              title: bvT('Checkout server not reachable'),
+              message: bvT('Secure checkout runs on our server (Cloud Functions). It is not available right now – your cart is saved, please try again shortly.'),
+              actionLabel: bvT('Retry'),
               onAction: () => ref.invalidate(cartProvider),
             );
           }
           if (s.active.isEmpty || q == null) {
             return EmptyState(
               icon: Icons.shopping_bag_outlined,
-              title: 'Nothing to check out',
-              message: 'Your cart is empty.',
-              actionLabel: 'Browse books',
+              title: bvT('Nothing to check out'),
+              message: bvT('Your cart is empty.'),
+              actionLabel: bvT('Browse books'),
               onAction: () => context.go('/home'),
             );
           }
@@ -132,7 +133,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Row(
                         children: [
-                          if (_step > 0) OutlinedButton(onPressed: () => setState(() => _step--), child: const Text('Back')),
+                          if (_step > 0) OutlinedButton(onPressed: () => setState(() => _step--), child: Text(bvT('Back'))),
                           if (_step > 0) const SizedBox(width: 12),
                           Expanded(
                             child: FilledButton(
@@ -194,8 +195,7 @@ class _Progress extends StatelessWidget {
                 child: Center(
                   child: i < step
                       ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
-                      : Text(
-                          '${i + 1}',
+                      : Text(bvT('${i + 1}'),
                           style: TextStyle(fontWeight: FontWeight.w800, color: i == step ? Colors.white : AppColors.muted),
                         ),
                 ),
@@ -335,7 +335,7 @@ class _DeliveryStep extends ConsumerWidget {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text('Deliver to', style: Theme.of(context).textTheme.titleMedium),
+                Text(bvT('Deliver to'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 RadioGroup<String>(
                   groupValue: selected,
@@ -351,11 +351,11 @@ class _DeliveryStep extends ConsumerWidget {
                           ),
                           child: RadioListTile<String>(
                             value: a.id,
-                            title: SpaceText('${a.label} · ${a.recipient}'),
-                            subtitle: Text('${a.oneLine}\n${a.phone}'),
+                            title: SpaceText(bvT('${a.label} · ${a.recipient}')),
+                            subtitle: Text(bvT('${a.oneLine}\n${a.phone}')),
                             isThreeLine: true,
                             secondary: IconButton(
-                              tooltip: 'Edit',
+                              tooltip: bvT('Edit'),
                               icon: const Icon(Icons.edit_outlined),
                               onPressed: () => showAddressForm(context, existing: a),
                             ),
@@ -371,7 +371,7 @@ class _DeliveryStep extends ConsumerWidget {
                     if (a != null) onSelect(a.id);
                   },
                   icon: const Icon(Icons.add_location_alt_outlined),
-                  label: const Text('Add a new address'),
+                  label: Text(bvT('Add a new address')),
                 ),
                 const _Note(Icons.local_shipping_outlined, 'Standard delivery across Pakistan in 3–5 working days.'),
               ],
@@ -396,14 +396,14 @@ class _PaymentStep extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Choose a payment method', style: Theme.of(context).textTheme.titleMedium)),
-            Text('All amounts in PKR', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            Expanded(child: Text(bvT('Choose a payment method'), style: Theme.of(context).textTheme.titleMedium)),
+            Text(bvT('All amounts in PKR'), style: TextStyle(fontSize: 12, color: AppColors.muted)),
           ],
         ),
         if (quote.hasDigital)
           Padding(
             padding: EdgeInsets.only(top: 6),
-            child: Text('Your cart has PDF books, so an online payment is required. PDFs unlock automatically after the payment is verified.',
+            child: Text(bvT('Your cart has PDF books, so an online payment is required. PDFs unlock automatically after the payment is verified.'),
                 style: TextStyle(fontSize: 12, color: AppColors.muted)),
           ),
         const SizedBox(height: 10),
@@ -443,14 +443,14 @@ class _ConfirmStep extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Review your order', style: Theme.of(context).textTheme.titleMedium),
+        Text(bvT('Review your order'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 10),
         Card(
           child: Column(
             children: [
               ListTile(
                 leading: const Icon(Icons.receipt_long_rounded),
-                title: SpaceText('${state.active.length} item(s)'),
+                title: SpaceText(bvT('${state.active.length} item(s)')),
                 subtitle: Text(state.active.map((i) => '${i.book.title} (${i.format == BookFormat.pdf ? 'PDF' : 'Hard ×${i.quantity}'})').join(', ')),
               ),
               if (q.hasPhysical && addr != null)
@@ -464,8 +464,7 @@ class _ConfirmStep extends ConsumerWidget {
         const SizedBox(height: 8),
         RefundNotice(hasPdf: q.hasDigital, hasHard: q.hasPhysical),
         const SizedBox(height: 4),
-        Text(
-          'By placing this order you agree to the BookVerse terms. Totals are verified again by our server.',
+        Text(bvT('By placing this order you agree to the BookVerse terms. Totals are verified again by our server.'),
           style: TextStyle(fontSize: 12, color: AppColors.muted),
         ),
       ],

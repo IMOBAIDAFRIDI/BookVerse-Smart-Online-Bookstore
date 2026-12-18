@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:bookverse/core/config/texts.dart';
 
 import '../animations/motion.dart';
 import '../pricing/pricing.dart';
@@ -16,8 +17,7 @@ class DiscountBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 10, vertical: compact ? 3 : 5),
       decoration: BoxDecoration(color: AppColors.discount, borderRadius: BorderRadius.circular(8)),
-      child: Text(
-        '$percent% OFF',
+      child: Text(bvT('$percent% OFF'),
         style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: compact ? 10.5 : 12.5, letterSpacing: 0.2),
       ),
     );
@@ -84,8 +84,7 @@ class PriceBlock extends StatelessWidget {
           if (showSavings && price.hasDiscount)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                'You Save ${Money.pkr(price.savings)}',
+              child: Text(bvT('You Save ${Money.pkr(price.savings)}'),
                 style: TextStyle(color: AppColors.success, fontWeight: FontWeight.w700, fontSize: big * 0.45 < 12 ? 12 : big * 0.45),
               ),
             ),

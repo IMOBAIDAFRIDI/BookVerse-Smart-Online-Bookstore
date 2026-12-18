@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import '../../../core/animations/card_fx.dart';
 import 'dart:async';
 
@@ -120,7 +121,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     onChanged: _onType,
                     onSubmitted: _submit,
                     decoration: InputDecoration(
-                      hintText: 'Title, author, ISBN, genre…',
+                      hintText: bvT('Title, author, ISBN, genre…'),
                       prefixIcon: const Icon(Icons.search_rounded),
                       contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       suffixIcon: Row(
@@ -128,7 +129,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         children: [
                           if (_q.text.isNotEmpty)
                             IconButton(
-                              tooltip: 'Clear',
+                              tooltip: bvT('Clear'),
                               onPressed: () => setState(() {
                                 _q.clear();
                                 _f = _f.copyWith(query: '');
@@ -136,11 +137,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               icon: const Icon(Icons.close_rounded),
                             ),
                           IconButton(
-                            tooltip: 'Voice search',
+                            tooltip: bvT('Voice search'),
                             onPressed: _voice,
                             icon: Icon(_listening ? Icons.mic_rounded : Icons.mic_none_rounded, color: _listening ? AppColors.discount : null),
                           ),
-                          IconButton(tooltip: 'Scan barcode', onPressed: () => context.push('/scan'), icon: const Icon(Icons.qr_code_scanner_rounded)),
+                          IconButton(tooltip: bvT('Scan barcode'), onPressed: () => context.push('/scan'), icon: const Icon(Icons.qr_code_scanner_rounded)),
                         ],
                       ),
                     ),
@@ -265,9 +266,9 @@ class _History extends StatelessWidget {
         if (history.isNotEmpty) ...[
           Row(
             children: [
-              Text('Recent searches', style: Theme.of(context).textTheme.titleMedium),
+              Text(bvT('Recent searches'), style: Theme.of(context).textTheme.titleMedium),
               const Spacer(),
-              TextButton(onPressed: onClear, child: const Text('Clear')),
+              TextButton(onPressed: onClear, child: Text(bvT('Clear'))),
             ],
           ),
           Wrap(
@@ -277,7 +278,7 @@ class _History extends StatelessWidget {
           ),
           const SizedBox(height: 24),
         ],
-        Text('Popular searches', style: Theme.of(context).textTheme.titleMedium),
+        Text(bvT('Popular searches'), style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
@@ -310,10 +311,10 @@ class _Results extends ConsumerWidget {
           error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(searchResultsProvider(filters))),
           data: (books) {
             if (books.isEmpty) {
-              return const EmptyState(
+              return EmptyState(
                 icon: Icons.search_off_rounded,
-                title: 'No books found',
-                message: 'Try a different spelling, fewer filters or browse a category.',
+                title: bvT('No books found'),
+                message: bvT('Try a different spelling, fewer filters or browse a category.'),
               );
             }
             if (!grid) {
@@ -413,16 +414,16 @@ class _FilterSheetState extends State<_FilterSheet> {
         children: [
           Row(
             children: [
-              Text('Filters', style: t.titleLarge),
+              Text(bvT('Filters'), style: t.titleLarge),
               const Spacer(),
               TextButton(
                 onPressed: () => Navigator.pop(context, SearchFilters(query: f.query, sort: f.sort)),
-                child: const Text('Reset'),
+                child: Text(bvT('Reset')),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Text('Category', style: t.titleSmall),
+          Text(bvT('Category'), style: t.titleSmall),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -438,33 +439,33 @@ class _FilterSheetState extends State<_FilterSheet> {
           const SizedBox(height: 18),
           Text('Price range (hard copy or PDF): Rs. ${_price.start.round()} – Rs. ${_price.end.round()}${_price.end >= 10000 ? '+' : ''}', style: t.titleSmall),
           RangeSlider(values: _price, min: 0, max: 10000, divisions: 100, onChanged: (v) => setState(() => _price = v)),
-          Text('Minimum discount', style: t.titleSmall),
+          Text(bvT('Minimum discount'), style: t.titleSmall),
           Wrap(
             spacing: 6,
             children: [
               for (final d in [10.0, 25.0, 50.0, 70.0])
                 ChoiceChip(
-                  label: Text('${d.round()}%+'),
+                  label: Text(bvT('${d.round()}%+')),
                   selected: f.minDiscount == d,
                   onSelected: (s) => setState(() => f = f.copyWith(minDiscount: () => s ? d : null)),
                 ),
             ],
           ),
           const SizedBox(height: 18),
-          Text('Customer rating', style: t.titleSmall),
+          Text(bvT('Customer rating'), style: t.titleSmall),
           Wrap(
             spacing: 6,
             children: [
               for (final r in [3.0, 4.0, 4.5])
                 ChoiceChip(
-                  label: Text('$r★ & up'),
+                  label: Text(bvT('$r★ & up')),
                   selected: f.minRating == r,
                   onSelected: (s) => setState(() => f = f.copyWith(minRating: () => s ? r : null)),
                 ),
             ],
           ),
           const SizedBox(height: 18),
-          Text('Language', style: t.titleSmall),
+          Text(bvT('Language'), style: t.titleSmall),
           Wrap(
             spacing: 6,
             children: [
@@ -479,18 +480,18 @@ class _FilterSheetState extends State<_FilterSheet> {
           const SizedBox(height: 18),
           TextField(
             controller: _author,
-            decoration: const InputDecoration(labelText: 'Author', prefixIcon: Icon(Icons.person_search_rounded)),
+            decoration: InputDecoration(labelText: bvT('Author'), prefixIcon: Icon(Icons.person_search_rounded)),
           ),
           const SizedBox(height: 10),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const SpaceText('Hard copy in stock'),
+            title: SpaceText(bvT('Hard copy in stock')),
             value: f.hardOnly,
             onChanged: (v) => setState(() => f = f.copyWith(hardOnly: v)),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const SpaceText('PDF available'),
+            title: SpaceText(bvT('PDF available')),
             value: f.pdfOnly,
             onChanged: (v) => setState(() => f = f.copyWith(pdfOnly: v)),
           ),
@@ -504,7 +505,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 author: () => _author.text.trim().isEmpty ? null : _author.text.trim(),
               ),
             ),
-            child: const Text('Show results'),
+            child: Text(bvT('Show results')),
           ),
         ],
       ),
@@ -525,7 +526,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: BackAwareAppBar(title: const SpaceText('Scan ISBN barcode'), fallback: '/search'),
+    appBar: BackAwareAppBar(title: SpaceText(bvT('Scan ISBN barcode')), fallback: '/search'),
     body: Stack(
       children: [
         MobileScanner(
@@ -538,7 +539,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
           },
           errorBuilder: (_, e) => EmptyState(
             icon: Icons.no_photography_rounded,
-            title: 'Camera unavailable',
+            title: bvT('Camera unavailable'),
             message: e.errorDetails?.message ?? 'Allow camera access to scan barcodes.',
           ),
         ),
@@ -552,12 +553,11 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
             ),
           ),
         ),
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
           bottom: 60,
-          child: Text(
-            'Point at the barcode on the back cover',
+          child: Text(bvT('Point at the barcode on the back cover'),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
           ),

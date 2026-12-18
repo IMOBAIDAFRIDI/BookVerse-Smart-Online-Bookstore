@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -174,7 +175,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             children: [
                               for (var i = 1; i <= _total; i += math.max(1, _total ~/ 20))
                                 ListTile(
-                                  title: SpaceText('Page $i'),
+                                  title: SpaceText(bvT('Page $i')),
                                   onTap: () {
                                     Navigator.pop(ctx);
                                     _goTo(i);
@@ -188,7 +189,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                                 ListTile(
                                   contentPadding: EdgeInsets.only(left: 16.0 + d * 16, right: 16),
                                   title: SpaceText(n.title),
-                                  trailing: n.dest == null ? null : Text('${n.dest!.pageNumber}'),
+                                  trailing: n.dest == null ? null : Text(bvT('${n.dest!.pageNumber}')),
                                   onTap: n.dest == null
                                       ? null
                                       : () {
@@ -199,13 +200,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             ],
                           ),
                     bookmarks.isEmpty
-                        ? const Center(child: Text('No bookmarks yet – tap the bookmark icon while reading.'))
+                        ? Center(child: Text(bvT('No bookmarks yet – tap the bookmark icon while reading.')))
                         : ListView(
                             children: [
                               for (final b in bookmarks)
                                 ListTile(
                                   leading: Icon(Icons.bookmark_rounded, color: AppColors.secondary),
-                                  title: SpaceText('Page ${b.page}'),
+                                  title: SpaceText(bvT('Page ${b.page}')),
                                   subtitle: b.note == null ? null : Text(b.note!),
                                   onTap: () {
                                     Navigator.pop(ctx);
@@ -239,14 +240,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       builder: (ctx) {
         final c = TextEditingController();
         return AlertDialog(
-          title: const SpaceText('Search in book'),
+          title: SpaceText(bvT('Search in book')),
           content: TextField(
             controller: c,
             autofocus: true,
-            decoration: const InputDecoration(hintText: 'Word or phrase'),
+            decoration: InputDecoration(hintText: bvT('Word or phrase')),
             onSubmitted: (v) => Navigator.pop(ctx, v),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Search'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(bvT('Search')))],
         );
       },
     );
@@ -266,13 +267,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       context: context,
       showDragHandle: true,
       builder: (ctx) => hits.isEmpty
-          ? const Padding(padding: EdgeInsets.all(32), child: Text('No matches (scanned PDFs may not contain searchable text).'))
+          ? Padding(padding: EdgeInsets.all(32), child: Text(bvT('No matches (scanned PDFs may not contain searchable text).')))
           : ListView(
               children: [
                 for (final (page, snippet) in hits)
                   ListTile(
-                    title: SpaceText('Page $page'),
-                    subtitle: Text('…$snippet…'),
+                    title: SpaceText(bvT('Page $page')),
+                    subtitle: Text(bvT('…$snippet…')),
                     onTap: () {
                       Navigator.pop(ctx);
                       _goTo(page);
@@ -280,7 +281,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     trailing: widget.sample
                         ? null
                         : IconButton(
-                            tooltip: 'Save highlight',
+                            tooltip: bvT('Save highlight'),
                             icon: const Icon(Icons.border_color_rounded),
                             onPressed: () async {
                               await _repo.addHighlight(widget.bookId, page, snippet);
@@ -302,9 +303,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         body: e.code == 'FUNCTION_403' || e.code == 'PDF_ACCESS_DENIED'
             ? EmptyState(
                 icon: Icons.lock_rounded,
-                title: 'PDF access denied',
-                message: 'This PDF is only available to the account that purchased it.',
-                actionLabel: 'View book',
+                title: bvT('PDF access denied'),
+                message: bvT('This PDF is only available to the account that purchased it.'),
+                actionLabel: bvT('View book'),
                 onAction: () => context.pushReplacement('/book/${widget.bookId}'),
               )
             : ErrorView(error: _error!, onRetry: _open),
@@ -420,15 +421,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 bottom: false,
                 child: Row(
                   children: [
-                    IconButton(tooltip: 'Close', onPressed: () => context.pop(), icon: const Icon(Icons.close_rounded)),
+                    IconButton(tooltip: bvT('Close'), onPressed: () => context.pop(), icon: const Icon(Icons.close_rounded)),
                     Expanded(
                       child: Text(widget.sample ? 'Free sample' : 'Page $_page of $_total', style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
-                    IconButton(tooltip: 'Contents & bookmarks', onPressed: _toc, icon: const Icon(Icons.toc_rounded)),
-                    IconButton(tooltip: 'Search', onPressed: _search, icon: const Icon(Icons.search_rounded)),
+                    IconButton(tooltip: bvT('Contents & bookmarks'), onPressed: _toc, icon: const Icon(Icons.toc_rounded)),
+                    IconButton(tooltip: bvT('Search'), onPressed: _search, icon: const Icon(Icons.search_rounded)),
                     if (!widget.sample)
                       IconButton(
-                        tooltip: 'Download PDF',
+                        tooltip: bvT('Download PDF'),
                         icon: const Icon(Icons.download_rounded),
                         onPressed: () async {
                           final messenger = ScaffoldMessenger.of(context);
@@ -443,7 +444,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       ),
                     if (!widget.sample)
                       IconButton(
-                        tooltip: 'Bookmark this page',
+                        tooltip: bvT('Bookmark this page'),
                         onPressed: () async {
                           try {
                             await _repo.addBookmark(widget.bookId, _page);
@@ -455,13 +456,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         icon: const Icon(Icons.bookmark_add_outlined),
                       ),
                     PopupMenuButton<ReadingMode>(
-                      tooltip: 'Reading mode',
+                      tooltip: bvT('Reading mode'),
                       icon: const Icon(Icons.contrast_rounded),
                       onSelected: (m) => setState(() => _mode = m),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: ReadingMode.day, child: Text('Day')),
-                        PopupMenuItem(value: ReadingMode.night, child: Text('Night')),
-                        PopupMenuItem(value: ReadingMode.sepia, child: Text('Sepia')),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: ReadingMode.day, child: Text(bvT('Day'))),
+                        PopupMenuItem(value: ReadingMode.night, child: Text(bvT('Night'))),
+                        PopupMenuItem(value: ReadingMode.sepia, child: Text(bvT('Sepia'))),
                       ],
                     ),
                   ],
@@ -485,7 +486,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   child: Row(
                     children: [
-                      IconButton(tooltip: 'Previous page', onPressed: _page > 1 ? () => _goTo(_page - 1) : null, icon: const Icon(Icons.chevron_left_rounded)),
+                      IconButton(tooltip: bvT('Previous page'), onPressed: _page > 1 ? () => _goTo(_page - 1) : null, icon: const Icon(Icons.chevron_left_rounded)),
                       Expanded(
                         child: _total <= 1
                             ? const SizedBox()
@@ -494,15 +495,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                                 min: 1,
                                 max: _total.toDouble(),
                                 divisions: _total - 1,
-                                label: 'Page $_page',
+                                label: bvT('Page $_page'),
                                 onChanged: (v) => setState(() => _page = v.round()),
                                 onChangeEnd: (v) => _pc?.jumpToPage(v.round() - 1),
                               ),
                       ),
-                      IconButton(tooltip: 'Zoom out', onPressed: () => _setZoom(1 / 1.25), icon: const Icon(Icons.zoom_out_rounded)),
-                      IconButton(tooltip: 'Zoom in', onPressed: () => _setZoom(1.25), icon: const Icon(Icons.zoom_in_rounded)),
+                      IconButton(tooltip: bvT('Zoom out'), onPressed: () => _setZoom(1 / 1.25), icon: const Icon(Icons.zoom_out_rounded)),
+                      IconButton(tooltip: bvT('Zoom in'), onPressed: () => _setZoom(1.25), icon: const Icon(Icons.zoom_in_rounded)),
                       IconButton(
-                        tooltip: 'Next page',
+                        tooltip: bvT('Next page'),
                         onPressed: _page < _total ? () => _goTo(_page + 1) : null,
                         icon: const Icon(Icons.chevron_right_rounded),
                       ),
@@ -520,7 +521,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               child: FilledButton.icon(
                 onPressed: () => context.pushReplacement('/book/${widget.bookId}'),
                 icon: const Icon(Icons.shopping_bag_rounded),
-                label: const Text('Enjoyed the sample? Buy the full book'),
+                label: Text(bvT('Enjoyed the sample? Buy the full book')),
               ),
             ),
         ],

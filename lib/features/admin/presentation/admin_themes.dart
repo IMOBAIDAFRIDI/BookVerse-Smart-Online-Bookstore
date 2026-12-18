@@ -526,14 +526,16 @@ class _SpaceHomeCard extends ConsumerWidget {
   const _SpaceHomeCard({required this.live});
   final SiteConfig live;
 
-  Future<void> _save(BuildContext context, WidgetRef ref, {String? mode, String? scope}) => _act(context, () async {
+  Future<void> _save(BuildContext context, WidgetRef ref, {String? mode, String? scope, String? navStyle, String? footerStyle}) => _act(context, () async {
     final repo = ref.read(cmsRepositoryProvider);
     final design = Map<String, dynamic>.from(live.design);
     if (mode != null) design['space_home'] = mode;
     if (scope != null) design['space_scope'] = scope;
+    if (navStyle != null) design['nav_style'] = navStyle;
+    if (footerStyle != null) design['footer_style'] = footerStyle;
     await repo.saveSection('design', design);
     await repo.publish(note: '3D space home: ${design['space_home'] ?? 'galaxy'} (${design['space_scope'] ?? 'aurora'})');
-  }, 'Home page updated for every visitor');
+  }, 'Updated live for every visitor');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -600,6 +602,43 @@ class _SpaceHomeCard extends ConsumerWidget {
               onSelectionChanged: (s) => _save(context, ref, scope: s.first),
             ),
           ]),
+          const Divider(height: 32),
+          Text('Navbar style (website & app)', style: t.titleSmall),
+          Text('Auto follows the 3D space style above. Simple = the theme\'s normal navigation bar. Dock = slim space dock. Galaxy / Planets / Warp = the navbar is a space panel in that mode, each with its own animated background.', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'auto', label: Text('Auto'), icon: Icon(Icons.auto_mode_rounded)),
+                ButtonSegment(value: 'simple', label: Text('Simple'), icon: Icon(Icons.view_stream_rounded)),
+                ButtonSegment(value: 'dock', label: Text('Dock'), icon: Icon(Icons.dock_rounded)),
+                ButtonSegment(value: 'galaxy', label: Text('Galaxy'), icon: Icon(Icons.blur_circular_rounded)),
+                ButtonSegment(value: 'planets', label: Text('Planets'), icon: Icon(Icons.public_rounded)),
+                ButtonSegment(value: 'warp', label: Text('Warp'), icon: Icon(Icons.rocket_launch_rounded)),
+              ],
+              selected: {live.navStyle},
+              onSelectionChanged: (s) => _save(context, ref, navStyle: s.first),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('Footer style (website & app)', style: t.titleSmall),
+          Text('Auto follows the 3D space style. Simple = classic footer with link columns. Galaxy / Planets / Warp = footer links float in that space mode.', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'auto', label: Text('Auto'), icon: Icon(Icons.auto_mode_rounded)),
+                ButtonSegment(value: 'simple', label: Text('Simple'), icon: Icon(Icons.view_stream_rounded)),
+                ButtonSegment(value: 'galaxy', label: Text('Galaxy'), icon: Icon(Icons.blur_circular_rounded)),
+                ButtonSegment(value: 'planets', label: Text('Planets'), icon: Icon(Icons.public_rounded)),
+                ButtonSegment(value: 'warp', label: Text('Warp'), icon: Icon(Icons.rocket_launch_rounded)),
+              ],
+              selected: {live.footerStyle},
+              onSelectionChanged: (s) => _save(context, ref, footerStyle: s.first),
+            ),
+          ),
         ]),
       ),
     );

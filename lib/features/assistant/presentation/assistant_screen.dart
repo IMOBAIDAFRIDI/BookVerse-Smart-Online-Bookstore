@@ -1,4 +1,5 @@
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,7 +75,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           children: [
             Icon(Icons.auto_awesome_rounded, color: AppColors.secondary),
             SizedBox(width: 8),
-            Text('BookVerse Assistant'),
+            Text(bvT('BookVerse Assistant')),
           ],
         ),
       ),
@@ -88,10 +89,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       const SizedBox(height: 20),
                       Icon(Icons.auto_awesome_rounded, size: 56, color: AppColors.secondary),
                       const SizedBox(height: 12),
-                      Text('What would you like to read?', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
+                      Text(bvT('What would you like to read?'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
                       const SizedBox(height: 6),
-                      Text(
-                        'I only recommend books that are really in our catalogue, with their real prices.',
+                      Text(bvT('I only recommend books that are really in our catalogue, with their real prices.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColors.muted),
                       ),
@@ -102,7 +102,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           child: OutlinedButton(
                             onPressed: () => _send(e),
                             style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
-                            child: Text('“$e”'),
+                            child: Text(bvT('“$e”')),
                           ),
                         ),
                     ],
@@ -132,7 +132,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               if (m.reply?.fallback == true)
                                 Padding(
                                   padding: EdgeInsets.only(top: 6),
-                                  child: Text('Catalogue search fallback', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                                  child: Text(bvT('Catalogue search fallback'), style: TextStyle(fontSize: 11, color: AppColors.muted)),
                                 ),
                             ],
                           ),
@@ -165,11 +165,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       onSubmitted: _send,
-                      decoration: const InputDecoration(hintText: 'Ask for a recommendation…'),
+                      decoration: InputDecoration(hintText: bvT('Ask for a recommendation…')),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  IconButton.filled(tooltip: 'Send', onPressed: _thinking ? null : () => _send(_c.text), icon: const Icon(Icons.send_rounded)),
+                  IconButton.filled(tooltip: bvT('Send'), onPressed: _thinking ? null : () => _send(_c.text), icon: const Icon(Icons.send_rounded)),
                 ],
               ),
             ),

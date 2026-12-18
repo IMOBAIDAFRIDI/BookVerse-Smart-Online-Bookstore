@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bookverse/core/config/texts.dart';
 import 'dart:ui';
 
 import 'package:flutter_animate/flutter_animate.dart';
@@ -33,7 +34,7 @@ class SectionHeader extends StatelessWidget {
             ),
           ),
           ?trailing,
-          if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: const Text('See all')),
+          if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(bvT('See all'))),
         ],
       ),
     );
@@ -316,7 +317,7 @@ class _SuccessCheckState extends State<SuccessCheck> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Success',
+    label: bvT('Success'),
     child: AnimatedBuilder(
       animation: _c,
       builder: (_, _) => CustomPaint(size: Size.square(widget.size), painter: _CheckPainter(_c.value, widget.color ?? AppColors.success)),

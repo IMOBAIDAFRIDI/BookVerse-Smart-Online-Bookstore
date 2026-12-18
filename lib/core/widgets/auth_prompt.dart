@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,9 +21,9 @@ Future<bool> requireSignIn(BuildContext context, WidgetRef ref, {String reason =
         children: [
           Icon(Icons.lock_open_rounded, size: 44, color: AppColors.secondary),
           const SizedBox(height: 12),
-          Text('Sign in to $reason', style: Theme.of(ctx).textTheme.titleLarge, textAlign: TextAlign.center),
+          Text(bvT('Sign in to $reason'), style: Theme.of(ctx).textTheme.titleLarge, textAlign: TextAlign.center),
           const SizedBox(height: 6),
-          const Text('Your cart, wishlist and digital library sync across all your devices.', textAlign: TextAlign.center),
+          Text(bvT('Your cart, wishlist and digital library sync across all your devices.'), textAlign: TextAlign.center),
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
@@ -31,7 +32,7 @@ Future<bool> requireSignIn(BuildContext context, WidgetRef ref, {String reason =
                 Navigator.pop(ctx);
                 context.push('/login?from=${Uri.encodeComponent(from)}');
               },
-              child: const Text('Sign in'),
+              child: Text(bvT('Sign in')),
             ),
           ),
           const SizedBox(height: 8),
@@ -42,7 +43,7 @@ Future<bool> requireSignIn(BuildContext context, WidgetRef ref, {String reason =
                 Navigator.pop(ctx);
                 context.push('/register');
               },
-              child: const Text('Create an account'),
+              child: Text(bvT('Create an account')),
             ),
           ),
         ],

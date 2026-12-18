@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,14 +80,14 @@ class _AddressFormState extends ConsumerState<AddressForm> {
                 Expanded(
                   child: TextFormField(
                     controller: _label,
-                    decoration: const InputDecoration(labelText: 'Label (Home, Office)'),
+                    decoration: InputDecoration(labelText: bvT('Label (Home, Office)')),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextFormField(
                     controller: _name,
-                    decoration: const InputDecoration(labelText: 'Recipient name'),
+                    decoration: InputDecoration(labelText: bvT('Recipient name')),
                     validator: _req,
                   ),
                 ),
@@ -96,19 +97,19 @@ class _AddressFormState extends ConsumerState<AddressForm> {
             TextFormField(
               controller: _phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Mobile number', hintText: '03XX XXXXXXX'),
+              decoration: InputDecoration(labelText: bvT('Mobile number'), hintText: bvT('03XX XXXXXXX')),
               validator: (v) => RegExp(r'^\+?[0-9 \-]{10,15}$').hasMatch(v?.trim() ?? '') ? null : 'Enter a valid mobile number',
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _l1,
-              decoration: const InputDecoration(labelText: 'House / street / area'),
+              decoration: InputDecoration(labelText: bvT('House / street / area')),
               validator: _req,
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _l2,
-              decoration: const InputDecoration(labelText: 'Landmark (optional)'),
+              decoration: InputDecoration(labelText: bvT('Landmark (optional)')),
             ),
             const SizedBox(height: 10),
             Row(
@@ -116,7 +117,7 @@ class _AddressFormState extends ConsumerState<AddressForm> {
                 Expanded(
                   child: TextFormField(
                     controller: _city,
-                    decoration: const InputDecoration(labelText: 'City'),
+                    decoration: InputDecoration(labelText: bvT('City')),
                     validator: _req,
                   ),
                 ),
@@ -125,7 +126,7 @@ class _AddressFormState extends ConsumerState<AddressForm> {
                   child: TextFormField(
                     controller: _postal,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Postal code'),
+                    decoration: InputDecoration(labelText: bvT('Postal code')),
                     validator: (v) => (v == null || v.isEmpty || RegExp(r'^\d{5}$').hasMatch(v)) ? null : '5 digits',
                   ),
                 ),
@@ -134,17 +135,17 @@ class _AddressFormState extends ConsumerState<AddressForm> {
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: _province,
-              decoration: const InputDecoration(labelText: 'Province'),
+              decoration: InputDecoration(labelText: bvT('Province')),
               items: [for (final p in pakistanProvinces) DropdownMenuItem(value: p, child: Text(p))],
               onChanged: (v) => setState(() => _province = v!),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const SpaceText('Set as default address'),
+              title: SpaceText(bvT('Set as default address')),
               value: _default,
               onChanged: (v) => setState(() => _default = v),
             ),
-            FilledButton(onPressed: _busy ? null : _save, child: const Text('Save address')),
+            FilledButton(onPressed: _busy ? null : _save, child: Text(bvT('Save address'))),
           ],
         ),
       ),

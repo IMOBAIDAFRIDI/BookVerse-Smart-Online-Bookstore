@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import '../../../core/config/site_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -66,8 +67,8 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Ratings & reviews', style: t.titleLarge)),
-              TextButton.icon(onPressed: () => _write(), icon: const Icon(Icons.rate_review_rounded), label: const Text('Write a review')),
+              Expanded(child: Text(bvT('Ratings & reviews'), style: t.titleLarge)),
+              TextButton.icon(onPressed: () => _write(), icon: const Icon(Icons.rate_review_rounded), label: Text(bvT('Write a review'))),
             ],
           ),
           const SizedBox(height: 8),
@@ -94,8 +95,7 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
                               padding: const EdgeInsets.symmetric(vertical: 3),
                               child: Row(
                                 children: [
-                                  Text(
-                                    '$s',
+                                  Text(bvT('$s'),
                                     style: TextStyle(fontWeight: FontWeight.w700, color: _stars == s ? AppColors.secondary : null),
                                   ),
                                   Icon(Icons.star_rounded, size: 14, color: AppColors.accent),
@@ -113,8 +113,7 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
                                   ),
                                   SizedBox(
                                     width: 30,
-                                    child: Text(
-                                      '${dist[s] ?? 0}',
+                                    child: Text(bvT('${dist[s] ?? 0}'),
                                       textAlign: TextAlign.right,
                                       style: TextStyle(color: AppColors.muted, fontSize: 12),
                                     ),
@@ -140,7 +139,7 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(label: Text(l), selected: _sort == k, onSelected: (_) => setState(() => _sort = k)),
                   ),
-                if (_stars != null) InputChip(label: Text('$_stars stars'), onDeleted: () => setState(() => _stars = null)),
+                if (_stars != null) InputChip(label: Text(bvT('$_stars stars')), onDeleted: () => setState(() => _stars = null)),
               ],
             ),
           ),
@@ -154,7 +153,7 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
             data: (list) => list.isEmpty
                 ? Padding(
                     padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Text('No reviews yet – be the first to share your thoughts.', style: TextStyle(color: AppColors.muted)),
+                    child: Text(bvT('No reviews yet – be the first to share your thoughts.'), style: TextStyle(color: AppColors.muted)),
                   )
                 : Column(
                     children: [for (final r in list) _ReviewTile(review: r, mine: r.userId == me, onEdit: () => _write(r), onChanged: _reload)],
@@ -207,12 +206,11 @@ class _ReviewTile extends ConsumerWidget {
                         if (review.verified) ...[
                           const SizedBox(width: 6),
                           Icon(Icons.verified_rounded, size: 15, color: AppColors.success),
-                          Text(
-                            ' Verified purchase',
+                          Text(bvT(' Verified purchase'),
                             style: TextStyle(fontSize: 11.5, color: AppColors.success, fontWeight: FontWeight.w600),
                           ),
                         ],
-                        if (review.isDemo) Text('  · Demo review', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                        if (review.isDemo) Text(bvT('  · Demo review'), style: TextStyle(fontSize: 11, color: AppColors.muted)),
                       ],
                     ),
                     Text(DateFormat.yMMMd().format(review.createdAt), style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
@@ -232,9 +230,9 @@ class _ReviewTile extends ConsumerWidget {
                   }
                 },
                 itemBuilder: (_) => [
-                  if (mine) const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  if (mine) const PopupMenuItem(value: 'delete', child: Text('Delete')),
-                  if (!mine) const PopupMenuItem(value: 'report', child: Text('Report')),
+                  if (mine) PopupMenuItem(value: 'edit', child: Text(bvT('Edit'))),
+                  if (mine) PopupMenuItem(value: 'delete', child: Text(bvT('Delete'))),
+                  if (!mine) PopupMenuItem(value: 'report', child: Text(bvT('Report'))),
                 ],
               ),
             ],
@@ -259,7 +257,7 @@ class _ReviewTile extends ConsumerWidget {
                     await run(() => repo.toggleLike(review));
                   },
             icon: Icon(review.likedByMe ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined, size: 18),
-            label: Text('Helpful (${review.likes})'),
+            label: Text(bvT('Helpful (${review.likes})')),
           ),
           const Divider(),
         ],
@@ -298,7 +296,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           children: [
             for (var i = 1; i <= 5; i++)
               IconButton(
-                tooltip: '$i stars',
+                tooltip: bvT('$i stars'),
                 iconSize: 38,
                 onPressed: () => setState(() => _rating = i),
                 icon: AnimatedScale(
@@ -311,12 +309,12 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         ),
         TextField(
           controller: _title,
-          decoration: const InputDecoration(labelText: 'Title (optional)'),
+          decoration: InputDecoration(labelText: bvT('Title (optional)')),
           maxLength: 120,
         ),
         TextField(
           controller: _body,
-          decoration: const InputDecoration(labelText: 'Your review'),
+          decoration: InputDecoration(labelText: bvT('Your review')),
           maxLines: 4,
           maxLength: 4000,
         ),
@@ -346,7 +344,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
                     if (mounted) setState(() => _busy = false);
                   }
                 },
-          child: const Text('Submit review'),
+          child: Text(bvT('Submit review')),
         ),
       ],
     ),

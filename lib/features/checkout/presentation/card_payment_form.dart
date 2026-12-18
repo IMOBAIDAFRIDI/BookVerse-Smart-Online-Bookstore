@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bookverse/core/config/texts.dart';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -181,7 +182,7 @@ class _CardPaymentFormState extends State<CardPaymentForm> with SingleTickerProv
           onChanged: (_) => setState(() {}),
           onEditingComplete: () => setState(() => _touched.add('name')),
           decoration: InputDecoration(
-            labelText: 'Cardholder name',
+            labelText: bvT('Cardholder name'),
             prefixIcon: const Icon(Icons.person_outline_rounded),
             suffixIcon: _status('name', _nameErr),
             errorText: _touched.contains('name') ? _nameErr : null,
@@ -196,7 +197,7 @@ class _CardPaymentFormState extends State<CardPaymentForm> with SingleTickerProv
           onChanged: (_) => setState(() {}),
           onEditingComplete: () => setState(() => _touched.add('number')),
           decoration: InputDecoration(
-            labelText: 'Card number',
+            labelText: bvT('Card number'),
             prefixIcon: Padding(
               padding: const EdgeInsets.all(10),
               child: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: _NetworkMark(net: net, key: ValueKey(net), small: true)),
@@ -219,7 +220,7 @@ class _CardPaymentFormState extends State<CardPaymentForm> with SingleTickerProv
                 onChanged: (_) => setState(() {}),
                 onEditingComplete: () => setState(() => _touched.add('expiry')),
                 decoration: InputDecoration(
-                  labelText: 'Expiry (MM/YY)',
+                  labelText: bvT('Expiry (MM/YY)'),
                   prefixIcon: const Icon(Icons.event_rounded),
                   suffixIcon: _status('expiry', _expErr),
                   errorText: (_touched.contains('expiry') || _expiry.text.length == 5) && _expiry.text.isNotEmpty ? _expErr : null,
@@ -266,24 +267,23 @@ class _CardPaymentFormState extends State<CardPaymentForm> with SingleTickerProv
                     border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.6)),
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Row(children: [
+                    Row(children: [
                       Icon(Icons.shield_rounded, color: Color(0xFFF59E0B)),
                       SizedBox(width: 8),
-                      Expanded(child: Text('Real card removed for your safety', style: TextStyle(fontWeight: FontWeight.w800))),
+                      Expanded(child: Text(bvT('Real card removed for your safety'), style: TextStyle(fontWeight: FontWeight.w800))),
                     ]),
                     const SizedBox(height: 6),
-                    const Text(
-                      'This store is running in demo (sandbox) mode, so no real card can be charged and real card numbers are never kept. '
-                      'Pay with a test card instead – the whole checkout, 3-D Secure and receipt work exactly the same.',
+                    Text(bvT('This store is running in demo (sandbox) mode, so no real card can be charged and real card numbers are never kept. '
+                      'Pay with a test card instead – the whole checkout, 3-D Secure and receipt work exactly the same.'),
                     ),
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       FilledButton.icon(
                         onPressed: () => _useTestCard(SandboxCards.labels.keys.first),
                         icon: const Icon(Icons.credit_card_rounded),
-                        label: const Text('Use test card'),
+                        label: Text(bvT('Use test card')),
                       ),
-                      TextButton(onPressed: () => setState(() => _realCardWiped = false), child: const Text('Dismiss')),
+                      TextButton(onPressed: () => setState(() => _realCardWiped = false), child: Text(bvT('Dismiss'))),
                     ]),
                   ]),
                 ),
@@ -300,7 +300,7 @@ class _CardPaymentFormState extends State<CardPaymentForm> with SingleTickerProv
         const SizedBox(height: 16),
         Row(
           children: [
-            Text('Total payable', style: TextStyle(color: AppColors.muted)),
+            Text(bvT('Total payable'), style: TextStyle(color: AppColors.muted)),
             const Spacer(),
             Text(Money.pkr(widget.amount), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           ],
@@ -323,7 +323,7 @@ class _CardPaymentFormState extends State<CardPaymentForm> with SingleTickerProv
             Icon(Icons.verified_user_rounded, size: 14, color: AppColors.success),
             SizedBox(width: 6),
             Flexible(
-              child: Text('Encrypted · 3-D Secure ready · CVV is never stored', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+              child: Text(bvT('Encrypted · 3-D Secure ready · CVV is never stored'), style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
             ),
           ],
         ),
@@ -453,7 +453,7 @@ class _CardFront extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('CARDHOLDER', style: TextStyle(color: Colors.white54, fontSize: 9, letterSpacing: 1.5)),
+                        Text(bvT('CARDHOLDER'), style: TextStyle(color: Colors.white54, fontSize: 9, letterSpacing: 1.5)),
                         AnimatedSwitcher(
                           duration: const Duration(milliseconds: 180),
                           transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, .4), end: Offset.zero).animate(a), child: c)),
@@ -471,7 +471,7 @@ class _CardFront extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('VALID THRU', style: TextStyle(color: Colors.white54, fontSize: 9, letterSpacing: 1.5)),
+                      Text(bvT('VALID THRU'), style: TextStyle(color: Colors.white54, fontSize: 9, letterSpacing: 1.5)),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
                         child: Text(expiry.isEmpty ? 'MM/YY' : expiry, key: ValueKey(expiry), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
@@ -533,7 +533,7 @@ class _CardBack extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Row(
             children: [
-              const Expanded(child: Text('Security code is checked by your bank only', style: TextStyle(color: Colors.white60, fontSize: 10))),
+              Expanded(child: Text(bvT('Security code is checked by your bank only'), style: TextStyle(color: Colors.white60, fontSize: 10))),
               _NetworkMark(net: net, onCard: true),
             ],
           ),
@@ -558,11 +558,11 @@ class _SandboxCards extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
             Icon(Icons.science_rounded, size: 16),
             SizedBox(width: 6),
-            Text('SANDBOX TEST CARDS – tap to fill', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: .5)),
+            Text(bvT('SANDBOX TEST CARDS – tap to fill'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: .5)),
           ],
         ),
         const SizedBox(height: 8),
@@ -572,13 +572,13 @@ class _SandboxCards extends StatelessWidget {
           children: [
             for (final e in SandboxCards.labels.entries)
               ActionChip(
-                label: Text('${e.value} · ${e.key.substring(e.key.length - 4)}', style: const TextStyle(fontSize: 11.5)),
+                label: Text(bvT('${e.value} · ${e.key.substring(e.key.length - 4)}'), style: const TextStyle(fontSize: 11.5)),
                 onPressed: () => onPick(e.key),
               ),
           ],
         ),
         const SizedBox(height: 4),
-        Text('Test expiry and CVV are filled for you. No real money moves; real cards are rejected.', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+        Text(bvT('Test expiry and CVV are filled for you. No real money moves; real cards are rejected.'), style: TextStyle(fontSize: 11, color: AppColors.muted)),
       ],
     ),
   );

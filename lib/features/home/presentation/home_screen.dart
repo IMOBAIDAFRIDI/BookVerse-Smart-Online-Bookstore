@@ -1,6 +1,7 @@
 // Older home widgets are kept for reuse elsewhere.
 // ignore_for_file: unused_element
 import 'dart:async';
+import 'package:bookverse/core/config/texts.dart';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,7 +75,7 @@ class HomeScreen extends ConsumerWidget {
                   child: TextButton.icon(
                     onPressed: () => ref.read(classicHomeProvider.notifier).set(true),
                     icon: const Icon(Icons.grid_view_rounded),
-                    label: const Text('Show all sections as cards'),
+                    label: Text(bvT('Show all sections as cards')),
                   ),
                 ),
                 const SiteFooter(),
@@ -110,7 +111,7 @@ class HomeScreen extends ConsumerWidget {
                   child: FilledButton.tonalIcon(
                     onPressed: () => ref.read(classicHomeProvider.notifier).set(false),
                     icon: const Icon(Icons.rocket_launch_rounded),
-                    label: const Text('Back to the 3D space view'),
+                    label: Text(bvT('Back to the 3D space view')),
                   ),
                 ),
               ),
@@ -220,8 +221,7 @@ class _GroupHeader extends StatelessWidget {
                 color: AppColors.secondary.withValues(alpha: 0.3),
               ),
             ),
-            child: Text(
-              '$sections sections · $books books',
+            child: Text(bvT('$sections sections · $books books'),
               style: TextStyle(
                 color: AppColors.secondary,
                 fontWeight: FontWeight.w700,
@@ -435,8 +435,7 @@ class _SectionCardState extends State<SectionCard> {
                                       color: Colors.white,
                                     ),
                                     const SizedBox(width: 5),
-                                    Text(
-                                      '${s.bookCount}',
+                                    Text(bvT('${s.bookCount}'),
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w800,
@@ -490,8 +489,7 @@ class _SectionCardState extends State<SectionCard> {
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              Text(
-                                'Explore ${s.bookCount} books',
+                              Text(bvT('Explore ${s.bookCount} books'),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
@@ -628,8 +626,7 @@ class _Header extends ConsumerWidget {
                     '$greet, ${profile?.firstName ?? 'Reader'} 👋',
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                  Text(
-                    'What will you read today?',
+                  Text(bvT('What will you read today?'),
                     style: TextStyle(color: AppColors.muted),
                   ),
                 ],
@@ -637,7 +634,7 @@ class _Header extends ConsumerWidget {
             ),
             if (!wide) ...[
               IconButton(
-                tooltip: 'Notifications',
+                tooltip: bvT('Notifications'),
                 onPressed: () => context.push('/notifications'),
                 icon: CountBadge(
                   count: unread,
@@ -700,19 +697,18 @@ class _SearchBar extends ConsumerWidget {
                   Icon(Icons.search_rounded, color: AppColors.muted),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      'Search title, author, ISBN or genre',
+                    child: Text(bvT('Search title, author, ISBN or genre'),
                       style: TextStyle(color: AppColors.muted),
                     ),
                   ),
                   if (showVoice) ...[
                   IconButton(
-                    tooltip: 'Voice search',
+                    tooltip: bvT('Voice search'),
                     onPressed: () => context.push('/search?voice=1'),
                     icon: const Icon(Icons.mic_none_rounded),
                   ),
                   IconButton(
-                    tooltip: 'Scan ISBN barcode',
+                    tooltip: bvT('Scan ISBN barcode'),
                     onPressed: () => context.push('/scan'),
                     icon: const Icon(Icons.qr_code_scanner_rounded),
                   ),
@@ -848,8 +844,7 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
                                     color: AppColors.accent,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
-                                  child: Text(
-                                    'FEATURED',
+                                  child: Text(bvT('FEATURED'),
                                     style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w800,
@@ -874,8 +869,7 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
                                   style: const TextStyle(color: Colors.white70),
                                 ),
                                 const Spacer(),
-                                Text(
-                                  'From PDF ${_short(b)}',
+                                Text(bvT('From PDF ${_short(b)}'),
                                   style: TextStyle(
                                     color: AppColors.accent,
                                     fontWeight: FontWeight.w800,
@@ -959,7 +953,7 @@ class _Categories extends ConsumerWidget {
           data: (cats) => Column(
             children: [
               SectionHeader(
-                title: 'Browse categories',
+                title: bvT('Browse categories'),
                 onSeeAll: () => context.push('/categories'),
               ),
               SizedBox(
@@ -1119,8 +1113,8 @@ class _FlashSale extends ConsumerWidget {
     return Column(
       children: [
         SectionHeader(
-          title: '⚡ Flash sale',
-          subtitle: 'Demo pricing – limited time',
+          title: bvT('⚡ Flash sale'),
+          subtitle: bvT('Demo pricing – limited time'),
           trailing: Countdown(endsAt: sale.endsAt),
         ),
         BookShelf(books: sale.books, heroPrefix: 'flash'),
@@ -1193,9 +1187,9 @@ class _CountdownState extends State<Countdown> {
             ),
           ),
           if (i < 2)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 3),
-              child: Text(':', style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(bvT(':'), style: TextStyle(fontWeight: FontWeight.w800)),
             ),
         ],
       ],
@@ -1216,7 +1210,7 @@ class _ContinueReading extends ConsumerWidget {
     return Column(
       children: [
         SectionHeader(
-          title: 'Continue reading',
+          title: bvT('Continue reading'),
           onSeeAll: () => context.go('/library'),
         ),
         SizedBox(
@@ -1267,8 +1261,7 @@ class _ContinueReading extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
-                                  '${e.percent.toStringAsFixed(0)}% · page ${e.currentPage}',
+                                Text(bvT('${e.percent.toStringAsFixed(0)}% · page ${e.currentPage}'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: AppColors.muted,
@@ -1321,12 +1314,11 @@ class _AssistantCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Ask the BookVerse Assistant',
+                  Text(bvT('Ask the BookVerse Assistant'),
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
@@ -1334,8 +1326,7 @@ class _AssistantCard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: 4),
-                  Text(
-                    '"A mystery under Rs. 2,000" · "Learn Flutter as a beginner"',
+                  Text(bvT('"A mystery under Rs. 2,000" · "Learn Flutter as a beginner"'),
                     style: TextStyle(color: Colors.white70, fontSize: 12.5),
                   ),
                 ],
@@ -1358,7 +1349,7 @@ class _PopularAuthors extends ConsumerWidget {
     if (authors.isEmpty) return const SizedBox.shrink();
     return Column(
       children: [
-        const SectionHeader(title: 'Popular authors'),
+        SectionHeader(title: bvT('Popular authors')),
         SizedBox(
           height: 104,
           child: ListView.separated(
@@ -1457,8 +1448,7 @@ class _ReadingGoalCard extends ConsumerWidget {
                         backgroundColor: AppColors.border,
                         constraints: const BoxConstraints.expand(),
                       ),
-                      Text(
-                        '${(v * 100).round()}%',
+                      Text(bvT('${(v * 100).round()}%'),
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ],
@@ -1470,11 +1460,10 @@ class _ReadingGoalCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Weekly reading goal',
+                    Text(bvT('Weekly reading goal'),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    Text('$done of $target minutes this week'),
+                    Text(bvT('$done of $target minutes this week')),
                     const SizedBox(height: 4),
                     Text(
                       '🔥 ${stats['streak']}-day streak · ${stats['points']} points',

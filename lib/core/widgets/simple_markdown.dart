@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:bookverse/core/config/texts.dart';
 
 import '../theme/app_colors.dart';
 
@@ -26,7 +27,7 @@ class SimpleMarkdown extends StatelessWidget {
         out.add(_bullet(context, Icon(Icons.circle, size: 6, color: AppColors.secondary), line.replaceFirst(RegExp(r'^\s*[-*] '), '')));
       } else if (RegExp(r'^\s*\d+\. ').hasMatch(line)) {
         final n = RegExp(r'^\s*(\d+)\. ').firstMatch(line)!.group(1)!;
-        out.add(_bullet(context, Text('$n.', style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700)), line.replaceFirst(RegExp(r'^\s*\d+\. '), '')));
+        out.add(_bullet(context, Text(bvT('$n.'), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700)), line.replaceFirst(RegExp(r'^\s*\d+\. '), '')));
       } else {
         out.add(Padding(padding: const EdgeInsets.only(bottom: 4), child: Text.rich(_inline(line, t.bodyLarge))));
       }

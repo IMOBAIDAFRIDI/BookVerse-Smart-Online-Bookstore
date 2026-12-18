@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bookverse/core/config/texts.dart';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -366,17 +367,17 @@ class _GalaxyRingState extends State<GalaxyRing> with SingleTickerProviderStateM
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconButton.filledTonal(tooltip: 'Previous', onPressed: () => _goTo((_front - 1 + n) % n), icon: const Icon(Icons.chevron_left_rounded)),
+              IconButton.filledTonal(tooltip: bvT('Previous'), onPressed: () => _goTo((_front - 1 + n) % n), icon: const Icon(Icons.chevron_left_rounded)),
               const SizedBox(width: 10),
               FilledButton.icon(onPressed: () => _openSection(context, front), icon: const Icon(Icons.rocket_launch_rounded), label: Text('${widget.enterLabel} ${front.name.length > 26 ? '${front.name.substring(0, 24)}…' : front.name}')),
               const SizedBox(width: 10),
-              IconButton.filledTonal(tooltip: 'Next', onPressed: () => _goTo((_front + 1) % n), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton.filledTonal(tooltip: bvT('Next'), onPressed: () => _goTo((_front + 1) % n), icon: const Icon(Icons.chevron_right_rounded)),
             ]),
           ),
         if (widget.hint)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('Move the cursor left/right, drag or use ← → to spin the galaxy', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+            child: Text(bvT('Move the cursor left/right, drag or use ← → to spin the galaxy'), style: TextStyle(color: AppColors.muted, fontSize: 12)),
           ),
       ]),
     );
@@ -488,7 +489,7 @@ class _PlanetSystemState extends State<PlanetSystem> with SingleTickerProviderSt
                   onTap: () => _openSection(context, cards[i]),
                   child: MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: Tooltip(message: '${cards[i].name} · ${cards[i].sub}', child: _Moon(c: cards[i], width: cw, showName: isF && _zoom > 0.6)),
+                    child: Tooltip(message: bvT('${cards[i].name} · ${cards[i].sub}'), child: _Moon(c: cards[i], width: cw, showName: isF && _zoom > 0.6)),
                   ),
                 ),
               ),
@@ -716,7 +717,7 @@ class _WarpCorridorState extends State<WarpCorridor> with SingleTickerProviderSt
                     left: 0,
                     right: 0,
                     bottom: 8,
-                    child: Text('Point up to fly faster, down to reverse · scroll or drag to warp · tap a card to land', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                    child: Text(bvT('Point up to fly faster, down to reverse · scroll or drag to warp · tap a card to land'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12)),
                   ),
                 ]),
               ),

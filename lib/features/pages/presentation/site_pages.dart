@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import '../../../core/widgets/back_aware_app_bar.dart';
 import '../../../core/widgets/simple_markdown.dart';
 import '../../refunds/presentation/refund_screens.dart';
 import '../../home/presentation/space_home.dart';
+import '../../shell/presentation/space_dock.dart' show SpaceBackdrop;
 
 /// Static pages managed in Admin → CMS → Pages. Each has a sensible default
 /// so the site is complete before anything is edited.
@@ -128,7 +130,7 @@ class FaqScreen extends ConsumerWidget {
     final c = ref.watch(configProvider);
     final faqs = c.faqs.isNotEmpty ? c.faqs : defaultFaqs;
     return Scaffold(
-      appBar: const BackAwareAppBar(title: SpaceText('Frequently asked questions')),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Frequently asked questions'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
@@ -188,8 +190,14 @@ class SiteFooter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(configProvider);
     if (!c.sectionVisible('footer')) return const SizedBox();
-    final space = spaceStyle.value;
-    if (space != null) return _SpaceFooter(c: c, mode: SpaceMode.values[space.index]);
+    // Admin → Themes → Footer style: auto follows the 3D space style, simple is
+    // the classic footer, galaxy / planets / warp force that space footer.
+    final space = switch (c.footerStyle) {
+      'simple' => null,
+      'auto' => spaceStyle.value,
+      final v => spaceStyleFrom(v) ?? spaceStyle.value,
+    };
+    if (space != null) return _SpaceFooter(c: c, mode: SpaceMode.values[space.index], style: space);
     final t = Theme.of(context).textTheme;
     final fg = Colors.white.withValues(alpha: 0.85);
     Widget link(String label, String route) => InkWell(
@@ -228,7 +236,7 @@ class SiteFooter extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  col('BookVerse', [link('About Us', '/page/about'), link('Contact Us', '/page/contact'), link('FAQ', '/faq'), link('Support & complaints', '/support')]),
+                  col(c.appName, [link('About Us', '/page/about'), link('Contact Us', '/page/contact'), link('FAQ', '/faq'), link('Support & complaints', '/support')]),
                   col('Policies', [link('Refund & Return Policy', '/refund-policy'), link('Privacy Policy', '/page/privacy'), link('Terms & Conditions', '/page/terms')]),
                   col('Contact', [
                     Text(c.contactEmail, style: t.bodyMedium?.copyWith(color: fg)),
@@ -250,14 +258,15 @@ class SiteFooter extends ConsumerWidget {
 /// Footer inside the 3D space: its links float as cards in the same
 /// explorer the admin chose (galaxy ring, planets with moon links, warp tunnel).
 class _SpaceFooter extends StatelessWidget {
-  const _SpaceFooter({required this.c, required this.mode});
+  const _SpaceFooter({required this.c, required this.mode, required this.style});
   final SiteConfig c;
   final SpaceMode mode;
+  final SpaceStyle style;
 
   @override
   Widget build(BuildContext context) {
     SpaceItem link(String name, String sub, IconData icon, Color color, String route) =>
-        SpaceItem(name: name, kindLabel: 'BOOKVERSE', sub: sub, covers: const [], color: color, icon: icon, open: (ctx) => ctx.push(route));
+        SpaceItem(name: bvT(name), kindLabel: c.appName.toUpperCase(), sub: bvT(sub), covers: const [], color: color, icon: icon, open: (ctx) => ctx.push(route));
     SpaceItem url(String name, IconData icon, Color color, String href) =>
         SpaceItem(name: name, kindLabel: 'FOLLOW US', sub: 'Open', covers: const [], color: color, icon: icon, open: (_) => launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication));
     final social = c.social;
@@ -287,7 +296,9 @@ class _SpaceFooter extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, const Color(0xCC070A16), const Color(0xF2070A16)]),
       ),
-      child: Column(children: [
+      child: Stack(children: [
+        Positioned.fill(child: Opacity(opacity: 0.5, child: SpaceBackdrop(style: style))),
+        Column(children: [
         SpaceText(c.appName, style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         Text(c.tagline, style: t.bodySmall?.copyWith(color: Colors.white70)),
@@ -295,6 +306,7 @@ class _SpaceFooter extends StatelessWidget {
         SpaceExplorer(groups: groups, mode: mode, height: 300, hint: false, enterLabel: 'Open'),
         const SizedBox(height: 12),
         Text(footerText, style: t.bodySmall?.copyWith(color: Colors.white60)),
+      ]),
       ]),
     );
   }

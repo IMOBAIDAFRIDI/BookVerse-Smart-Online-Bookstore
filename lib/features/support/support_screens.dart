@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,7 +94,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     final list = ref.watch(myComplaintsProvider).value ?? const [];
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: const BackAwareAppBar(title: SpaceText('Support & complaints'), fallback: '/profile'),
+      appBar: BackAwareAppBar(title: SpaceText(bvT('Support & complaints')), fallback: '/profile'),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
@@ -104,26 +105,26 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text('New complaint', style: t.titleMedium),
+                    Text(bvT('New complaint'), style: t.titleMedium),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _type,
-                      decoration: const InputDecoration(labelText: 'Topic'),
+                      decoration: InputDecoration(labelText: bvT('Topic')),
                       items: [for (final e in complaintTypes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                       onChanged: (v) => setState(() => _type = v ?? 'other'),
                     ),
                     const SizedBox(height: 10),
-                    TextField(controller: _order, decoration: const InputDecoration(labelText: 'Order number (optional)', hintText: 'BV-2026-001006')),
+                    TextField(controller: _order, decoration: InputDecoration(labelText: bvT('Order number (optional)'), hintText: bvT('BV-2026-001006'))),
                     const SizedBox(height: 10),
-                    TextField(controller: _subject, maxLength: 160, decoration: const InputDecoration(labelText: 'Subject')),
-                    TextField(controller: _message, maxLines: 5, maxLength: 3000, decoration: const InputDecoration(labelText: 'Describe the problem')),
+                    TextField(controller: _subject, maxLength: 160, decoration: InputDecoration(labelText: bvT('Subject'))),
+                    TextField(controller: _message, maxLines: 5, maxLength: 3000, decoration: InputDecoration(labelText: bvT('Describe the problem'))),
                     const SizedBox(height: 6),
                     FilledButton.icon(onPressed: _sending ? null : _send, icon: const Icon(Icons.send_rounded), label: Text(_sending ? 'Sending…' : 'Send')),
                   ]),
                 ),
               ),
               const SizedBox(height: 16),
-              if (list.isNotEmpty) Text('Your complaints', style: t.titleMedium),
+              if (list.isNotEmpty) Text(bvT('Your complaints'), style: t.titleMedium),
               for (final c in list)
                 Card(
                   margin: const EdgeInsets.only(top: 10),
@@ -185,7 +186,7 @@ class AdminComplaintsScreen extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(adminComplaintsProvider)),
       data: (list) => list.isEmpty
-          ? const EmptyState(icon: Icons.support_agent_rounded, title: 'No complaints', message: 'Customer complaints and support requests appear here.')
+          ? EmptyState(icon: Icons.support_agent_rounded, title: bvT('No complaints'), message: bvT('Customer complaints and support requests appear here.'))
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -205,7 +206,7 @@ class AdminComplaintsScreen extends ConsumerWidget {
                         for (final r in ((c['replies'] as List?) ?? const []).whereType<Map>()) Padding(padding: const EdgeInsets.only(top: 6), child: Text('↳ ${r['by']}: ${r['text']}', style: const TextStyle(fontStyle: FontStyle.italic))),
                         const SizedBox(height: 10),
                         Wrap(spacing: 8, children: [
-                          FilledButton.tonalIcon(onPressed: () => _reply(context, ref, c), icon: const Icon(Icons.reply_rounded), label: const Text('Reply / update')),
+                          FilledButton.tonalIcon(onPressed: () => _reply(context, ref, c), icon: const Icon(Icons.reply_rounded), label: Text(bvT('Reply / update'))),
                         ]),
                       ]),
                     ),
@@ -228,20 +229,20 @@ class AdminComplaintsScreen extends ConsumerWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               DropdownButtonFormField<String>(
                 initialValue: status,
-                decoration: const InputDecoration(labelText: 'Status'),
-                items: const [
-                  DropdownMenuItem(value: 'open', child: Text('Open')),
-                  DropdownMenuItem(value: 'in_progress', child: Text('In progress')),
-                  DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
-                  DropdownMenuItem(value: 'closed', child: Text('Closed')),
+                decoration: InputDecoration(labelText: bvT('Status')),
+                items: [
+                  DropdownMenuItem(value: 'open', child: Text(bvT('Open'))),
+                  DropdownMenuItem(value: 'in_progress', child: Text(bvT('In progress'))),
+                  DropdownMenuItem(value: 'resolved', child: Text(bvT('Resolved'))),
+                  DropdownMenuItem(value: 'closed', child: Text(bvT('Closed'))),
                 ],
                 onChanged: (v) => set(() => status = v!),
               ),
               const SizedBox(height: 10),
-              TextField(controller: reply, maxLines: 4, decoration: const InputDecoration(labelText: 'Reply to the customer (optional)')),
+              TextField(controller: reply, maxLines: 4, decoration: InputDecoration(labelText: bvT('Reply to the customer (optional)'))),
             ]),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(bvT('Cancel'))), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(bvT('Send')))],
         ),
       ),
     );

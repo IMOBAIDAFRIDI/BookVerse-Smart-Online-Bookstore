@@ -1,4 +1,5 @@
 import 'package:bookverse/core/animations/space_fx.dart';
+import 'package:bookverse/core/config/texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,18 +20,18 @@ class WishlistScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(isSignedInProvider)) {
       return Scaffold(
-        appBar: AppBar(title: const SpaceText('Wishlist')),
+        appBar: AppBar(title: SpaceText(bvT('Wishlist'))),
         body: EmptyState(
           icon: Icons.favorite_border_rounded,
-          title: 'Save books you love',
-          message: 'Sign in to keep a wishlist that syncs everywhere and get price-drop alerts.',
-          actionLabel: 'Sign in',
+          title: bvT('Save books you love'),
+          message: bvT('Sign in to keep a wishlist that syncs everywhere and get price-drop alerts.'),
+          actionLabel: bvT('Sign in'),
           onAction: () => context.push('/login?from=/wishlist'),
         ),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const SpaceText('Wishlist')),
+      appBar: AppBar(title: SpaceText(bvT('Wishlist'))),
       body: ref
           .watch(wishlistProvider)
           .when(
@@ -42,9 +43,9 @@ class WishlistScreen extends ConsumerWidget {
             data: (books) => books.isEmpty
                 ? EmptyState(
                     icon: Icons.favorite_border_rounded,
-                    title: 'Your wishlist is empty',
-                    message: "Tap the heart on any book and we'll tell you when its price drops.",
-                    actionLabel: 'Discover books',
+                    title: bvT('Your wishlist is empty'),
+                    message: bvT("Tap the heart on any book and we'll tell you when its price drops."),
+                    actionLabel: bvT('Discover books'),
                     onAction: () => context.go('/home'),
                   )
                 : ListView.separated(
@@ -77,7 +78,7 @@ class WishlistScreen extends ConsumerWidget {
                             child: BookListTile(
                               book: b,
                               trailing: IconButton(
-                                tooltip: 'Move to cart',
+                                tooltip: bvT('Move to cart'),
                                 icon: const Icon(
                                   Icons.add_shopping_cart_rounded,
                                 ),

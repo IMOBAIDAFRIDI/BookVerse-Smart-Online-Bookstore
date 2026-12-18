@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:bookverse/core/config/texts.dart';
 
 /// Shows [builder]'s widget once a deferred library has been downloaded.
 ///
@@ -37,14 +38,14 @@ class _DeferredScreenState extends State<DeferredScreen> {
                 children: [
                   const Icon(Icons.wifi_off_rounded, size: 40),
                   const SizedBox(height: 12),
-                  const Text('Could not load this page. Check your connection.'),
+                  Text(bvT('Could not load this page. Check your connection.')),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: () => setState(() {
                       _cache.remove(widget.load);
                       _future = _start();
                     }),
-                    child: const Text('Retry'),
+                    child: Text(bvT('Retry')),
                   ),
                 ],
               ),

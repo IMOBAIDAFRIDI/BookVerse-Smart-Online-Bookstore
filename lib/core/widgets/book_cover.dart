@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bookverse/core/config/texts.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,7 +133,7 @@ class _Book3DState extends State<Book3D> with SingleTickerProviderStateMixin {
     final showSpine = _angle > 0;
     final cover = BookCover(url: widget.coverUrl, title: widget.title, radius: 4, width: w, height: h, heroTag: widget.heroTag);
     return Semantics(
-      label: '3D cover of ${widget.title}. Drag to rotate.',
+      label: bvT('3D cover of ${widget.title}. Drag to rotate.'),
       child: GestureDetector(
         onHorizontalDragStart: (d) {
           _intro.stop();
