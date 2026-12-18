@@ -3,11 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../../core/animations/space_fx.dart';
 import 'space_home.dart';
 
-/// "Robot World": the whole store as one 3D world on Earth you play through.
+/// "Robot World": the whole store as one 3D universe you play through.
 ///
 /// Every part of the website – menu, footer pages, sections and books – is a
 /// glowing portal standing on a star-lit floor. A little robot walks between
@@ -59,6 +60,10 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
   _Station? _target, _near;
   Duration _last = Duration.zero;
   bool _opening = false;
+  final _speech = SpeechToText();
+  bool _listening = false;
+  String? _heard;
+  String? _say;
 
   @override
   void initState() {
@@ -125,13 +130,17 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
     if (k(LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.keyS)) dz += 1;
     dx += _stick.dx;
     dz += _stick.dy;
-    if (dx != 0 || dz != 0) _target = null;
+    if (dx != 0 || dz != 0) {
+      _target = null;
+      if (!_listening) _say = null;
+    }
     if (_target != null) {
       final tx = _target!.x - _x, tz = _target!.z + 1.4 - _z;
       final d = math.sqrt(tx * tx + tz * tz);
       if (d < 0.35) {
         final t = _target!;
         _target = null;
+        _say = null;
         _open(t);
       } else {
         dx = tx / d;
@@ -191,6 +200,109 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
     _opening = false;
   }
 
+
+  // ------------------------------------------------------------ voice control
+  /// Words people use for each destination (English + Roman Urdu).
+  static const _synonyms = {
+    'search': ['search', 'dhundo', 'dhoondo', 'talash', 'khoj', 'find'],
+    'cart': ['cart', 'kart', 'basket', 'tokri', 'trolley', 'checkout'],
+    'library': ['library', 'pdf', 'kitab khana', 'my books'],
+    'wishlist': ['wishlist', 'wish list', 'pasand', 'favourite', 'favorite', 'saved'],
+    'profile': ['profile', 'account', 'khata', 'settings'],
+    'orders': ['order', 'orders', 'track'],
+    'notifications': ['notification', 'notifications', 'alert', 'alerts', 'updates'],
+    'refunds': ['refund', 'refunds', 'paise wapas', 'return'],
+    'support': ['support', 'help', 'madad', 'complaint', 'shikayat'],
+    'faq': ['faq', 'question', 'sawal'],
+    'about': ['about', 'hamare bare', 'who we are'],
+    'contact': ['contact', 'rabta', 'email'],
+    'privacy': ['privacy'],
+    'terms': ['terms', 'conditions', 'rules'],
+    'assistant': ['assistant', 'ai', 'chatbot', 'bot'],
+  };
+  static const _filler = ['go to', 'take me to', 'open', 'show', 'please', 'le chalo', 'le jao', 'chalo', 'jao', 'kholo', 'khol do', 'dikhao', 'mujhe', 'pe', 'par', 'per', 'ko', 'mein', 'me', 'the', 'page', 'section', 'wala', 'wali', 'robot', 'karo', 'kar do'];
+
+  Future<void> _voice() async {
+    if (_listening) {
+      await _speech.stop();
+      setState(() => _listening = false);
+      return;
+    }
+    final ok = await _speech.initialize(onError: (_) {
+      if (mounted) setState(() => _listening = false);
+    });
+    if (!ok) {
+      if (mounted) setState(() => _say = 'Voice is not available on this device');
+      return;
+    }
+    setState(() {
+      _listening = true;
+      _heard = null;
+      _say = 'Listening… say e.g. "go to search"';
+    });
+    await _speech.listen(
+      listenOptions: SpeechListenOptions(partialResults: true),
+      onResult: (r) {
+        if (!mounted) return;
+        setState(() => _heard = r.recognizedWords);
+        if (r.finalResult) {
+          setState(() => _listening = false);
+          _command(r.recognizedWords);
+        }
+      },
+    );
+  }
+
+  /// Finds the portal the spoken words mean and walks there.
+  void _command(String words) {
+    var q = ' ${words.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')} ';
+    if (q.contains(' stop ') || q.contains(' ruk ')) {
+      setState(() {
+        _target = null;
+        _say = 'Stopped';
+      });
+      return;
+    }
+    for (final f in _filler) {
+      q = q.replaceAll(' $f ', ' ');
+    }
+    q = q.trim();
+    if (q.isEmpty) return;
+    // canonical keyword from synonyms
+    String? canon;
+    for (final e in _synonyms.entries) {
+      if (e.value.any((w) => ' $q '.contains(' $w '))) {
+        canon = e.key;
+        break;
+      }
+    }
+    _Station? best;
+    var bestScore = 0.0;
+    final qWords = q.split(' ').where((w) => w.length > 1).toSet();
+    for (final st in _stations) {
+      final name = st.item.name.toLowerCase();
+      var score = 0.0;
+      if (canon != null && name.contains(canon.substring(0, math.min(5, canon.length)))) score += 5;
+      if (name == q) score += 10;
+      if (name.contains(q)) score += 6;
+      if (q.contains(name)) score += 6;
+      final nWords = name.replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').split(' ').where((w) => w.length > 2).toSet();
+      score += qWords.intersection(nWords).length * 2;
+      if (score > bestScore) {
+        bestScore = score;
+        best = st;
+      }
+    }
+    setState(() {
+      if (best != null && bestScore >= 2) {
+        _target = best;
+        _say = 'On my way to ${best.item.name}!';
+      } else {
+        _say = 'Sorry, I didn\'t find "$words"';
+      }
+    });
+  }
+
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
     final key = e.logicalKey;
     final moves = {
@@ -203,6 +315,10 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
       } else if (e is KeyUpEvent) {
         _keys.remove(key);
       }
+      return KeyEventResult.handled;
+    }
+    if (e is KeyDownEvent && key == LogicalKeyboardKey.keyV) {
+      _voice();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.shiftLeft || key == LogicalKeyboardKey.shiftRight) {
@@ -219,6 +335,7 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
   @override
   void dispose() {
     _ticker.dispose();
+    _speech.stop();
     _focus.dispose();
     _repaint.dispose();
     super.dispose();
@@ -262,7 +379,7 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
               child: IgnorePointer(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(widget.title, style: TextStyle(color: Colors.white, fontSize: touch ? 16 : 22, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Color(0xAA000000), blurRadius: 8)])),
-                  Text(touch ? 'Move with the joystick · tap a portal to walk there' : 'Arrow keys / WASD to walk · Shift to run · Enter to open · or click any portal',
+                  Text(touch ? 'Joystick to move · tap a portal · 🎤 say "go to search"' : 'Arrow keys / WASD to walk · Shift to run · Enter to open · V or 🎤 to talk · or click any portal',
                       style: const TextStyle(color: Colors.white, fontSize: 12, shadows: [Shadow(color: Color(0xAA000000), blurRadius: 6)])),
                 ]),
               ),
@@ -281,6 +398,27 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
                   ),
                 ),
               ),
+            Positioned(
+              right: 146,
+              bottom: touch ? 180 : 48,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                if (_heard != null && _heard!.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(14)),
+                    child: Text('“$_heard”', style: const TextStyle(color: Colors.white, fontStyle: FontStyle.italic)),
+                  ),
+                FloatingActionButton(
+                  heroTag: 'world-voice',
+                  tooltip: 'Voice command (V)',
+                  backgroundColor: _listening ? const Color(0xFFEF4444) : colors[0],
+                  foregroundColor: Colors.black,
+                  onPressed: _voice,
+                  child: Icon(_listening ? Icons.graphic_eq_rounded : Icons.mic_rounded),
+                ),
+              ]),
+            ),
             Positioned(right: 14, bottom: touch ? 150 : 18, child: IgnorePointer(child: _MiniMap(state: this, repaint: _repaint, color: colors[0]))),
             if (touch)
               Positioned(
@@ -327,64 +465,86 @@ class _WorldPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cam = _Cam(w._camX, w._camZ, size);
     final t = w._time;
-    // ---- Earth: blue sky, sun, drifting clouds, mountains, grass, roads, trees
+    // ---- Universe: deep space, nebula clouds, a turning spiral galaxy,
+    // parallax star layers, a ringed planet, shooting stars, and a glass
+    // star-bridge floor the walker moves on.
     final horizon = cam.p(w._camX, 0, w._camZ - 400)?.$1.dy ?? size.height * 0.3;
-    final skyR = Rect.fromLTWH(0, 0, size.width, horizon + 2);
-    canvas.drawRect(skyR, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2B7FD8), Color(0xFF8CC8F5), Color(0xFFE6F4FF)]).createShader(skyR));
-    final sun = Offset(size.width * 0.82 - w._camX * 0.6, horizon * 0.32);
-    canvas.drawCircle(sun, size.height * 0.11, Paint()..color = const Color(0x33FFF3B0));
-    canvas.drawCircle(sun, size.height * 0.055, Paint()..color = const Color(0xFFFFE680));
-    final cloud = Paint()..color = Colors.white.withValues(alpha: 0.9);
-    for (final c in _clouds) {
-      final cx = ((c.$1 + t * c.$3 * 0.01 - w._camX * 0.003) % 1.3 - 0.15) * size.width;
-      final cy = c.$2 * horizon;
-      final r = size.height * 0.03 * c.$4;
-      canvas.drawCircle(Offset(cx, cy), r, cloud);
-      canvas.drawCircle(Offset(cx + r * 0.9, cy + r * 0.2), r * 0.8, cloud);
-      canvas.drawCircle(Offset(cx - r * 0.9, cy + r * 0.25), r * 0.7, cloud);
-      canvas.drawOval(Rect.fromCenter(center: Offset(cx, cy + r * 0.45), width: r * 3.2, height: r * 0.9), cloud);
+    final all = Offset.zero & size;
+    canvas.drawRect(all, Paint()..color = const Color(0xFF02030A));
+    // nebula blobs (radial gradients – cheap, no blur)
+    for (final n in _nebulae) {
+      final c = Offset(((n.$1 - w._camX * 0.002) % 1.2 - 0.1) * size.width, n.$2 * size.height);
+      final r = size.height * n.$3 * (1 + 0.04 * math.sin(t * 0.3 + n.$1 * 9));
+      canvas.drawCircle(c, r, Paint()..shader = RadialGradient(colors: [n.$4.withValues(alpha: 0.42), n.$4.withValues(alpha: 0.12), n.$4.withValues(alpha: 0)], stops: const [0, 0.5, 1]).createShader(Rect.fromCircle(center: c, radius: r)));
     }
-    // birds
-    final bird = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.6..color = const Color(0xAA1E293B);
-    for (var i = 0; i < 4; i++) {
-      final bx = ((i * 0.27 + t * 0.018) % 1.2 - 0.1) * size.width;
-      final by = horizon * (0.25 + 0.1 * math.sin(t * 0.7 + i));
-      final f = math.sin(t * 9 + i) * 4;
-      canvas.drawPath(Path()..moveTo(bx - 7, by - f)..quadraticBezierTo(bx - 3, by - 4, bx, by)..quadraticBezierTo(bx + 3, by - 4, bx + 7, by - f), bird);
+    // spiral galaxy
+    final gc = Offset(size.width * 0.28 - w._camX * 0.8, horizon * 0.42);
+    final gr = size.height * 0.22;
+    final dot = Paint();
+    for (final st in _galaxy) {
+      final ang = st.$1 + t * 0.05;
+      final rr = st.$2 * gr;
+      final pp = gc + Offset(math.cos(ang) * rr, math.sin(ang) * rr * 0.38);
+      dot.color = Color.lerp(const Color(0xFFFFE9C4), colors[1], st.$2)!.withValues(alpha: 0.9 - st.$2 * 0.6);
+      canvas.drawCircle(pp, 0.6 + (1 - st.$2) * 1.3, dot);
     }
-    // mountains (two parallax layers)
-    for (final (layer, col, amp, par) in [(0, const Color(0xFF7FA3C7), 0.13, 0.8), (1, const Color(0xFF5B8A6B), 0.08, 1.6)]) {
-      final path = Path()..moveTo(0, horizon + 1);
-      for (var x = 0.0; x <= size.width + 20; x += 20) {
-        final wx = (x + w._camX * par * 6) / size.width * 6 + layer * 13;
-        final hgt = (math.sin(wx) * 0.5 + math.sin(wx * 2.3 + 1) * 0.3 + math.sin(wx * 5.1) * 0.12 + 0.6) * amp * size.height;
-        path.lineTo(x, horizon - hgt);
+    canvas.drawCircle(gc, gr * 0.09, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFF7E0), const Color(0x00FFF7E0)]).createShader(Rect.fromCircle(center: gc, radius: gr * 0.2)));
+    // stars – three parallax layers, twinkling
+    final star = Paint();
+    for (final s0 in _stars) {
+      final par = s0.$5;
+      final x = ((s0.$1 - w._camX * 0.004 * par) % 1) * size.width;
+      final y = ((s0.$2 + w._camZ * 0.002 * par) % 1) * size.height;
+      star.color = Colors.white.withValues(alpha: (0.35 + 0.5 * (0.5 + 0.5 * math.sin(t * 2 + s0.$4))) * (0.4 + par * 0.3));
+      canvas.drawCircle(Offset(x, y), s0.$3 * par * 0.8, star);
+    }
+    // ringed planet + moon
+    final pl = Offset(size.width * 0.8 - w._camX * 1.4, horizon * 0.55);
+    final pr = size.height * 0.1;
+    final ringR = Rect.fromCenter(center: pl, width: pr * 3.6, height: pr * 0.9);
+    canvas.save();
+    canvas.translate(pl.dx, pl.dy);
+    canvas.rotate(-0.25);
+    canvas.translate(-pl.dx, -pl.dy);
+    canvas.drawArc(ringR, math.pi, math.pi, false, Paint()..style = PaintingStyle.stroke..strokeWidth = pr * 0.16..color = colors[2].withValues(alpha: 0.55));
+    canvas.drawCircle(pl, pr, Paint()..shader = RadialGradient(center: const Alignment(-0.4, -0.4), colors: [colors[0], Color.lerp(colors[0], Colors.black, 0.85)!]).createShader(Rect.fromCircle(center: pl, radius: pr)));
+    canvas.drawArc(ringR, 0, math.pi, false, Paint()..style = PaintingStyle.stroke..strokeWidth = pr * 0.16..color = colors[2].withValues(alpha: 0.75));
+    canvas.restore();
+    final moon = pl + Offset(math.cos(t * 0.4) * pr * 2.4, math.sin(t * 0.4) * pr * 0.7);
+    canvas.drawCircle(moon, pr * 0.18, Paint()..color = const Color(0xFFCBD5E1));
+    // shooting star every few seconds
+    final sp = (t % 5) / 0.9;
+    if (sp < 1) {
+      final sx = size.width * (0.15 + 0.6 * ((t ~/ 5) * 0.37 % 1)), sy = horizon * 0.2;
+      final head = Offset(sx + sp * size.width * 0.25, sy + sp * horizon * 0.25);
+      canvas.drawLine(head, head - Offset(size.width * 0.06, horizon * 0.06), Paint()..strokeWidth = 2..shader = LinearGradient(colors: [Colors.white, Colors.white.withValues(alpha: 0)]).createShader(Rect.fromPoints(head, head - Offset(size.width * 0.06, horizon * 0.06))));
+    }
+    // glass floor: fading grid of light
+    final grid = Paint()..strokeWidth = 1;
+    final gx0 = (w._camX / 2).floor() * 2.0, gz0 = (w._camZ / 2).floor() * 2.0;
+    for (var i = -18; i <= 18; i++) {
+      final x = gx0 + i * 2;
+      final a1 = cam.p(x, 0, gz0 - 46), b1 = cam.p(x, 0, gz0 + 10);
+      if (a1 != null && b1 != null) {
+        grid.shader = LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [colors[0].withValues(alpha: 0.35), colors[0].withValues(alpha: 0)]).createShader(Rect.fromPoints(a1.$1, b1.$1).inflate(1));
+        canvas.drawLine(a1.$1, b1.$1, grid);
       }
-      path
-        ..lineTo(size.width, horizon + 1)
-        ..close();
-      canvas.drawPath(path, Paint()..color = col);
     }
-    // grass
-    final ground = Rect.fromLTRB(0, horizon, size.width, size.height);
-    canvas.drawRect(ground, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF9CCB6B), Color(0xFF5FA845), Color(0xFF3F8A33)]).createShader(ground));
-    // mowed stripes
-    final stripe = Paint()..color = const Color(0x14FFFFFF);
-    final gz0 = (w._camZ / 4).floor() * 4.0;
-    for (var j = -14; j <= 3; j += 2) {
-      final z1 = gz0 + j * 4, z2 = z1 + 4;
-      final a1 = cam.p(w._camX - 60, 0, z1), b1 = cam.p(w._camX + 60, 0, z1), a2 = cam.p(w._camX - 60, 0, z2), b2 = cam.p(w._camX + 60, 0, z2);
-      if (a1 == null || b1 == null || a2 == null || b2 == null) continue;
-      canvas.drawPath(Path()..moveTo(a1.$1.dx, a1.$1.dy)..lineTo(b1.$1.dx, b1.$1.dy)..lineTo(b2.$1.dx, b2.$1.dy)..lineTo(a2.$1.dx, a2.$1.dy)..close(), stripe);
+    grid.shader = null;
+    for (var j = -23; j <= 5; j++) {
+      final z = gz0 + j * 2;
+      final a1 = cam.p(gx0 - 36, 0, z), b1 = cam.p(gx0 + 36, 0, z);
+      if (a1 != null && b1 != null) {
+        grid.color = colors[0].withValues(alpha: (0.3 * (1 - a1.$2 / 55)).clamp(0.0, 0.3));
+        canvas.drawLine(a1.$1, b1.$1, grid);
+      }
     }
-    // stone roads from the plaza to every district
-    final road = Paint()..color = const Color(0xFFD8C7A0);
-    final edge = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = const Color(0x55000000);
+    // light bridges from the central platform to every district (moving pulses)
     for (final z in w._zoneSigns) {
       final dx = z.$2, dz = z.$3 - 2.6;
       final len = math.sqrt(dx * dx + dz * dz);
       if (len < 1) continue;
-      final nx = -dz / len * 1.1, nz = dx / len * 1.1;
+      final nx = -dz / len * 0.9, nz = dx / len * 0.9;
       const steps = 12;
       final left = <Offset>[], right = <Offset>[];
       for (var i = 0; i <= steps; i++) {
@@ -396,18 +556,23 @@ class _WorldPainter extends CustomPainter {
       }
       if (left.length < 2) continue;
       final path = Path()..addPolygon([...left, ...right.reversed], true);
-      canvas.drawPath(path, road);
-      canvas.drawPath(path, edge);
+      canvas.drawPath(path, Paint()..color = z.$4.withValues(alpha: 0.16));
+      canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.4..color = z.$4.withValues(alpha: 0.7));
+      for (var q = 0; q < 3; q++) {
+        final f = ((t * 0.35 + q / 3) % 1);
+        final pp = cam.p(dx * f, 0.02, dz * f);
+        if (pp != null) canvas.drawCircle(pp.$1, math.min(7.0, cam.scale(pp.$2) * 0.12), Paint()..color = Colors.white.withValues(alpha: 0.8));
+      }
     }
-    // plaza + fountain ring
-    _ring(canvas, cam, 0, 0, 3.2, const Color(0xFFFFFFFF), t);
-    // dust puffs kicked up by the robot
+    // central platform
+    _ring(canvas, cam, 0, 0, 3.2, colors[2], t);
+    _ring(canvas, cam, 0, 0, 2.2, colors[0], t + 1.5);
+    // sparkle trail behind the walker
     for (final d in w._dust) {
-      final p = cam.p(d.$1, 0.05, d.$2);
+      final p = cam.p(d.$1, 0.05 + d.$3 * 0.6, d.$2);
       if (p == null) continue;
       final k = cam.scale(p.$2);
-      final life = d.$3;
-      canvas.drawCircle(p.$1, k * (0.12 + 0.35 * life), Paint()..color = const Color(0xFFE9DFC7).withValues(alpha: 0.55 * (1 - life)));
+      canvas.drawCircle(p.$1, k * 0.07 * (1 - d.$3), Paint()..color = colors[d.$1.round().abs() % 3].withValues(alpha: 0.9 * (1 - d.$3)));
     }
 
     // zone signs + stations + robot, far → near
@@ -439,31 +604,60 @@ class _WorldPainter extends CustomPainter {
   }
 
   void _tree(Canvas canvas, _Cam cam, double x, double z, double kind, double t) {
+    final bob = math.sin(t * 1.3 + x * 0.7) * 0.25;
     final g = cam.p(x, 0, z)!;
-    final k = cam.scale(g.$2);
+    final c = cam.p(x, 1.4 + bob + kind, z)!;
+    final k = cam.scale(c.$2);
     if (k < 3) return;
-    final sway = math.sin(t * 1.4 + x) * k * 0.04;
-    canvas.drawOval(Rect.fromCenter(center: g.$1, width: k * 1.6, height: k * 0.4), Paint()..color = const Color(0x33000000));
-    canvas.drawRect(Rect.fromLTWH(g.$1.dx - k * 0.12, g.$1.dy - k * 1.1, k * 0.24, k * 1.1), Paint()..color = const Color(0xFF7A4E2D));
+    canvas.drawOval(Rect.fromCenter(center: g.$1, width: k * 1.1, height: k * 0.25), Paint()..color = colors[0].withValues(alpha: 0.18));
     if (kind < 0.5) {
-      final top = Offset(g.$1.dx + sway, g.$1.dy - k * 3.2);
-      for (var i = 0; i < 3; i++) {
-        final y = g.$1.dy - k * (1.0 + i * 0.7);
-        final wdt = k * (1.1 - i * 0.25);
-        canvas.drawPath(Path()..moveTo(g.$1.dx - wdt, y)..lineTo(g.$1.dx + wdt, y)..lineTo(top.dx, i == 2 ? top.dy : y - k * 1.3)..close(), Paint()..color = Color.lerp(const Color(0xFF1F6B3A), const Color(0xFF2E8B4A), i / 2)!);
-      }
+      // glowing crystal
+      final h = k * (0.9 + kind), wd = k * 0.38;
+      final spin = math.sin(t * 0.8 + x) * 0.25;
+      final col = colors[(x.abs() * 3).round() % 3];
+      final path = Path()
+        ..moveTo(c.$1.dx, c.$1.dy - h)
+        ..lineTo(c.$1.dx + wd * (1 + spin), c.$1.dy)
+        ..lineTo(c.$1.dx, c.$1.dy + h * 0.6)
+        ..lineTo(c.$1.dx - wd * (1 - spin), c.$1.dy)
+        ..close();
+      canvas.drawPath(path, Paint()..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, col, Color.lerp(col, Colors.black, 0.5)!]).createShader(path.getBounds()));
+      canvas.drawLine(Offset(c.$1.dx, c.$1.dy - h), Offset(c.$1.dx, c.$1.dy + h * 0.6), Paint()..color = Colors.white.withValues(alpha: 0.5)..strokeWidth = 1);
     } else {
-      final c = Offset(g.$1.dx + sway, g.$1.dy - k * 1.7);
-      canvas.drawCircle(c, k * 0.85, Paint()..color = const Color(0xFF2F8F3E));
-      canvas.drawCircle(c.translate(-k * 0.45, k * 0.2), k * 0.6, Paint()..color = const Color(0xFF3FA34D));
-      canvas.drawCircle(c.translate(k * 0.4, -k * 0.25), k * 0.55, Paint()..color = const Color(0xFF4CB85A));
+      // tumbling asteroid
+      final r = k * 0.55;
+      final rot = t * 0.4 + x;
+      final path = Path();
+      for (var i = 0; i < 9; i++) {
+        final a = rot + i / 9 * math.pi * 2;
+        final rr = r * (0.75 + 0.25 * math.sin(i * 2.7 + x));
+        final pt = c.$1 + Offset(math.cos(a) * rr, math.sin(a) * rr * 0.85);
+        i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+      }
+      path.close();
+      canvas.drawPath(path, Paint()..shader = RadialGradient(center: const Alignment(-0.4, -0.5), colors: const [Color(0xFF9CA3AF), Color(0xFF374151)]).createShader(path.getBounds()));
+      canvas.drawCircle(c.$1.translate(r * 0.2, r * 0.1), r * 0.16, Paint()..color = const Color(0xFF4B5563));
     }
   }
 
-  static final _clouds = List.generate(7, (i) {
-    final r = math.Random(i * 104729);
-    return (r.nextDouble(), 0.12 + r.nextDouble() * 0.45, 0.5 + r.nextDouble(), 0.8 + r.nextDouble() * 1.2);
+  static final _nebulae = [
+    (0.15, 0.18, 0.45, const Color(0xFF7C3AED)),
+    (0.55, 0.1, 0.38, const Color(0xFFEC4899)),
+    (0.85, 0.3, 0.42, const Color(0xFF0EA5E9)),
+    (0.35, 0.42, 0.3, const Color(0xFF14B8A6)),
+  ];
+  static final _galaxy = List.generate(220, (i) {
+    final r = math.Random(i * 31337);
+    final arm = (i % 3) * math.pi * 2 / 3;
+    final d = math.pow(r.nextDouble(), 0.7).toDouble();
+    return (arm + d * 4.2 + (r.nextDouble() - 0.5) * 0.5, d);
   });
+  static final _stars = List.generate(140, (i) {
+    final r = math.Random(i * 7919);
+    return (r.nextDouble(), r.nextDouble(), 0.6 + r.nextDouble() * 1.4, r.nextDouble() * 6, 1.0 + (i % 3).toDouble());
+  });
+
+
 
   void _ring(Canvas canvas, _Cam cam, double x, double z, double r, Color c, double t) {
     final path = Path();
@@ -761,7 +955,7 @@ class _WorldPainter extends CustomPainter {
   }
 
   void _bubble(Canvas canvas, Offset at, double k) {
-    final say = w._near != null ? 'Open ${w._near!.item.name}?' : (w._idle > 1.5 ? 'Hi! Walk me to a portal' : null);
+    final say = w._say ?? (w._near != null ? 'Open ${w._near!.item.name}?' : (w._idle > 1.5 ? 'Hi! Walk me – or tell me where to go' : null));
     if (say == null) return;
     final tp = TextPainter(
       text: TextSpan(text: say, style: TextStyle(color: const Color(0xFF0F172A), fontSize: (k * 0.26).clamp(10.0, 16.0), fontWeight: FontWeight.w700)),

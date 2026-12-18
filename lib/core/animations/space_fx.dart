@@ -39,7 +39,7 @@ const spaceVariants = <SpaceVariant>[
   SpaceVariant('hyperspace', 'Hyperspace', 'Blue-white light-speed streaks rushing past.', SpaceStyle.warp, [Color(0xFF60A5FA), Color(0xFFE0E7FF), Color(0xFF818CF8)], speed: 1.7),
   SpaceVariant('wormhole', 'Wormhole', 'A purple-magenta tunnel that bends space.', SpaceStyle.warp, [Color(0xFFA855F7), Color(0xFFEC4899), Color(0xFF6366F1)], speed: 0.9),
   SpaceVariant('time_tunnel', 'Time Tunnel', 'A golden retro tunnel drifting through time.', SpaceStyle.warp, [Color(0xFFF59E0B), Color(0xFFFB7185), Color(0xFFFEF3C7)], speed: 0.65),
-  SpaceVariant('robot_world', 'Earth World – 3D game', 'The whole store becomes one 3D world on Earth: walk a person (or robot) with the arrow keys / WASD (joystick on phones) to any portal – menu, sections, footer pages – and press Enter or tap to open it.', SpaceStyle.galaxy, [Color(0xFF38BDF8), Color(0xFFF472B6), Color(0xFFFACC15)], speed: 1.1),
+  SpaceVariant('robot_world', 'Universe World – 3D game', 'The whole store becomes one 3D universe: walk a person (or robot) with the arrow keys / WASD (joystick on phones) to any portal – menu, sections, footer pages – and press Enter or tap to open it.', SpaceStyle.galaxy, [Color(0xFF38BDF8), Color(0xFFF472B6), Color(0xFFFACC15)], speed: 1.1),
   SpaceVariant('matrix', 'Matrix Grid', 'Green code-rain tunnel straight out of cyberspace.', SpaceStyle.warp, [Color(0xFF22C55E), Color(0xFF16A34A), Color(0xFFBBF7D0)], speed: 1.25),
 ];
 
