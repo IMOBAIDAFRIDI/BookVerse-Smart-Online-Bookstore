@@ -36,6 +36,7 @@ const adminNav = [
   AdminNavItem('Themes', Icons.palette_rounded, '/admin/themes'),
   AdminNavItem('3D Space, Nav & Footer', Icons.rocket_launch_rounded, '/admin/space'),
   AdminNavItem('Site content (CMS)', Icons.web_rounded, '/admin/cms'),
+  AdminNavItem('Website address', Icons.public_rounded, '/admin/domain'),
   AdminNavItem('Settings & AI', Icons.settings_rounded, '/admin/settings'),
   AdminNavItem('Audit log', Icons.policy_rounded, '/admin/audit'),
 ];

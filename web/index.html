@@ -18,6 +18,28 @@
       } catch (e) {}
     })();
   </script>
+  <script>
+    // Website address changes (Admin → Website address): visitors arriving on a
+    // previous address are sent to the same page on the new one.
+    (function () {
+      try {
+        var host = location.host;
+        if (/^(localhost|127\.0\.0\.1)(:|$)/.test(host)) return;
+        fetch('https://firestore.googleapis.com/v1/projects/bookverse-1214-13658/databases/(default)/documents/siteConfig/live?mask.fieldPaths=domain&key=AIzaSyCEvsIlARwuEfsRrD6ROn2wPg5eF2zavYs')
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var f = d && d.fields && d.fields.domain && d.fields.domain.mapValue && d.fields.domain.mapValue.fields;
+            if (!f || !f.host) return;
+            var target = f.host.stringValue;
+            var prev = ((f.previous_hosts && f.previous_hosts.arrayValue && f.previous_hosts.arrayValue.values) || []).map(function (v) { return v.stringValue; });
+            if (target && host !== target && prev.indexOf(host) >= 0) {
+              location.replace('https://' + target + location.pathname + location.search + location.hash);
+            }
+          })
+          .catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
   <!--
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.

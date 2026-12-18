@@ -120,6 +120,7 @@ service cloud.firestore {
       allow read: if id == 'live' || isAdmin();
       allow write: if id == 'draft' && isAdmin();
     }
+    match /domainConfig/{id} { allow read: if isAdmin(); allow write: if false; }
     match /siteConfigHistory/{id} { allow read: if isAdmin(); allow write: if false; }
     match /complaints/{id} {
       allow read: if signedIn() && (resource.data.user_id == me() || isAdmin());

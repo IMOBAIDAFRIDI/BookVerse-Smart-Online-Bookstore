@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../config/env.dart';
 
 final _storageCover = RegExp(r'firebasestorage\.googleapis\.com/.+/o/covers%2F([A-Za-z0-9-]+)\.jpg');
 
@@ -15,7 +16,7 @@ final _storageCover = RegExp(r'firebasestorage\.googleapis\.com/.+/o/covers%2F([
 String? fastCoverUrl(String? url) {
   if (url == null) return null;
   final m = _storageCover.firstMatch(url);
-  return m == null ? url : 'https://bookverse-1214-13658.web.app/c/${m.group(1)}.webp';
+  return m == null ? url : '${Env.liveUrl}/c/${m.group(1)}.webp';
 }
 
 /// Cached, rounded book cover with a typographic fallback.

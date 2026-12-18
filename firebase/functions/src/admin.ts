@@ -2,7 +2,8 @@
 import { onCall } from "firebase-functions/v2/https";
 import { audit, auth, db, fail, FieldValue, messaging, notify, nowIso, REGION, requireAdmin, requireSuperAdmin } from "./lib/core";
 import { awardPoints, emailPayload, restock } from "./commerce";
-import { APP_URL, EMAIL_SECRETS, queueEmail, sendQueued } from "./lib/email";
+import { EMAIL_SECRETS, queueEmail, sendQueued } from "./lib/email";
+import { primaryUrl } from "./domains";
 import { derivePrices, validatePrices } from "./lib/pricing";
 
 const opts = { region: REGION };
@@ -252,7 +253,7 @@ export const adminRetryEmail = onCall({ ...opts, secrets: EMAIL_SECRETS }, async
   const ids: string[] = req.data?.id ? [req.data.id] : (await db.collection("emailLogs").where("status", "in", ["queued", "failed", "skipped"]).limit(50).get()).docs.map((d) => d.id);
   for (const id of ids) {
     await db.doc(`emailLogs/${id}`).update({ status: "queued", attempts: 0, next_attempt_ts: Date.now() });
-    await sendQueued(id, APP_URL.value());
+    await sendQueued(id, await primaryUrl());
   }
   return { processed: ids.length };
 });

@@ -2,19 +2,20 @@
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { db, messaging, notify, nowIso, REGION } from "./lib/core";
-import { APP_URL, EMAIL_SECRETS, queueEmail, sendQueued } from "./lib/email";
+import { EMAIL_SECRETS, queueEmail, sendQueued } from "./lib/email";
+import { primaryUrl } from "./domains";
 
 const opts = { region: REGION };
 
 /** Send every queued email as soon as it is written. */
 export const onEmailQueued = onDocumentCreated({ ...opts, document: "emailLogs/{id}", secrets: EMAIL_SECRETS }, async (e) => {
-  if (e.data?.data().status === "queued") await sendQueued(e.params.id, APP_URL.value());
+  if (e.data?.data().status === "queued") await sendQueued(e.params.id, await primaryUrl());
 });
 
 /** Hourly: email retries with backoff, abandoned-cart reminders, birthday offers. */
 export const hourlyJobs = onSchedule({ ...opts, schedule: "every 60 minutes", secrets: EMAIL_SECRETS }, async () => {
   const q = await db.collection("emailLogs").where("status", "==", "queued").limit(100).get();
-  for (const d of q.docs) if ((d.data().next_attempt_ts ?? 0) <= Date.now()) await sendQueued(d.id, APP_URL.value());
+  for (const d of q.docs) if ((d.data().next_attempt_ts ?? 0) <= Date.now()) await sendQueued(d.id, await primaryUrl());
 
   const cutoff = new Date(Date.now() - 24 * 3600e3).toISOString();
   const users = await db.collection("users").where("abandoned_reminder_sent", "==", false).where("cart_updated_at", "<", cutoff).limit(200).get();

@@ -102,3 +102,14 @@ The first publish creates `siteConfig/live`; until then the app uses built-in de
   Corridor (fly through a tunnel), shown on the 3D theme only or on every theme (`siteConfig.design.space_home`,
   `space_scope`). Preview any mode with `?spaceHome=galaxy|planets|warp`.
 * Admin → CMS → Features → "3D ambient background" switches the background scene off for slow devices.
+
+## Website address (Admin → Website address)
+
+* **Title and address are separate.** The title (Branding name) is saved with "Save & publish title"; the address is changed in its own card.
+* **Two kinds of address:** a free `<name>.web.app` address, or your own domain (e.g. `kitabghar.example.com`).
+* **Server side only** (`firebase/functions/src/domains.ts`): every call checks the administrator role, validates the name (`normaliseAddress`, unit-tested) and checks availability with Firebase Hosting's `validateOnly` API before anything is created. Every step is written to the audit log.
+* **Flow:** Check availability → preview *current → new* → type the new address to confirm → Start. For a custom domain Hosting returns the exact DNS records (A / TXT / CNAME, add or remove) which are shown with copy buttons, plus the host, ownership and certificate status; the page re-checks every 45 s.
+* **Activation** is only possible once Hosting reports the domain active **and** the server itself loads the store over HTTPS. Until then the current address keeps working.
+* **After activation:** the old `.web.app` site becomes a path-preserving 301 redirect (custom domains on the same site are forwarded by `web/index.html`); e-mails, payment confirmation links and share/reset links use the new address (`primaryUrl()` / `Env.liveUrl`); PDF downloads are served by Cloud Functions and are unaffected; the new host is added to Firebase Auth's authorised domains so Google sign-in keeps working.
+* **Deploying later:** use `tools/deploy_web.sh` – it deploys to whichever Hosting site currently serves the store.
+* **Requirement:** the Cloud Functions service account needs the *Firebase Hosting Admin* role (granted by default via the project's Editor role).

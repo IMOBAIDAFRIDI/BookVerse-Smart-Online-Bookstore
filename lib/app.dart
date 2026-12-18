@@ -10,6 +10,7 @@ import 'core/theme/theme_controller.dart';
 import 'core/theme/app_colors.dart';
 import 'core/config/site_config.dart';
 import 'core/config/texts.dart';
+import 'core/config/env.dart';
 import 'core/theme/active_theme.dart';
 import 'core/theme/theme_background.dart';
 import 'core/animations/ambient_3d.dart';
@@ -56,6 +57,7 @@ class BookVerseApp extends ConsumerWidget {
       ..clear()
       ..addAll(cfg.words);
     currentAppName = cfg.appName;
+    Env.liveUrl = cfg.domainUrl ?? Env.appUrl;
     final textsSig = Object.hashAll([cfg.appName, ...cfg.texts.entries.map((e) => '${e.key}=${e.value}'), ...cfg.words.entries.map((e) => '${e.key}=${e.value}')]);
     final variantId = Uri.base.queryParameters['spaceHome'] ?? cfg.spaceHome;
     spaceVariant.value = spaceVariantById(variantId) ?? spaceVariants.first;

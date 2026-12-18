@@ -48,6 +48,9 @@ class SiteConfig {
       if ('${e.key}'.trim().isNotEmpty) '${e.key}': '${e.value}',
   };
 
+  /// Live website address chosen in Admin → Website address (null = default).
+  String? get domainUrl => _nonEmpty((raw['domain'] as Map?)?['url']);
+
   // ---------------------------------------------------------------- splash
   Map<String, dynamic> get splash => _m('splash');
   bool get splashEnabled => _v(splash, 'enabled', true);

@@ -26,7 +26,7 @@ class AuthRepository {
     }
   }
 
-  ActionCodeSettings get _continue => ActionCodeSettings(url: '${Env.appUrl}/login', handleCodeInApp: false);
+  ActionCodeSettings get _continue => ActionCodeSettings(url: '${Env.liveUrl}/login', handleCodeInApp: false);
 
   Future<void> signUp({required String name, required String email, required String password}) => _g(() async {
         final c = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: password);

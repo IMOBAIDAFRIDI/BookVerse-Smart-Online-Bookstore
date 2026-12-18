@@ -229,7 +229,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
               if (b.hasSample) const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => SharePlus.instance.share(ShareParams(text: '${b.title} by ${b.authorLine} on BookVerse – ${Env.appUrl}/book/${b.id}')),
+                  onPressed: () => SharePlus.instance.share(ShareParams(text: '${b.title} by ${b.authorLine} on BookVerse – ${Env.liveUrl}/book/${b.id}')),
                   icon: const Icon(Icons.ios_share_rounded),
                   label: Text(bvT('Share')),
                 ),
