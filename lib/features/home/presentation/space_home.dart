@@ -34,7 +34,9 @@ const spaceModeNames = {
 
 /// Anything that can float in the 3D space: a section, a book, a footer link…
 class SpaceItem {
-  const SpaceItem({required this.name, required this.kindLabel, required this.sub, required this.covers, required this.color, required this.open, this.icon});
+  const SpaceItem({required this.name, required this.kindLabel, required this.sub, required this.covers, required this.color, required this.open, this.icon, this.book});
+  /// Set for book portals (Universe World shows a 3D preview with Add to cart).
+  final Book? book;
   final String name, kindLabel, sub;
   final List<String> covers;
   final Color color;
@@ -57,6 +59,7 @@ class SpaceItem {
     covers: [if (b.coverUrl != null) b.coverUrl!],
     color: const [Color(0xFF7C3AED), Color(0xFF0EA5E9), Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFF10B981), Color(0xFF6366F1)][i % 6],
     open: (ctx) => ctx.push('/book/${b.id}'),
+    book: b,
   );
 }
 

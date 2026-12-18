@@ -3,7 +3,19 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+
+import '../../../core/errors/app_exception.dart';
+import '../../../core/pricing/pricing.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/widgets/auth_prompt.dart';
+import '../../../core/widgets/book_cover.dart';
+import '../../../core/widgets/common.dart';
+import '../../cart/data/cart_repository.dart';
+import '../../catalog/domain/book.dart';
 
 import '../../../core/animations/space_fx.dart';
 import 'space_home.dart';
@@ -19,7 +31,7 @@ import 'space_home.dart';
 /// Built for speed on phones and laptops: one CustomPainter, no blurs or
 /// image decoding, cached text, at most ~60 portals, and painting stops while
 /// the tab is in the background.
-class RobotWorld extends StatefulWidget {
+class RobotWorld extends ConsumerStatefulWidget {
   const RobotWorld({super.key, required this.zones, required this.height, this.title = 'BookVerse World', this.avatar = 'robot'});
   final List<SpaceGroup> zones;
   /// 'robot' (advanced walking mech, default) or 'human'.
@@ -28,7 +40,7 @@ class RobotWorld extends StatefulWidget {
   final String title;
 
   @override
-  State<RobotWorld> createState() => _RobotWorldState();
+  ConsumerState<RobotWorld> createState() => _RobotWorldState();
 }
 
 class _Station {
@@ -41,7 +53,7 @@ class _Station {
   Rect hit = Rect.zero;
 }
 
-class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateMixin {
+class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_tick);
   final _focus = FocusNode(debugLabel: 'robot-world');
   final _keys = <LogicalKeyboardKey>{};
@@ -64,6 +76,17 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
   bool _listening = false;
   String? _heard;
   String? _say;
+  // speech output
+  final _tts = FlutterTts();
+  bool _talk = true;
+  bool _urdu = false;
+  _Station? _spokenNear;
+  // wormhole travel: 0 = idle, 0→1 while travelling
+  double _warp = 0;
+  _Station? _warpTo;
+  bool _adding = false;
+  /// planets floating above every district: (label, x, z, colour, ringed)
+  final List<(String, double, double, Color, bool)> _planets = [];
 
   @override
   void initState() {
@@ -84,6 +107,7 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
     _stations.clear();
     _zoneSigns.clear();
     _trees.clear();
+    _planets.clear();
     final zones = widget.zones.where((z) => z.items.isNotEmpty).toList();
     final n = zones.length;
     for (var i = 0; i < n; i++) {
@@ -95,6 +119,7 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
       final cols = math.min(4, items.length);
       final color = spaceVariant.value.colors[i % 3];
       _zoneSigns.add((z.label, cx, cz + 2.6, color));
+      _planets.add((z.label, cx, cz - 12, items.first.color, i.isEven));
       for (var k = 0; k < items.length; k++) {
         final col = k % cols, row = k ~/ cols;
         _stations.add(_Station(items[k], cx + (col - (cols - 1) / 2) * 3.4, cz - row * 3.6, z.label, items[k].color));
@@ -121,6 +146,25 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
     final dt = ((now - _last).inMicroseconds / 1e6).clamp(0.0, 0.05);
     _last = now;
     _time += dt;
+    if (_warp > 0) {
+      final before = _warp;
+      _warp += dt / 1.4;
+      if (before < 0.5 && _warp >= 0.5 && _warpTo != null) {
+        // jump through the wormhole
+        _x = _warpTo!.x;
+        _z = _warpTo!.z + 3.2;
+        _camX = _x;
+        _camZ = _z;
+        _vx = _vz = 0;
+      }
+      if (_warp >= 1) {
+        _warp = 0;
+        _target = _warpTo;
+        _warpTo = null;
+      }
+      _repaint.value++;
+      return;
+    }
     // input → desired direction
     var dx = 0.0, dz = 0.0;
     bool k(LogicalKeyboardKey a, [LogicalKeyboardKey? b]) => _keys.contains(a) || (b != null && _keys.contains(b));
@@ -141,7 +185,8 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
         final t = _target!;
         _target = null;
         _say = null;
-        _open(t);
+        // books: stop at the portal so the 3D preview (with Add to cart) shows; others open
+        if (t.item.book == null) _open(t);
       } else {
         dx = tx / d;
         dz = tz / d;
@@ -187,7 +232,16 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
         near = s;
       }
     }
-    if (near != _near) setState(() => _near = near);
+    if (near != _near) {
+      setState(() => _near = near);
+      if (near != null && near != _spokenNear) {
+        _spokenNear = near;
+        final b = near.item.book;
+        _speak(b != null
+            ? (_urdu ? '${b.title}. کارٹ میں ڈالنے کے لیے بٹن دبائیں' : '${b.title}, by ${b.authorLine}. Add it to your cart or press Enter to open it.')
+            : (_urdu ? '${near.item.name}۔ کھولنے کے لیے انٹر دبائیں' : '${near.item.name}. ${near.item.sub}. Press Enter to open.'));
+      }
+    }
     _repaint.value++;
   }
 
@@ -201,26 +255,75 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
   }
 
 
+
+  // ------------------------------------------------------------ travel & speech
+  /// Walks to a portal – or, when it is far away, travels there through a wormhole.
+  void _goTo(_Station s, {bool announce = false}) {
+    final d = math.sqrt((s.x - _x) * (s.x - _x) + (s.z - _z) * (s.z - _z));
+    setState(() {
+      if (d > 14) {
+        _warp = 0.0001;
+        _warpTo = s;
+        _target = null;
+        _say = _urdu ? 'ورم ہول سے ${s.item.name} جا رہا ہوں!' : 'Wormhole to ${s.item.name}!';
+      } else {
+        _target = s;
+        if (announce) _say = _urdu ? '${s.item.name} جا رہا ہوں!' : 'On my way to ${s.item.name}!';
+      }
+    });
+    if (_say != null) _speak(_say!);
+  }
+
+  Future<void> _speak(String text) async {
+    if (!_talk) return;
+    try {
+      await _tts.stop();
+      await _tts.setLanguage(_urdu ? 'ur-PK' : 'en-US');
+      await _tts.setSpeechRate(0.5);
+      await _tts.setPitch(1.15);
+      await _tts.speak(text);
+    } catch (_) {}
+  }
+
+  Future<void> _addToCart(Book b) async {
+    if (_adding) return;
+    if (!await requireSignIn(context, ref, reason: 'add books to your cart')) return;
+    setState(() => _adding = true);
+    final format = b.inStock ? BookFormat.hard : BookFormat.pdf;
+    try {
+      await ref.read(cartProvider.notifier).add(b.id, format);
+      if (!mounted) return;
+      setState(() => _say = _urdu ? 'کارٹ میں ڈال دی!' : 'Added to your cart!');
+      _speak(_say!);
+      HapticFeedback.mediumImpact();
+      showAppSnack(context, '${format.label} added to cart', actionLabel: 'View', onAction: () => context.push('/cart'));
+    } catch (e) {
+      if (mounted) showAppSnack(context, AppException.from(e).message, error: true);
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
+
   // ------------------------------------------------------------ voice control
   /// Words people use for each destination (English + Roman Urdu).
   static const _synonyms = {
-    'search': ['search', 'dhundo', 'dhoondo', 'talash', 'khoj', 'find'],
-    'cart': ['cart', 'kart', 'basket', 'tokri', 'trolley', 'checkout'],
-    'library': ['library', 'pdf', 'kitab khana', 'my books'],
-    'wishlist': ['wishlist', 'wish list', 'pasand', 'favourite', 'favorite', 'saved'],
-    'profile': ['profile', 'account', 'khata', 'settings'],
-    'orders': ['order', 'orders', 'track'],
-    'notifications': ['notification', 'notifications', 'alert', 'alerts', 'updates'],
-    'refunds': ['refund', 'refunds', 'paise wapas', 'return'],
-    'support': ['support', 'help', 'madad', 'complaint', 'shikayat'],
-    'faq': ['faq', 'question', 'sawal'],
-    'about': ['about', 'hamare bare', 'who we are'],
-    'contact': ['contact', 'rabta', 'email'],
+    'search': ['search', 'dhundo', 'dhoondo', 'talash', 'khoj', 'find', 'تلاش', 'سرچ', 'ڈھونڈو'],
+    'cart': ['cart', 'kart', 'basket', 'tokri', 'trolley', 'checkout', 'کارٹ', 'ٹوکری'],
+    'library': ['library', 'pdf', 'kitab khana', 'my books', 'لائبریری', 'کتاب خانہ'],
+    'wishlist': ['wishlist', 'wish list', 'pasand', 'favourite', 'favorite', 'saved', 'پسند', 'وش لسٹ'],
+    'profile': ['profile', 'account', 'khata', 'settings', 'پروفائل', 'اکاؤنٹ'],
+    'orders': ['order', 'orders', 'track', 'آرڈر'],
+    'notifications': ['notification', 'notifications', 'alert', 'alerts', 'updates', 'اطلاع', 'اطلاعات'],
+    'refunds': ['refund', 'refunds', 'paise wapas', 'return', 'ریفنڈ', 'رقم واپسی'],
+    'support': ['support', 'help', 'madad', 'complaint', 'shikayat', 'مدد', 'شکایت'],
+    'faq': ['faq', 'question', 'sawal', 'سوال', 'سوالات'],
+    'about': ['about', 'hamare bare', 'who we are', 'ہمارے بارے'],
+    'contact': ['contact', 'rabta', 'email', 'رابطہ'],
     'privacy': ['privacy'],
     'terms': ['terms', 'conditions', 'rules'],
     'assistant': ['assistant', 'ai', 'chatbot', 'bot'],
   };
-  static const _filler = ['go to', 'take me to', 'open', 'show', 'please', 'le chalo', 'le jao', 'chalo', 'jao', 'kholo', 'khol do', 'dikhao', 'mujhe', 'pe', 'par', 'per', 'ko', 'mein', 'me', 'the', 'page', 'section', 'wala', 'wali', 'robot', 'karo', 'kar do'];
+  static const _filler = ['پر', 'پہ', 'کو', 'جاؤ', 'جاو', 'چلو', 'کھولو', 'دکھاؤ', 'لے چلو', 'میں', 'go to', 'take me to', 'open', 'show', 'please', 'le chalo', 'le jao', 'chalo', 'jao', 'kholo', 'khol do', 'dikhao', 'mujhe', 'pe', 'par', 'per', 'ko', 'mein', 'me', 'the', 'page', 'section', 'wala', 'wali', 'robot', 'karo', 'kar do'];
 
   Future<void> _voice() async {
     if (_listening) {
@@ -238,10 +341,10 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
     setState(() {
       _listening = true;
       _heard = null;
-      _say = 'Listening… say e.g. "go to search"';
+      _say = _urdu ? 'سن رہا ہوں… کہیں "سرچ پر جاؤ"' : 'Listening… say e.g. "go to search"';
     });
     await _speech.listen(
-      listenOptions: SpeechListenOptions(partialResults: true),
+      listenOptions: SpeechListenOptions(partialResults: true, localeId: _urdu ? 'ur_PK' : 'en_US'),
       onResult: (r) {
         if (!mounted) return;
         setState(() => _heard = r.recognizedWords);
@@ -255,8 +358,40 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
 
   /// Finds the portal the spoken words mean and walks there.
   void _command(String words) {
-    var q = ' ${words.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')} ';
-    if (q.contains(' stop ') || q.contains(' ruk ')) {
+    var q = ' ${words.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N} ]', unicode: true), ' ')} ';
+    if (RegExp(r' (run|daur|daurao|dauro|دوڑو|تیز) ').hasMatch(q)) {
+      setState(() {
+        _sprint = true;
+        _say = _urdu ? 'تیز دوڑ رہا ہوں!' : 'Running!';
+      });
+      _speak(_say!);
+      return;
+    }
+    if (RegExp(r' (walk|slow|ahista|آہستہ) ').hasMatch(q)) {
+      setState(() => _sprint = false);
+      return;
+    }
+    if (RegExp(r' (back|wapas|home|واپس|گھر) ').hasMatch(q)) {
+      setState(() {
+        _target = null;
+        _warp = 0.0001;
+        _warpTo = null;
+        _say = _urdu ? 'واپس مرکز پر' : 'Back to the centre';
+      });
+      _speak(_say!);
+      Future<void>.delayed(const Duration(milliseconds: 700), () {
+        if (!mounted) return;
+        _x = 0;
+        _z = 3;
+      });
+      return;
+    }
+    if (RegExp(r' (hello|hi|salam|salaam|سلام|ہیلو) ').hasMatch(q)) {
+      setState(() => _say = _urdu ? 'السلام علیکم! مجھے بتائیں کہاں جانا ہے' : 'Hello! Tell me where to go.');
+      _speak(_say!);
+      return;
+    }
+    if (q.contains(' stop ') || q.contains(' ruk ') || q.contains(' رکو ')) {
       setState(() {
         _target = null;
         _say = 'Stopped';
@@ -282,7 +417,7 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
     for (final st in _stations) {
       final name = st.item.name.toLowerCase();
       var score = 0.0;
-      if (canon != null && name.contains(canon.substring(0, math.min(5, canon.length)))) score += 5;
+      if (canon != null && name.contains(canon.substring(0, math.min(5, canon.length)))) score += 12;
       if (name == q) score += 10;
       if (name.contains(q)) score += 6;
       if (q.contains(name)) score += 6;
@@ -294,13 +429,13 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
       }
     }
     setState(() {
-      if (best != null && bestScore >= 2) {
-        _target = best;
-        _say = 'On my way to ${best.item.name}!';
-      } else {
-        _say = 'Sorry, I didn\'t find "$words"';
-      }
+      if (best == null || bestScore < 2) _say = _urdu ? 'معاف کیجیے، "$words" نہیں ملا' : 'Sorry, I didn\'t find "$words"';
     });
+    if (best != null && bestScore >= 2) {
+      _goTo(best, announce: true);
+    } else {
+      _speak(_say!);
+    }
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
@@ -336,6 +471,7 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
   void dispose() {
     _ticker.dispose();
     _speech.stop();
+    _tts.stop();
     _focus.dispose();
     _repaint.dispose();
     super.dispose();
@@ -361,7 +497,7 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
                   _focus.requestFocus();
                   for (final s in _stations.reversed) {
                     if (s.hit.contains(d.localPosition)) {
-                      setState(() => _target = s);
+                      _goTo(s);
                       return;
                     }
                   }
@@ -384,7 +520,14 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
                 ]),
               ),
             ),
-            if (_near != null)
+            if (_near?.item.book != null)
+              Positioned(
+                left: touch ? 12 : null,
+                right: touch ? 12 : 150,
+                top: touch ? 70 : 70,
+                child: Center(child: _BookPreview(book: _near!.item.book!, adding: _adding, onAdd: () => _addToCart(_near!.item.book!), onOpen: () => _open(_near!), color: colors[0], t: _time)),
+              ),
+            if (_near != null && _near!.item.book == null)
               Positioned(
                 left: 0,
                 right: 0,
@@ -409,6 +552,15 @@ class _RobotWorldState extends State<RobotWorld> with SingleTickerProviderStateM
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(14)),
                     child: Text('“$_heard”', style: const TextStyle(color: Colors.white, fontStyle: FontStyle.italic)),
                   ),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  _HudChip(label: _urdu ? 'اردو' : 'EN', tooltip: 'Voice language', onTap: () => setState(() => _urdu = !_urdu)),
+                  const SizedBox(width: 6),
+                  _HudChip(icon: _talk ? Icons.volume_up_rounded : Icons.volume_off_rounded, tooltip: _talk ? 'Robot voice on' : 'Robot voice off', onTap: () {
+                    setState(() => _talk = !_talk);
+                    if (!_talk) _tts.stop();
+                  }),
+                ]),
+                const SizedBox(height: 8),
                 FloatingActionButton(
                   heroTag: 'world-voice',
                   tooltip: 'Voice command (V)',
@@ -519,6 +671,22 @@ class _WorldPainter extends CustomPainter {
       final head = Offset(sx + sp * size.width * 0.25, sy + sp * horizon * 0.25);
       canvas.drawLine(head, head - Offset(size.width * 0.06, horizon * 0.06), Paint()..strokeWidth = 2..shader = LinearGradient(colors: [Colors.white, Colors.white.withValues(alpha: 0)]).createShader(Rect.fromPoints(head, head - Offset(size.width * 0.06, horizon * 0.06))));
     }
+    // a planet for every section, floating above its district
+    for (final pz in w._planets) {
+      final p = cam.p(pz.$2, 5.5 + math.sin(t * 0.5 + pz.$2) * 0.4, pz.$3);
+      if (p == null) continue;
+      final r = (cam.scale(p.$2) * 2.2).clamp(8.0, 90.0);
+      final rect = Rect.fromCircle(center: p.$1, radius: r);
+      if (pz.$5) {
+        canvas.drawOval(Rect.fromCenter(center: p.$1, width: r * 3.4, height: r * 0.8), Paint()..style = PaintingStyle.stroke..strokeWidth = r * 0.12..color = pz.$4.withValues(alpha: 0.45));
+      }
+      canvas.drawCircle(p.$1, r, Paint()..shader = RadialGradient(center: const Alignment(-0.4, -0.45), colors: [Color.lerp(pz.$4, Colors.white, 0.35)!, pz.$4, Color.lerp(pz.$4, Colors.black, 0.85)!], stops: const [0, 0.45, 1]).createShader(rect));
+      canvas.drawCircle(p.$1, r * 1.25, Paint()..shader = RadialGradient(colors: [pz.$4.withValues(alpha: 0.25), pz.$4.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: p.$1, radius: r * 1.25)));
+      if (r > 14) {
+        final tp = TextPainter(text: TextSpan(text: pz.$1, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: (r * 0.32).clamp(9.0, 16.0), fontWeight: FontWeight.w800, shadows: const [Shadow(color: Colors.black, blurRadius: 4)])), textDirection: TextDirection.ltr)..layout(maxWidth: r * 3);
+        tp.paint(canvas, Offset(p.$1.dx - tp.width / 2, p.$1.dy + r * 1.15));
+      }
+    }
     // glass floor: fading grid of light
     final grid = Paint()..strokeWidth = 1;
     final gx0 = (w._camX / 2).floor() * 2.0, gz0 = (w._camZ / 2).floor() * 2.0;
@@ -596,10 +764,32 @@ class _WorldPainter extends CustomPainter {
       drawables.add((p.$2, () => _tree(canvas, cam, tr.$1, tr.$2, tr.$3, t)));
     }
     final rp = cam.p(w._x, 0, w._z);
-    if (rp != null) drawables.add((rp.$2, () => w.widget.avatar == 'human' ? _human(canvas, cam, t) : _human(canvas, cam, t, mech: true)));
+    if (rp != null && (w._warp < 0.35 || w._warp > 0.65)) drawables.add((rp.$2, () => w.widget.avatar == 'human' ? _human(canvas, cam, t) : _human(canvas, cam, t, mech: true)));
     drawables.sort((a, b) => b.$1.compareTo(a.$1));
     for (final d in drawables) {
       d.$2();
+    }
+    // wormhole: swirling rings swallow the robot, then spit it out at the destination
+    if (w._warp > 0) {
+      final g = cam.p(w._x, 0.9, w._z);
+      if (g != null) {
+        final k = cam.scale(g.$2);
+        final ph = w._warp;
+        final open = ph < 0.5 ? ph * 2 : (1 - ph) * 2; // 0→1→0
+        for (var i = 0; i < 7; i++) {
+          final rr = k * (0.4 + i * 0.35) * open * 2.2;
+          if (rr < 1) continue;
+          canvas.save();
+          canvas.translate(g.$1.dx, g.$1.dy);
+          canvas.rotate(t * (3 + i) * (i.isEven ? 1 : -1));
+          canvas.drawArc(Rect.fromCenter(center: Offset.zero, width: rr * 2, height: rr * 1.2), 0, math.pi * 1.5, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 3..color = colors[i % 3].withValues(alpha: 0.8 * open));
+          canvas.restore();
+        }
+        canvas.drawCircle(g.$1, k * 0.9 * open, Paint()..shader = RadialGradient(colors: [Colors.white, colors[0].withValues(alpha: 0.6), Colors.transparent]).createShader(Rect.fromCircle(center: g.$1, radius: k * 0.9 * open + 0.1)));
+        // white flash at the jump
+        final flash = (1 - (ph - 0.5).abs() * 8).clamp(0.0, 1.0);
+        if (flash > 0) canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white.withValues(alpha: 0.7 * flash));
+      }
     }
   }
 
@@ -1046,4 +1236,110 @@ class _JoystickState extends State<_Joystick> {
       ),
     ),
   );
+}
+
+
+class _HudChip extends StatelessWidget {
+  const _HudChip({this.label, this.icon, required this.tooltip, required this.onTap});
+  final String? label;
+  final IconData? icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: Colors.black.withValues(alpha: 0.55),
+      shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: label != null ? Text(label!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)) : Icon(icon, color: Colors.white, size: 18),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Floating 3D preview of the book the walker stands at: the cover spins in
+/// space, with title, author, price and Add to cart right there.
+class _BookPreview extends StatelessWidget {
+  const _BookPreview({required this.book, required this.adding, required this.onAdd, required this.onOpen, required this.color, required this.t});
+  final Book book;
+  final bool adding;
+  final VoidCallback onAdd, onOpen;
+  final Color color;
+  final double t;
+  @override
+  Widget build(BuildContext context) {
+    final pr = book.pricing;
+    final format = book.inStock ? BookFormat.hard : BookFormat.pdf;
+    final price = format == BookFormat.hard ? pr.hardSelling : pr.pdfSelling;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(book.id),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOutBack,
+      builder: (context, v, child) => Opacity(opacity: v.clamp(0, 1), child: Transform.scale(scale: 0.6 + 0.4 * v, child: child)),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 440),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xE6070A1A),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.7)),
+          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 30)],
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          // spinning cover
+          Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.0015)
+              ..rotateY(math.sin(t * 1.2) * 0.55)
+              ..rotateX(math.sin(t * 0.8) * 0.08),
+            child: Container(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: [BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 18, offset: const Offset(6, 8))]),
+              child: BookCover(url: book.coverUrl, title: book.title, width: 86, height: 128, radius: 8),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Flexible(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(book.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(book.authorLine, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(Money.pkr(price), style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w900)),
+                if (book.discountPercent > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(color: const Color(0xFFEF4444), borderRadius: BorderRadius.circular(6)),
+                    child: Text('${book.discountPercent}% OFF', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                  ),
+                Text(format.label, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+              ]),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: Colors.black, visualDensity: VisualDensity.compact),
+                  onPressed: adding ? null : onAdd,
+                  icon: adding ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                  label: const Text('Add to cart'),
+                ),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), visualDensity: VisualDensity.compact),
+                  onPressed: onOpen,
+                  child: const Text('Details ⏎'),
+                ),
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
 }
