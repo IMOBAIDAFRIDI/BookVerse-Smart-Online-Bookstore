@@ -1,6 +1,10 @@
+import 'dart:math' as math;
 import 'package:bookverse/core/animations/space_fx.dart';
 import 'package:bookverse/core/config/texts.dart';
 import 'package:bookverse/features/home/presentation/space_home.dart';
+import 'package:bookverse/features/home/presentation/robot_world.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/config/site_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -86,6 +90,31 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
               list.sort((a, b) => b.hard.discountPercent.compareTo(a.hard.discountPercent));
             default:
               list.sort((a, b) => b.popularity.compareTo(a.popularity));
+          }
+          // Robot World: the section's books are portals on the Earth map too.
+          if (spaceVariant.value.id == 'robot_world' && !_grid && list.isNotEmpty) {
+            final zones = <SpaceGroup>[
+              for (var g = 0; g * 12 < list.length; g++)
+                SpaceGroup('b$g', 'Books ${g * 12 + 1}–${math.min(list.length, g * 12 + 12)}', Icons.auto_stories_rounded, [
+                  for (var j = g * 12; j < math.min(list.length, g * 12 + 12); j++) SpaceItem.book(list[j], j),
+                ]),
+            ];
+            return LayoutBuilder(
+              builder: (context, box) => Stack(children: [
+                RobotWorld(title: cat?.name ?? 'Books', height: box.maxHeight, zones: zones, avatar: ref.watch(configProvider).worldAvatar),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: SafeArea(
+                    child: Row(children: [
+                      IconButton.filledTonal(tooltip: bvT('Show as grid'), onPressed: () => setState(() => _grid = true), icon: const Icon(Icons.grid_view_rounded)),
+                      const SizedBox(width: 6),
+                      IconButton.filledTonal(tooltip: bvT('Back'), onPressed: () => context.canPop() ? context.pop() : context.go('/home'), icon: const Icon(Icons.arrow_back_rounded)),
+                    ]),
+                  ),
+                ),
+              ]),
+            );
           }
           return CustomScrollView(
             slivers: [

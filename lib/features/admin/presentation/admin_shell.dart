@@ -34,6 +34,7 @@ const adminNav = [
   AdminNavItem('Emails', Icons.mark_email_read_rounded, '/admin/emails'),
   AdminNavItem('Push notifications', Icons.notifications_active_rounded, '/admin/push'),
   AdminNavItem('Themes', Icons.palette_rounded, '/admin/themes'),
+  AdminNavItem('3D Space, Nav & Footer', Icons.rocket_launch_rounded, '/admin/space'),
   AdminNavItem('Site content (CMS)', Icons.web_rounded, '/admin/cms'),
   AdminNavItem('Settings & AI', Icons.settings_rounded, '/admin/settings'),
   AdminNavItem('Audit log', Icons.policy_rounded, '/admin/audit'),

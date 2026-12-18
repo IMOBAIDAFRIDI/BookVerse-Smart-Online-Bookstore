@@ -89,6 +89,8 @@ class SiteConfig {
   String get spaceHome => _v(design, 'space_home', 'galaxy');
   /// aurora = only on the 3D Interactive Bookstore theme, all = every theme.
   /// Navbar look: auto (follows the space style) | simple | dock | galaxy | planets | warp
+  /// Robot World character: human | robot
+  String get worldAvatar => _v(design, 'world_avatar', 'human');
   String get navStyle => _v(design, 'nav_style', 'auto');
   /// Footer look: auto | simple | galaxy | planets | warp
   String get footerStyle => _v(design, 'footer_style', 'auto');

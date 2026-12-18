@@ -36,7 +36,8 @@ class ThemeSpec {
     this.animationSpeed = 1,
     this.uppercaseTitles = false,
     this.letterSpacing = 0,
-  });
+    String? baseId,
+  }) : _baseId = baseId; // ignore: prefer_initializing_formals
 
   final String id;
   final int number;
@@ -55,6 +56,10 @@ class ThemeSpec {
   final double animationSpeed;
   final bool uppercaseTitles;
   final double letterSpacing;
+  final String? _baseId;
+
+  /// The built-in design this theme is built on (its own id for the ten originals).
+  String get baseId => _baseId ?? id;
 
   bool get isDark => forced == Brightness.dark;
 
@@ -82,6 +87,7 @@ class ThemeSpec {
     animationSpeed: animationSpeed ?? this.animationSpeed,
     uppercaseTitles: uppercaseTitles,
     letterSpacing: letterSpacing,
+    baseId: _baseId,
   );
 
   /// Applies the admin's saved overrides (hex colours, font names, numbers).
@@ -118,8 +124,8 @@ const fontChoices = [
 
 const _white = Color(0xFFFFFFFF);
 
-/// The ten built-in front-end themes.
-const themePresets = <ThemeSpec>[
+/// The ten original front-end designs.
+const baseThemes = <ThemeSpec>[
   ThemeSpec(
     id: 'minimal', number: 1, name: 'Modern Minimalist',
     description: 'Clean white space, elegant type, quiet animations.',
@@ -201,6 +207,9 @@ const themePresets = <ThemeSpec>[
     nav: NavStyle.masthead, home: HomeLayout.editorial, frame: CardFrame.editorial, background: BackgroundStyle.editorial,
   ),
 ];
+
+/// The ten themes offered in the Theme Manager.
+const List<ThemeSpec> themePresets = baseThemes;
 
 ThemeSpec themeById(String? id) => themePresets.firstWhere((t) => t.id == id, orElse: () => themePresets.firstWhere((t) => t.id == 'aurora'));
 

@@ -11,6 +11,7 @@ import '../../../core/config/site_config.dart';
 import '../../../core/theme/themes.dart';
 import 'home_layouts.dart';
 import 'space_home.dart';
+import 'robot_world.dart';
 import '../../../core/animations/space_fx.dart';
 import '../../../core/animations/card_fx.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +47,68 @@ class HomeScreen extends ConsumerWidget {
     final spaceCfg = ref.watch(configProvider);
     // ?spaceHome=planets lets the admin preview a mode in one tab without publishing
     final spaceMode = spaceModeFrom(Uri.base.queryParameters['spaceHome'] ?? spaceCfg.spaceHome);
-    final spaceOn = spaceMode != null && (spaceCfg.spaceScope == 'all' || BookVerseStyle.of(context).id == 'aurora') && !ref.watch(classicHomeProvider);
+    final robot = (Uri.base.queryParameters['spaceHome'] ?? spaceCfg.spaceHome) == 'robot_world' && !ref.watch(classicHomeProvider);
+    if (robot) {
+      Color col(int i) => const [Color(0xFF7C3AED), Color(0xFF0EA5E9), Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFF10B981), Color(0xFF6366F1), Color(0xFF14B8A6), Color(0xFFEF4444)][i % 8];
+      SpaceItem dest(int i, String name, String sub, IconData icon, String route, {bool tab = false}) => SpaceItem(
+        name: bvT(name), kindLabel: spaceCfg.appName.toUpperCase(), sub: bvT(sub), covers: const [], color: col(i), icon: icon,
+        open: (c) => tab ? c.go(route) : c.push(route),
+      );
+      return Scaffold(
+        backgroundColor: const Color(0xFF03040C),
+        body: cats.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(categoriesProvider)),
+          data: (all) => LayoutBuilder(
+            builder: (context, box) => Stack(children: [
+              RobotWorld(
+                title: '${spaceCfg.appName} World',
+                avatar: spaceCfg.worldAvatar,
+                height: box.maxHeight,
+                zones: [
+                  SpaceGroup('menu', bvT('Menu'), Icons.explore_rounded, [
+                    dest(0, 'Search', 'Find any book', Icons.search_rounded, '/search', tab: true),
+                    dest(1, 'Library', 'Your PDFs', Icons.auto_stories_rounded, '/library', tab: true),
+                    dest(2, 'Wishlist', 'Saved books', Icons.favorite_rounded, '/wishlist', tab: true),
+                    dest(3, 'Profile', 'Account', Icons.person_rounded, '/profile', tab: true),
+                    dest(4, 'Cart', 'Checkout', Icons.shopping_bag_rounded, '/cart'),
+                    dest(5, 'My orders', 'Track & invoices', Icons.receipt_long_rounded, '/orders'),
+                    dest(6, 'Notifications', 'Updates', Icons.notifications_rounded, '/notifications'),
+                    dest(7, 'My refunds', 'Requests & status', Icons.currency_exchange_rounded, '/refunds'),
+                  ]),
+                  ...categoryGroups(all),
+                  SpaceGroup('help', bvT('Help & info'), Icons.info_rounded, [
+                    dest(0, 'About Us', 'Who we are', Icons.info_rounded, '/page/about'),
+                    dest(1, 'Contact Us', spaceCfg.contactEmail, Icons.mail_rounded, '/page/contact'),
+                    dest(2, 'FAQ', 'Quick answers', Icons.help_rounded, '/faq'),
+                    dest(3, 'Support', 'Complaints & help', Icons.support_agent_rounded, '/support'),
+                    dest(4, 'Refund & Return', 'Policy', Icons.currency_exchange_rounded, '/refund-policy'),
+                    dest(5, 'Privacy Policy', 'Your data', Icons.lock_rounded, '/page/privacy'),
+                    dest(6, 'Terms & Conditions', 'The rules', Icons.gavel_rounded, '/page/terms'),
+                    if (spaceCfg.feature('assistant')) dest(7, 'AI assistant', 'Ask for a book', Icons.auto_awesome_rounded, '/assistant'),
+                  ]),
+                ],
+              ),
+              Positioned(
+                top: 10,
+                right: 12,
+                child: SafeArea(
+                  child: box.maxWidth < 600
+                      ? IconButton(tooltip: bvT('Classic view'), color: Colors.white70, onPressed: () => ref.read(classicHomeProvider.notifier).set(true), icon: const Icon(Icons.grid_view_rounded))
+                      : TextButton.icon(
+                          style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                          onPressed: () => ref.read(classicHomeProvider.notifier).set(true),
+                          icon: const Icon(Icons.grid_view_rounded, size: 18),
+                          label: Text(bvT('Classic view')),
+                        ),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
+    final spaceOn = spaceMode != null && (spaceCfg.spaceScope == 'all' || BookVerseStyle.of(context).baseId == 'aurora') && !ref.watch(classicHomeProvider);
     if (spaceOn) {
       return Scaffold(
         body: RefreshIndicator(

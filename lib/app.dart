@@ -57,7 +57,9 @@ class BookVerseApp extends ConsumerWidget {
       ..addAll(cfg.words);
     currentAppName = cfg.appName;
     final textsSig = Object.hashAll([cfg.appName, ...cfg.texts.entries.map((e) => '${e.key}=${e.value}'), ...cfg.words.entries.map((e) => '${e.key}=${e.value}')]);
-    spaceStyle.value = spaceStyleFrom(Uri.base.queryParameters['spaceHome'] ?? cfg.spaceHome);
+    final variantId = Uri.base.queryParameters['spaceHome'] ?? cfg.spaceHome;
+    spaceVariant.value = spaceVariantById(variantId) ?? spaceVariants.first;
+    spaceStyle.value = spaceStyleFrom(variantId);
     final previewing = ref.watch(configPreviewProvider) != null;
     return MaterialApp.router(
       title: '${cfg.appName} – Smart Online Bookstore',
@@ -140,7 +142,8 @@ class BookVerseApp extends ConsumerWidget {
                       return GameFxLayer(
                         child: Stack(children: [
                         // living 3D particles & tumbling books behind every page
-                        if (cfg.feature('ambient_motion')) const Positioned.fill(child: Ambient3D()),
+                        // Robot World paints its own sky – skip the ambient layer there to save GPU
+                        if (cfg.feature('ambient_motion') && variantId != 'robot_world') const Positioned.fill(child: Ambient3D()),
                         Positioned.fill(child: KeyedSubtree(key: ValueKey('theme-$textsSig-${spec.id}-${spec.primary}-${spec.secondary}-${spec.accent}-${spec.radius}-${spec.displayFont}-${spec.bodyFont}'), child: child ?? const SizedBox())),
                       ]),
                       );

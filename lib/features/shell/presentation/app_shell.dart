@@ -11,6 +11,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../../core/animations/motion.dart';
 import '../../../core/animations/space_fx.dart';
 import 'space_dock.dart';
+import '../../home/presentation/home_screen.dart' show classicHomeProvider;
 import '../../profile/data/profile_repository.dart' show unreadCountProvider;
 import '../../home/presentation/space_home.dart' show SpaceItem, SpaceGroup, SpaceExplorer, SpaceMode;
 import '../../../core/theme/app_colors.dart';
@@ -47,15 +48,44 @@ class AppShell extends ConsumerWidget {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final cartCount = ref.watch(cartCountProvider);
     final cfg = ref.watch(configProvider); // rebuild when the admin switches the space / nav style
-    final nav = BookVerseStyle.of(context).nav;
+    final ns0 = cfg.navStyle;
+    // classic_<style>: force one of the six classic navigation bars on every theme
+    final forcedNav = ns0.startsWith('classic_') ? NavStyle.values.where((n) => n.name == ns0.substring(8)).firstOrNull : null;
+    final nav = forcedNav ?? BookVerseStyle.of(context).nav;
+    final navVariant = spaceVariantById(ns0);
     final content = TabSwing3D(index: shell.currentIndex, child: shell);
     // Admin → Themes → Navbar style: auto follows the 3D space style, simple keeps
     // the theme's classic bar, dock is the slim space dock, galaxy / planets / warp
     // force that space navbar.
+    // Robot World: the menu lives inside the 3D world, so there is no navbar –
+    // other pages get a floating "back to the world" button instead.
+    final robot = (Uri.base.queryParameters['spaceHome'] ?? cfg.spaceHome) == 'robot_world' && !ref.watch(classicHomeProvider);
+    if (robot) {
+      return Scaffold(
+        body: Stack(fit: StackFit.expand, children: [
+          Positioned.fill(child: content),
+          if (shell.currentIndex != 0)
+            Positioned(
+              left: 12,
+              bottom: 16,
+              child: SafeArea(
+                child: FloatingActionButton.extended(
+                  heroTag: 'robot-world',
+                  onPressed: () => _go(0),
+                  icon: const Icon(Icons.smart_toy_rounded),
+                  label: Text(bvT('Back to the world')),
+                ),
+              ),
+            ),
+          Positioned(right: 24, top: 8, child: SizedBox(key: cartIconKey, width: 1, height: 1)),
+        ]),
+      );
+    }
     final ns = cfg.navStyle;
     final dockOnly = ns == 'dock';
     final space = switch (ns) {
       'simple' => null,
+      _ when ns.startsWith('classic_') => null,
       'auto' => spaceStyle.value,
       'dock' => spaceStyle.value ?? SpaceStyle.galaxy,
       _ => spaceStyleFrom(ns) ?? spaceStyle.value,
@@ -91,6 +121,7 @@ class AppShell extends ConsumerWidget {
       Widget panel({required bool wide, List<Widget> trailing = const []}) => _SpaceNavPanel(
         mode: SpaceMode.values[space.index],
         style: space,
+        variant: navVariant,
         // one group → no Browse / Shopping / Help chips above the nav
         groups: [SpaceGroup('nav', 'Menu', Icons.explore_rounded, [for (final g in navGroups) ...g.items])],
         height: wide ? 100 : 92,
@@ -722,9 +753,10 @@ class _TabSwing3DState extends State<TabSwing3D> with SingleTickerProviderStateM
 final spaceNavOpen = ValueNotifier<bool>(true);
 
 class _SpaceNavPanel extends StatelessWidget {
-  const _SpaceNavPanel({required this.mode, required this.style, required this.groups, required this.height, this.leading, this.trailing = const []});
+  const _SpaceNavPanel({required this.mode, required this.style, this.variant, required this.groups, required this.height, this.leading, this.trailing = const []});
   final SpaceMode mode;
   final SpaceStyle style;
+  final SpaceVariant? variant;
   final List<SpaceGroup> groups;
   final double height;
   final Widget? leading;
@@ -743,7 +775,7 @@ class _SpaceNavPanel extends StatelessWidget {
       ),
       padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
       child: Stack(children: [
-        Positioned.fill(child: Opacity(opacity: 0.55, child: SpaceBackdrop(style: style))),
+        Positioned.fill(child: Opacity(opacity: 0.55, child: SpaceBackdrop(style: style, variant: variant))),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (leading != null) Padding(padding: const EdgeInsets.only(top: 6, right: 8), child: Theme(data: ThemeData.dark(), child: leading!)),
         // Laid out at a comfortable size, then scaled down to the slim height so

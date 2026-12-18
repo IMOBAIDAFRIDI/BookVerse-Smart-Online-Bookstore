@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bookverse/core/animations/space_fx.dart';
 import 'package:bookverse/core/config/texts.dart';
 
 import 'package:flutter/gestures.dart';
@@ -17,11 +18,11 @@ import 'home_layouts.dart' show homeGroups;
 /// The administrator picks one in Admin → Themes → 3D Space home.
 enum SpaceMode { galaxy, planets, warp }
 
-SpaceMode? spaceModeFrom(String? v) => switch (v) {
-  'galaxy' => SpaceMode.galaxy,
-  'planets' => SpaceMode.planets,
-  'warp' => SpaceMode.warp,
-  _ => null,
+SpaceMode? spaceModeFrom(String? v) => switch (spaceStyleFrom(v)) {
+  SpaceStyle.galaxy => SpaceMode.galaxy,
+  SpaceStyle.planets => SpaceMode.planets,
+  SpaceStyle.warp => SpaceMode.warp,
+  null => null,
 };
 
 const spaceModeNames = {
@@ -195,7 +196,7 @@ mixin _Clock<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMix
   void initState() {
     super.initState();
     _ticker = createTicker((e) {
-      final dt = ((e - _last).inMicroseconds / 1e6).clamp(0.0, 0.05);
+      final dt = ((e - _last).inMicroseconds / 1e6).clamp(0.0, 0.05) * spaceVariant.value.speed;
       _last = e;
       time += dt;
       onFrame(dt);

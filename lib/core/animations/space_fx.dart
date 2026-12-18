@@ -12,12 +12,61 @@ enum SpaceStyle { galaxy, planets, warp }
 
 final spaceStyle = ValueNotifier<SpaceStyle?>(SpaceStyle.galaxy);
 
-SpaceStyle? spaceStyleFrom(String? v) => switch (v) {
-  'galaxy' => SpaceStyle.galaxy,
-  'planets' => SpaceStyle.planets,
-  'warp' => SpaceStyle.warp,
-  _ => null,
-};
+/// One of the 15 admin-selectable 3D space styles. Each runs on one of the
+/// three 3D engines (galaxy ring, planet orbits, warp tunnel) with its own
+/// colour palette and motion speed, so every style looks and moves differently.
+class SpaceVariant {
+  const SpaceVariant(this.id, this.name, this.blurb, this.base, this.colors, {this.speed = 1});
+  final String id, name, blurb;
+  final SpaceStyle base;
+  /// glow colours: [main, second, third]
+  final List<Color> colors;
+  final double speed;
+}
+
+const spaceVariants = <SpaceVariant>[
+  SpaceVariant('galaxy', 'Galaxy Ring', 'Cards on a glowing violet carousel ring you spin with the cursor.', SpaceStyle.galaxy, [Color(0xFFA78BFA), Color(0xFFF472B6), Color(0xFFFBBF24)]),
+  SpaceVariant('planets', 'Planet System', 'Sections are planets with cards orbiting as moons.', SpaceStyle.planets, [Color(0xFFFBBF24), Color(0xFF34D399), Color(0xFFA78BFA)]),
+  SpaceVariant('warp', 'Warp Corridor', 'Fly through a neon tunnel of cards from deep space.', SpaceStyle.warp, [Color(0xFF22D3EE), Color(0xFFFF2BD6), Color(0xFFFBBF24)]),
+  SpaceVariant('nebula', 'Pink Nebula', 'A slow carousel inside a rose-and-violet nebula cloud.', SpaceStyle.galaxy, [Color(0xFFFF6FB5), Color(0xFFC084FC), Color(0xFFFDE68A)], speed: 0.7),
+  SpaceVariant('blackhole', 'Black Hole', 'A fast ring swirling around a burning orange event horizon.', SpaceStyle.galaxy, [Color(0xFFFF7A18), Color(0xFFFF2E63), Color(0xFFFFD166)], speed: 1.8),
+  SpaceVariant('aurora_ring', 'Aurora Ring', 'Green-teal northern-lights glow around a gentle carousel.', SpaceStyle.galaxy, [Color(0xFF34D399), Color(0xFF22D3EE), Color(0xFFA3E635)], speed: 0.85),
+  SpaceVariant('royal_orbit', 'Royal Orbit', 'Gold and sapphire ring with a luxurious slow spin.', SpaceStyle.galaxy, [Color(0xFFFFD700), Color(0xFF3B82F6), Color(0xFFF8FAFC)], speed: 0.6),
+  SpaceVariant('asteroid', 'Asteroid Belt', 'Rocky amber planets with moons tumbling through a belt.', SpaceStyle.planets, [Color(0xFFD97706), Color(0xFFA8A29E), Color(0xFFFCD34D)], speed: 1.3),
+  SpaceVariant('ice_moons', 'Ice Moons', 'Frozen blue planets with crystal moons.', SpaceStyle.planets, [Color(0xFF93C5FD), Color(0xFFE0F2FE), Color(0xFF67E8F9)], speed: 0.8),
+  SpaceVariant('solar', 'Solar Flare', 'Blazing sun-red planets with flaring orbits.', SpaceStyle.planets, [Color(0xFFEF4444), Color(0xFFF97316), Color(0xFFFDE047)], speed: 1.5),
+  SpaceVariant('emerald', 'Emerald Worlds', 'Lush green planets with jade moons.', SpaceStyle.planets, [Color(0xFF10B981), Color(0xFF84CC16), Color(0xFF5EEAD4)]),
+  SpaceVariant('hyperspace', 'Hyperspace', 'Blue-white light-speed streaks rushing past.', SpaceStyle.warp, [Color(0xFF60A5FA), Color(0xFFE0E7FF), Color(0xFF818CF8)], speed: 1.7),
+  SpaceVariant('wormhole', 'Wormhole', 'A purple-magenta tunnel that bends space.', SpaceStyle.warp, [Color(0xFFA855F7), Color(0xFFEC4899), Color(0xFF6366F1)], speed: 0.9),
+  SpaceVariant('time_tunnel', 'Time Tunnel', 'A golden retro tunnel drifting through time.', SpaceStyle.warp, [Color(0xFFF59E0B), Color(0xFFFB7185), Color(0xFFFEF3C7)], speed: 0.65),
+  SpaceVariant('robot_world', 'Earth World – 3D game', 'The whole store becomes one 3D world on Earth: walk a person (or robot) with the arrow keys / WASD (joystick on phones) to any portal – menu, sections, footer pages – and press Enter or tap to open it.', SpaceStyle.galaxy, [Color(0xFF38BDF8), Color(0xFFF472B6), Color(0xFFFACC15)], speed: 1.1),
+  SpaceVariant('matrix', 'Matrix Grid', 'Green code-rain tunnel straight out of cyberspace.', SpaceStyle.warp, [Color(0xFF22C55E), Color(0xFF16A34A), Color(0xFFBBF7D0)], speed: 1.25),
+];
+
+SpaceVariant? spaceVariantById(String? id) {
+  for (final v in spaceVariants) {
+    if (v.id == id) return v;
+  }
+  return null;
+}
+
+/// The variant in force (colours + speed of every space effect).
+final spaceVariant = ValueNotifier<SpaceVariant>(spaceVariants.first);
+
+/// Remaps one of the built-in glow colours to the active variant's palette.
+Color sc(Color c, [SpaceVariant? variant]) {
+  final v = variant ?? spaceVariant.value;
+  final base = spaceVariants[v.base.index].colors;
+  final a = c.toARGB32() & 0xFFFFFF;
+  for (var i = 0; i < 3; i++) {
+    if ((base[i].toARGB32() & 0xFFFFFF) == a) return v.colors[i].withValues(alpha: c.a);
+  }
+  const extra = {0x22D3EE: 0, 0xFF2BD6: 1, 0xA78BFA: 0, 0xF472B6: 1, 0xFBBF24: 2, 0x34D399: 1};
+  final k = extra[a];
+  return k == null ? c : v.colors[k].withValues(alpha: c.a);
+}
+
+SpaceStyle? spaceStyleFrom(String? v) => spaceVariantById(v)?.base;
 
 /// Entrance transform for any card, by style. [v] 0 → 1.
 /// * galaxy – swings in on an arc around the Y axis, like a carousel slot;
@@ -472,9 +521,9 @@ class SpaceCardFrame extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(radius),
                 boxShadow: [
-                  BoxShadow(color: const Color(0xAAFF2BD6), offset: Offset(hover ? -4 : -2, 0), blurRadius: 2),
-                  BoxShadow(color: const Color(0xAA22D3EE), offset: Offset(hover ? 4 : 2, 0), blurRadius: 2),
-                  BoxShadow(color: const Color(0xFF22D3EE).withValues(alpha: hover ? 0.6 : 0.25), blurRadius: hover ? 26 : 12),
+                  BoxShadow(color: sc(const Color(0xAAFF2BD6)), offset: Offset(hover ? -4 : -2, 0), blurRadius: 2),
+                  BoxShadow(color: sc(const Color(0xAA22D3EE)), offset: Offset(hover ? 4 : 2, 0), blurRadius: 2),
+                  BoxShadow(color: sc(const Color(0xFF22D3EE)).withValues(alpha: hover ? 0.6 : 0.25), blurRadius: hover ? 26 : 12),
                 ],
               ),
               child: CustomPaint(foregroundPainter: _WarpFrame(t, radius, hover), child: child),
@@ -495,7 +544,7 @@ class _GalaxyFrame extends CustomPainter {
     canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(1.2), Radius.circular(r)), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = hover ? 3 : 2.2
-      ..shader = SweepGradient(transform: GradientRotation(t * math.pi * 2), colors: const [Color(0xFFA78BFA), Color(0xFF22D3EE), Color(0xFF34D399), Color(0xFFFBBF24), Color(0xFFF472B6), Color(0xFFA78BFA)]).createShader(rect));
+      ..shader = SweepGradient(transform: GradientRotation(t * math.pi * 2), colors: [sc(const Color(0xFFA78BFA)), sc(const Color(0xFF22D3EE)), sc(const Color(0xFF34D399)), sc(const Color(0xFFFBBF24)), sc(const Color(0xFFF472B6)), sc(const Color(0xFFA78BFA))]).createShader(rect));
     // star glints
     final rnd = math.Random(s.width.toInt());
     for (var i = 0; i < 5; i++) {
@@ -517,7 +566,7 @@ class _GalaxyFrame extends CustomPainter {
       ..strokeWidth = 1
       ..color = Colors.white.withValues(alpha: 0.35));
     final a = t * math.pi * 2;
-    canvas.drawCircle(orbit.center + Offset(math.cos(a) * orbit.width / 2, math.sin(a) * orbit.height / 2), 3, Paint()..color = const Color(0xFFFBBF24)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+    canvas.drawCircle(orbit.center + Offset(math.cos(a) * orbit.width / 2, math.sin(a) * orbit.height / 2), 3, Paint()..color = sc(const Color(0xFFFBBF24))..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
     canvas.restore();
   }
 
@@ -535,7 +584,7 @@ class _RingBack extends CustomPainter {
     canvas.drawArc(_ringRect(s), math.pi, math.pi, false, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
-      ..color = const Color(0xFFFBBF24).withValues(alpha: 0.55));
+      ..color = sc(const Color(0xFFFBBF24)).withValues(alpha: 0.55));
   }
 
   @override
@@ -552,7 +601,7 @@ class _RingFront extends CustomPainter {
     canvas.drawArc(rr, 0, math.pi, false, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
-      ..shader = LinearGradient(colors: [const Color(0xFFFBBF24).withValues(alpha: 0.3), const Color(0xFFFBBF24), const Color(0xFFFBBF24).withValues(alpha: 0.3)]).createShader(rr));
+      ..shader = LinearGradient(colors: [sc(const Color(0xFFFBBF24)).withValues(alpha: 0.3), sc(const Color(0xFFFBBF24)), sc(const Color(0xFFFBBF24)).withValues(alpha: 0.3)]).createShader(rr));
     final a = t * math.pi * 2 * (hover ? 1 : 0) + 0.6;
     if (math.sin(a) > 0) {
       final m = rr.center + Offset(math.cos(a) * rr.width / 2, math.sin(a) * rr.height / 2);
@@ -574,7 +623,7 @@ class _WarpFrame extends CustomPainter {
     canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(1), Radius.circular(r)), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6
-      ..color = const Color(0xFF22D3EE));
+      ..color = sc(const Color(0xFF22D3EE)));
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(r)));
     for (var i = 0; i < 7; i++) {

@@ -13,7 +13,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/web_frame/web_frame.dart';
 import '../data/cms_repository.dart';
 import 'admin_shell.dart';
-import '../../home/presentation/space_home.dart' show spaceModeNames;
+import '../../../core/animations/space_fx.dart';
 
 Future<void> _act(BuildContext context, Future<void> Function() f, String ok) async {
   try {
@@ -77,15 +77,7 @@ class AdminThemesScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        LayoutBuilder(builder: (context, box) {
-          final cols = (box.maxWidth / 330).floor().clamp(1, 4);
-          final w = (box.maxWidth - (cols - 1) * 16) / cols;
-          return Wrap(spacing: 16, runSpacing: 16, children: [
-            for (final p in themePresets) SizedBox(width: w, child: _ThemeCard(base: p, live: live)),
-          ]);
-        }),
-        const SizedBox(height: 20),
-        _SpaceHomeCard(live: live),
+        _ThemeGallery(live: live),
         const SizedBox(height: 20),
         _ScheduleCard(live: live),
       ],
@@ -107,7 +99,7 @@ class _ActiveChip extends StatelessWidget {
 }
 
 class _ThemeCard extends ConsumerWidget {
-  const _ThemeCard({required this.base, required this.live});
+  const _ThemeCard({super.key, required this.base, required this.live});
   final ThemeSpec base;
   final SiteConfig live;
 
@@ -526,121 +518,212 @@ class _SpaceHomeCard extends ConsumerWidget {
   const _SpaceHomeCard({required this.live});
   final SiteConfig live;
 
-  Future<void> _save(BuildContext context, WidgetRef ref, {String? mode, String? scope, String? navStyle, String? footerStyle}) => _act(context, () async {
+  Future<void> _save(BuildContext context, WidgetRef ref, {String? mode, String? scope, String? navStyle, String? footerStyle, String? avatar}) => _act(context, () async {
     final repo = ref.read(cmsRepositoryProvider);
     final design = Map<String, dynamic>.from(live.design);
     if (mode != null) design['space_home'] = mode;
     if (scope != null) design['space_scope'] = scope;
     if (navStyle != null) design['nav_style'] = navStyle;
     if (footerStyle != null) design['footer_style'] = footerStyle;
+    if (avatar != null) design['world_avatar'] = avatar;
     await repo.saveSection('design', design);
-    await repo.publish(note: '3D space home: ${design['space_home'] ?? 'galaxy'} (${design['space_scope'] ?? 'aurora'})');
+    await repo.publish(note: 'Space ${design['space_home'] ?? 'galaxy'} · nav ${design['nav_style'] ?? 'auto'} · footer ${design['footer_style'] ?? 'auto'}');
   }, 'Updated live for every visitor');
+
+  static const _engineIcon = {SpaceStyle.galaxy: Icons.blur_circular_rounded, SpaceStyle.planets: Icons.public_rounded, SpaceStyle.warp: Icons.rocket_launch_rounded};
+  static const _engineName = {SpaceStyle.galaxy: 'Ring engine', SpaceStyle.planets: 'Orbit engine', SpaceStyle.warp: 'Tunnel engine'};
+
+  Widget _grid(BuildContext context, List<Widget> children) => LayoutBuilder(builder: (context, box) {
+    final cols = (box.maxWidth / 250).floor().clamp(1, 5);
+    final w = (box.maxWidth - (cols - 1) * 12) / cols;
+    return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in children) SizedBox(width: w, child: c)]);
+  });
+
+  Widget _tile(BuildContext context, {required bool selected, required VoidCallback onTap, required IconData icon, required String title, required String blurb, List<Color> colors = const [], String? tag}) {
+    final t = Theme.of(context).textTheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: selected ? null : onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: selected ? AppColors.secondary : AppColors.border, width: selected ? 2 : 1),
+          gradient: colors.isEmpty ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [colors[0].withValues(alpha: 0.22), colors[1].withValues(alpha: 0.08)]),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(icon, color: colors.isEmpty ? AppColors.secondary : colors[0], size: 24),
+            const SizedBox(width: 6),
+            for (final c in colors) Container(width: 12, height: 12, margin: const EdgeInsets.only(right: 3), decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+            const Spacer(),
+            if (selected) const StatusChip('live'),
+          ]),
+          const SizedBox(height: 6),
+          Text(title, style: t.titleSmall),
+          if (tag != null) Text(tag, style: t.labelSmall?.copyWith(color: AppColors.secondary)),
+          const SizedBox(height: 2),
+          Text(blurb, style: t.bodySmall?.copyWith(color: AppColors.muted), maxLines: 3, overflow: TextOverflow.ellipsis),
+        ]),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
     final current = live.spaceHome;
-    const icons = {'off': Icons.grid_view_rounded, 'galaxy': Icons.blur_circular_rounded, 'planets': Icons.public_rounded, 'warp': Icons.rocket_launch_rounded};
-    const blurbs = {
-      'off': 'The theme\'s normal section cards.',
-      'galaxy': 'Home: sections on a glowing 3D ring you spin with the cursor. Everywhere: cards swing in like carousel slots, a ring orbits the selected tab, headings swing in letter by letter.',
-      'planets': 'Home: Field, Stories and Authors are planets with sections as moons. Everywhere: cards spiral in from orbit, a moon circles the selected tab, letters spiral into place.',
-      'warp': 'Home: fly through a tunnel of sections. Everywhere: cards fly in from deep space with motion blur, warp streaks behind the selected tab, headings zoom in.',
-    };
-    return Card(
+    final nav = live.navStyle;
+    final foot = live.footerStyle;
+    Widget card(String title, String sub, Widget body) => Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('3D Space style', style: t.titleMedium),
-          Text('One choice drives the whole website and app (not this admin console): the home explorer plus how every card enters, how the selected navigation item glows and how page headings arrive.', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+          Text(title, style: t.titleMedium),
+          Text(sub, style: t.bodySmall?.copyWith(color: AppColors.muted)),
           const SizedBox(height: 12),
-          LayoutBuilder(builder: (context, box) {
-            final cols = (box.maxWidth / 260).floor().clamp(1, 4);
-            final w = (box.maxWidth - (cols - 1) * 12) / cols;
-            return Wrap(spacing: 12, runSpacing: 12, children: [
-              for (final e in spaceModeNames.entries)
-                SizedBox(
-                  width: w,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: current == e.key ? null : () => _save(context, ref, mode: e.key),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: current == e.key ? AppColors.secondary : AppColors.border, width: current == e.key ? 2 : 1),
-                        color: current == e.key ? AppColors.secondary.withValues(alpha: 0.1) : null,
-                      ),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Icon(icons[e.key], color: AppColors.secondary, size: 28),
-                          const Spacer(),
-                          if (current == e.key) const StatusChip('live'),
-                        ]),
-                        const SizedBox(height: 8),
-                        Text(e.value, style: t.titleSmall),
-                        const SizedBox(height: 4),
-                        Text(blurbs[e.key]!, style: t.bodySmall?.copyWith(color: AppColors.muted)),
-                      ]),
-                    ),
-                  ),
-                ),
-            ]);
-          }),
+          body,
+        ]),
+      ),
+    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      card(
+        '3D Space style (${spaceVariants.length} styles)',
+        'Drives the whole website and app (not this admin console): the home explorer, how every card enters, page transitions, headings and the glow colours. Each style has its own palette and speed on one of three 3D engines.',
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _grid(context, [
+            _tile(context, selected: current == 'off', onTap: () => _save(context, ref, mode: 'off'), icon: Icons.grid_view_rounded, title: 'Off – classic', blurb: 'The theme\'s normal section cards and animations.'),
+            for (final v in spaceVariants)
+              _tile(context, selected: current == v.id, onTap: () => _save(context, ref, mode: v.id), icon: _engineIcon[v.base]!, title: v.name, blurb: v.blurb, colors: v.colors, tag: '${_engineName[v.base]} · speed ${v.speed}×'),
+          ]),
           const SizedBox(height: 12),
-          Row(children: [
+          Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             const Text('Home explorer on: '),
-            const SizedBox(width: 8),
             SegmentedButton<String>(
               segments: const [
-                ButtonSegment(value: 'aurora', label: Text('3D Interactive theme only')),
+                ButtonSegment(value: 'aurora', label: Text('3D Interactive themes only')),
                 ButtonSegment(value: 'all', label: Text('Every theme')),
               ],
               selected: {live.spaceScope},
               onSelectionChanged: (s) => _save(context, ref, scope: s.first),
             ),
           ]),
-          const Divider(height: 32),
-          Text('Navbar style (website & app)', style: t.titleSmall),
-          Text('Auto follows the 3D space style above. Simple = the theme\'s normal navigation bar. Dock = slim space dock. Galaxy / Planets / Warp = the navbar is a space panel in that mode, each with its own animated background.', style: t.bodySmall?.copyWith(color: AppColors.muted)),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SegmentedButton<String>(
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            const Text('Robot World character: '),
+            SegmentedButton<String>(
               segments: const [
-                ButtonSegment(value: 'auto', label: Text('Auto'), icon: Icon(Icons.auto_mode_rounded)),
-                ButtonSegment(value: 'simple', label: Text('Simple'), icon: Icon(Icons.view_stream_rounded)),
-                ButtonSegment(value: 'dock', label: Text('Dock'), icon: Icon(Icons.dock_rounded)),
-                ButtonSegment(value: 'galaxy', label: Text('Galaxy'), icon: Icon(Icons.blur_circular_rounded)),
-                ButtonSegment(value: 'planets', label: Text('Planets'), icon: Icon(Icons.public_rounded)),
-                ButtonSegment(value: 'warp', label: Text('Warp'), icon: Icon(Icons.rocket_launch_rounded)),
+                ButtonSegment(value: 'human', label: Text('Human'), icon: Icon(Icons.directions_walk_rounded)),
+                ButtonSegment(value: 'robot', label: Text('Robot'), icon: Icon(Icons.smart_toy_rounded)),
               ],
-              selected: {live.navStyle},
-              onSelectionChanged: (s) => _save(context, ref, navStyle: s.first),
+              selected: {live.worldAvatar},
+              onSelectionChanged: (s) => _save(context, ref, avatar: s.first),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text('Footer style (website & app)', style: t.titleSmall),
-          Text('Auto follows the 3D space style. Simple = classic footer with link columns. Galaxy / Planets / Warp = footer links float in that space mode.', style: t.bodySmall?.copyWith(color: AppColors.muted)),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'auto', label: Text('Auto'), icon: Icon(Icons.auto_mode_rounded)),
-                ButtonSegment(value: 'simple', label: Text('Simple'), icon: Icon(Icons.view_stream_rounded)),
-                ButtonSegment(value: 'galaxy', label: Text('Galaxy'), icon: Icon(Icons.blur_circular_rounded)),
-                ButtonSegment(value: 'planets', label: Text('Planets'), icon: Icon(Icons.public_rounded)),
-                ButtonSegment(value: 'warp', label: Text('Warp'), icon: Icon(Icons.rocket_launch_rounded)),
-              ],
-              selected: {live.footerStyle},
-              onSelectionChanged: (s) => _save(context, ref, footerStyle: s.first),
-            ),
-          ),
+          ]),
         ]),
       ),
-    );
+      const SizedBox(height: 16),
+      card(
+        'Navbar style (${3 + NavStyle.values.length + spaceVariants.length} styles)',
+        'The navigation bar of the website and app. Auto follows the 3D space style; Simple uses the active theme\'s own bar; Classic styles force one bar on every theme; Dock is the slim space dock; every space style turns the navbar into a space panel in that style.',
+        _grid(context, [
+          _tile(context, selected: nav == 'auto', onTap: () => _save(context, ref, navStyle: 'auto'), icon: Icons.auto_mode_rounded, title: 'Auto', blurb: 'Same as the 3D space style above.'),
+          _tile(context, selected: nav == 'simple', onTap: () => _save(context, ref, navStyle: 'simple'), icon: Icons.view_stream_rounded, title: 'Simple (theme default)', blurb: 'The active theme\'s own navigation bar.'),
+          for (final n in NavStyle.values)
+            _tile(context, selected: nav == 'classic_${n.name}', onTap: () => _save(context, ref, navStyle: 'classic_${n.name}'), icon: Icons.web_asset_rounded, title: 'Classic – ${_navNames[n]}', blurb: 'Simple bar, same on every theme.'),
+          _tile(context, selected: nav == 'dock', onTap: () => _save(context, ref, navStyle: 'dock'), icon: Icons.dock_rounded, title: 'Space dock', blurb: 'Slim animated dock; the planet button opens the space navigator.'),
+          for (final v in spaceVariants)
+            _tile(context, selected: nav == v.id, onTap: () => _save(context, ref, navStyle: v.id), icon: _engineIcon[v.base]!, title: '${v.name} navbar', blurb: 'Menu cards float in the ${v.name} space.', colors: v.colors),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      card(
+        'Footer style (${2 + spaceVariants.length} styles)',
+        'The footer of the website and app. Auto follows the 3D space style; Simple is the classic link-column footer; every space style puts the footer links in that space.',
+        _grid(context, [
+          _tile(context, selected: foot == 'auto', onTap: () => _save(context, ref, footerStyle: 'auto'), icon: Icons.auto_mode_rounded, title: 'Auto', blurb: 'Same as the 3D space style above.'),
+          _tile(context, selected: foot == 'simple', onTap: () => _save(context, ref, footerStyle: 'simple'), icon: Icons.view_stream_rounded, title: 'Simple', blurb: 'Classic footer with link columns.'),
+          for (final v in spaceVariants)
+            _tile(context, selected: foot == v.id, onTap: () => _save(context, ref, footerStyle: v.id), icon: _engineIcon[v.base]!, title: '${v.name} footer', blurb: 'Footer links float in the ${v.name} space.', colors: v.colors),
+        ]),
+      ),
+    ]);
+  }
+}
+
+const _navNames = {
+  NavStyle.topBar: 'Top bar',
+  NavStyle.masthead: 'Newspaper masthead',
+  NavStyle.sideRail: 'Side rail',
+  NavStyle.floatingPill: 'Floating pill',
+  NavStyle.marketplace: 'Marketplace bar',
+  NavStyle.overlay: 'Transparent overlay',
+};
+
+/// Searchable, filterable gallery of all ${themePresets.length} themes.
+class _ThemeGallery extends StatefulWidget {
+  const _ThemeGallery({required this.live});
+  final SiteConfig live;
+  @override
+  State<_ThemeGallery> createState() => _ThemeGalleryState();
+}
+
+class _ThemeGalleryState extends State<_ThemeGallery> {
+  String _q = '';
+  String _base = 'all';
+  int _limit = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final q = _q.toLowerCase();
+    final list = themePresets.where((p) {
+      if (_base != 'all' && p.baseId != _base) return false;
+      return q.isEmpty || p.name.toLowerCase().contains(q) || p.description.toLowerCase().contains(q);
+    }).toList();
+    // active ones first
+    list.sort((a, b) {
+      int rank(ThemeSpec x) => (x.id == widget.live.webTheme || x.id == widget.live.appTheme) ? 0 : 1;
+      final r = rank(a).compareTo(rank(b));
+      return r != 0 ? r : a.number.compareTo(b.number);
+    });
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('${themePresets.length} themes', style: t.titleMedium),
+      Text('Search or filter, then Preview / Activate.', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+      const SizedBox(height: 10),
+      Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        SizedBox(width: 280, child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search themes…', isDense: true), onChanged: (v) => setState(() { _q = v; _limit = 12; }))),
+        DropdownButton<String>(
+          value: _base,
+          items: [const DropdownMenuItem(value: 'all', child: Text('All designs')), for (final b in baseThemes) DropdownMenuItem(value: b.id, child: Text(b.name))],
+          onChanged: (v) => setState(() { _base = v!; _limit = 12; }),
+        ),
+        Text('${list.length} found', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+      ]),
+      const SizedBox(height: 12),
+      LayoutBuilder(builder: (context, box) {
+        final cols = (box.maxWidth / 330).floor().clamp(1, 4);
+        final w = (box.maxWidth - (cols - 1) * 16) / cols;
+        return Wrap(spacing: 16, runSpacing: 16, children: [
+          for (final p in list.take(_limit)) SizedBox(width: w, child: _ThemeCard(key: ValueKey(p.id), base: p, live: widget.live)),
+        ]);
+      }),
+      if (list.length > _limit)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Center(child: OutlinedButton.icon(onPressed: () => setState(() => _limit += 12), icon: const Icon(Icons.expand_more_rounded), label: Text('Show more (${list.length - _limit} left)'))),
+        ),
+    ]);
+  }
+}
+
+/// Admin → 3D Space, Navbar & Footer: its own page.
+class AdminSpaceScreen extends ConsumerWidget {
+  const AdminSpaceScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final live = ref.watch(siteConfigProvider).value ?? SiteConfig.empty;
+    return AdminPage(children: [_SpaceHomeCard(live: live)]);
   }
 }

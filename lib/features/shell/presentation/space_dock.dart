@@ -79,7 +79,7 @@ class _SpaceDockState extends State<SpaceDock> with TickerProviderStateMixin {
           final d = (i - _pos).abs(); // distance from the selected slot (animated)
           final sel = i == widget.index;
           final near = (1 - d).clamp(0.0, 1.0);
-          final fg = s == SpaceStyle.warp ? (sel ? const Color(0xFF22D3EE) : Colors.white70) : (sel ? AppColors.secondary : (dark ? Colors.white70 : AppColors.muted));
+          final fg = s == SpaceStyle.warp ? (sel ? sc(const Color(0xFF22D3EE)) : Colors.white70) : (sel ? AppColors.secondary : (dark ? Colors.white70 : AppColors.muted));
           Widget icon = Icon(sel ? items[i].active : items[i].icon, color: fg, size: 22 + 6 * near);
           const cardCols = [Color(0xFF7C3AED), Color(0xFF0EA5E9), Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFF10B981)];
           final cc = cardCols[i % cardCols.length];
@@ -114,11 +114,11 @@ class _SpaceDockState extends State<SpaceDock> with TickerProviderStateMixin {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
                   gradient: LinearGradient(colors: [cc.withValues(alpha: 0.25 + 0.5 * near), const Color(0xFF050611)]),
-                  border: Border.all(color: const Color(0xFF22D3EE).withValues(alpha: 0.25 + 0.75 * near)),
-                  boxShadow: [BoxShadow(color: const Color(0xFF22D3EE).withValues(alpha: 0.6 * near), blurRadius: 16 * near)],
+                  border: Border.all(color: sc(const Color(0xFF22D3EE)).withValues(alpha: 0.25 + 0.75 * near)),
+                  boxShadow: [BoxShadow(color: sc(const Color(0xFF22D3EE)).withValues(alpha: 0.6 * near), blurRadius: 16 * near)],
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (sel) Text(bvT('»'), style: TextStyle(color: const Color(0xFFFF2BD6), fontWeight: FontWeight.w900, fontSize: 16 + 2 * math.sin(_t.value * math.pi * 8))),
+                  if (sel) Text(bvT('»'), style: TextStyle(color: sc(const Color(0xFFFF2BD6)), fontWeight: FontWeight.w900, fontSize: 16 + 2 * math.sin(_t.value * math.pi * 8))),
                   if (sel) const SizedBox(width: 4),
                   icon,
                 ]),
@@ -224,8 +224,8 @@ class _SpaceDockState extends State<SpaceDock> with TickerProviderStateMixin {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(widget.wide ? 26 : 30),
-            border: Border.all(color: (s == SpaceStyle.warp ? const Color(0xFF22D3EE) : AppColors.secondary).withValues(alpha: 0.35)),
-            boxShadow: [BoxShadow(color: (s == SpaceStyle.warp ? const Color(0xFF22D3EE) : AppColors.secondary).withValues(alpha: 0.35), blurRadius: 30, offset: const Offset(0, 10))],
+            border: Border.all(color: (s == SpaceStyle.warp ? sc(const Color(0xFF22D3EE)) : AppColors.secondary).withValues(alpha: 0.35)),
+            boxShadow: [BoxShadow(color: (s == SpaceStyle.warp ? sc(const Color(0xFF22D3EE)) : AppColors.secondary).withValues(alpha: 0.35), blurRadius: 30, offset: const Offset(0, 10))],
           ),
           child: CustomPaint(
             painter: _DockBackdrop(s, _t.value, _pos / math.max(1, n - 1), widget.wide),
@@ -276,8 +276,9 @@ class _PlanetTab extends CustomPainter {
 }
 
 class _DockBackdrop extends CustomPainter {
-  _DockBackdrop(this.s, this.t, this.sel, this.wide);
+  _DockBackdrop(this.s, this.t, this.sel, this.wide, [this.v]);
   final SpaceStyle s;
+  final SpaceVariant? v;
   final double t, sel;
   final bool wide;
 
@@ -326,7 +327,7 @@ class _DockBackdrop extends CustomPainter {
           canvas.drawLine(Offset(x - len, lane * sz.height), Offset(x, lane * sz.height), Paint()
             ..strokeWidth = 1.2
             ..strokeCap = StrokeCap.round
-            ..shader = LinearGradient(colors: [Colors.transparent, (i.isEven ? const Color(0xFF22D3EE) : const Color(0xFFFF2BD6)).withValues(alpha: 0.7)]).createShader(Rect.fromLTWH(x - len, 0, len, 1)));
+            ..shader = LinearGradient(colors: [Colors.transparent, (i.isEven ? sc(const Color(0xFF22D3EE), v) : sc(const Color(0xFFFF2BD6), v)).withValues(alpha: 0.7)]).createShader(Rect.fromLTWH(x - len, 0, len, 1)));
         }
     }
     canvas.restore();
@@ -371,7 +372,7 @@ class _ExploreOrb extends StatelessWidget {
           width: 44,
           height: 44,
           child: CustomPaint(
-            painter: _PlanetTab(style == SpaceStyle.warp ? const Color(0xFF22D3EE) : AppColors.secondary, 15, 1, t),
+            painter: _PlanetTab(style == SpaceStyle.warp ? sc(const Color(0xFF22D3EE)) : AppColors.secondary, 15, 1, t),
             child: const Center(child: Icon(Icons.travel_explore_rounded, color: Colors.white, size: 16)),
           ),
         ),
@@ -443,8 +444,9 @@ class _SpaceNavigator extends StatelessWidget {
 /// Animated per-style background (galaxy nebula / planet orbits / warp streaks)
 /// used behind the space navbar and footer so each mode has its own look.
 class SpaceBackdrop extends StatefulWidget {
-  const SpaceBackdrop({super.key, required this.style});
+  const SpaceBackdrop({super.key, required this.style, this.variant});
   final SpaceStyle style;
+  final SpaceVariant? variant;
   @override
   State<SpaceBackdrop> createState() => _SpaceBackdropState();
 }
@@ -460,7 +462,7 @@ class _SpaceBackdropState extends State<SpaceBackdrop> with SingleTickerProvider
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: RepaintBoundary(
-      child: AnimatedBuilder(animation: _c, builder: (_, _) => CustomPaint(painter: _DockBackdrop(widget.style, _c.value, 0.5, true), size: Size.infinite)),
+      child: AnimatedBuilder(animation: _c, builder: (_, _) => CustomPaint(painter: _DockBackdrop(widget.style, _c.value, 0.5, true, widget.variant), size: Size.infinite)),
     ),
   );
 }

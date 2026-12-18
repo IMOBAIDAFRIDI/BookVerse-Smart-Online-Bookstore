@@ -197,7 +197,7 @@ class SiteFooter extends ConsumerWidget {
       'auto' => spaceStyle.value,
       final v => spaceStyleFrom(v) ?? spaceStyle.value,
     };
-    if (space != null) return _SpaceFooter(c: c, mode: SpaceMode.values[space.index], style: space);
+    if (space != null) return _SpaceFooter(c: c, mode: SpaceMode.values[space.index], style: space, variant: spaceVariantById(c.footerStyle));
     final t = Theme.of(context).textTheme;
     final fg = Colors.white.withValues(alpha: 0.85);
     Widget link(String label, String route) => InkWell(
@@ -258,10 +258,11 @@ class SiteFooter extends ConsumerWidget {
 /// Footer inside the 3D space: its links float as cards in the same
 /// explorer the admin chose (galaxy ring, planets with moon links, warp tunnel).
 class _SpaceFooter extends StatelessWidget {
-  const _SpaceFooter({required this.c, required this.mode, required this.style});
+  const _SpaceFooter({required this.c, required this.mode, required this.style, this.variant});
   final SiteConfig c;
   final SpaceMode mode;
   final SpaceStyle style;
+  final SpaceVariant? variant;
 
   @override
   Widget build(BuildContext context) {
@@ -297,7 +298,7 @@ class _SpaceFooter extends StatelessWidget {
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, const Color(0xCC070A16), const Color(0xF2070A16)]),
       ),
       child: Stack(children: [
-        Positioned.fill(child: Opacity(opacity: 0.5, child: SpaceBackdrop(style: style))),
+        Positioned.fill(child: Opacity(opacity: 0.5, child: SpaceBackdrop(style: style, variant: variant))),
         Column(children: [
         SpaceText(c.appName, style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
