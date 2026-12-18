@@ -113,3 +113,12 @@ The first publish creates `siteConfig/live`; until then the app uses built-in de
 * **After activation:** the old `.web.app` site becomes a path-preserving 301 redirect (custom domains on the same site are forwarded by `web/index.html`); e-mails, payment confirmation links and share/reset links use the new address (`primaryUrl()` / `Env.liveUrl`); PDF downloads are served by Cloud Functions and are unaffected; the new host is added to Firebase Auth's authorised domains so Google sign-in keeps working.
 * **Deploying later:** use `tools/deploy_web.sh` – it deploys to whichever Hosting site currently serves the store.
 * **Requirement:** the Cloud Functions service account needs the *Firebase Hosting Admin* role (granted by default via the project's Editor role).
+
+## Universe World game (robot_world.dart + functions/src/world.ts)
+* Robot moods (happy after adding to cart / finding a star, sad when a command fails, sleeping with Zzz after 20 s idle), Space = jump, Space twice = jet-pack hover, cart books orbit the robot.
+* Performance: the first 4 s are measured; under 40 FPS "Lite effects" (fewer stars, no nebula/particles) and the 30 FPS battery saver switch on. Both can be changed in the game menu (G).
+* Camera modes (C / camera chip): chase, overhead, cinematic orbit; Q/E turn the camera. Day/night sky, auto aurora at night, meteor showers, admin "golden sale sky". Falling-star "discount meteors" over books with 20 %+ off.
+* AI guide: "koi kitab batao…" asks the existing `assistant` function and walks to the suggested book. "My Library" planet with purchased PDFs. Robot colours unlock with lifetime points.
+* Server: `worldEvent` (daily, section, treasure, check = real paid order / 5 wishlist items), daily cap, `redeemPoints` creates a single-use coupon bound to the user (`user_id` checked in `buildQuote`), `leaderboard` (first names, opt-out), `worldSetLeaderboard`, `adminResetPlayer`. Hidden stars change daily (`treasuresFor`).
+* Multiplayer: `worldPresence/{uid}` – own doc only, fixed fields validated by rules (position, colour, emoji 0–6, sanitised first name), **no free text / no chat**; stale docs removed hourly.
+* Admin → 3D Space, Nav & Footer → "Universe World – game settings": event, quests, leaderboard, multiplayer, rewards (clamped server-side).

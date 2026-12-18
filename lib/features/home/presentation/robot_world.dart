@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -15,6 +18,8 @@ import '../../../core/widgets/auth_prompt.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/common.dart';
 import '../../cart/data/cart_repository.dart';
+import '../../../core/config/site_config.dart';
+import '../../../core/services/firebase_providers.dart';
 import '../../catalog/domain/book.dart';
 
 import '../../../core/animations/space_fx.dart';
@@ -32,7 +37,9 @@ import 'space_home.dart';
 /// image decoding, cached text, at most ~60 portals, and painting stops while
 /// the tab is in the background.
 class RobotWorld extends ConsumerStatefulWidget {
-  const RobotWorld({super.key, required this.zones, required this.height, this.title = 'BookVerse World', this.avatar = 'robot'});
+  const RobotWorld({super.key, required this.zones, required this.height, this.title = 'BookVerse World', this.avatar = 'robot', this.scene = 'home'});
+  /// Identifies this world for multiplayer presence and section quests.
+  final String scene;
   final List<SpaceGroup> zones;
   /// 'robot' (advanced walking mech, default) or 'human'.
   final String avatar;
@@ -85,6 +92,34 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
   double _warp = 0;
   _Station? _warpTo;
   bool _adding = false;
+  // jump / hover
+  double _y = 0, _vy = 0, _hover = 0;
+  int _jumps = 0;
+  // mood
+  double _happyT = 0, _sadT = 0;
+  String get mood => _happyT > 0 ? 'happy' : _sadT > 0 ? 'sad' : _idle > 20 ? 'sleep' : 'normal';
+  // performance
+  bool _lowQ = false, _battery = false, _qualityLocked = false;
+  double _sampleT = 0, _paintAcc = 0;
+  int _sampleN = 0;
+  // camera: 0 chase, 1 overhead, 2 cinematic
+  int _camMode = 0;
+  double _yaw = 0;
+  // looks
+  int _armour = 0;
+  int _cartCount = 0;
+  // game (server)
+  Map<String, dynamic>? _profile;
+  final Set<String> _visitedZones = {};
+  final Set<String> _claiming = {};
+  // multiplayer
+  final Map<String, _Ghost> _ghosts = {};
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _presenceSub;
+  double _presenceT = 0, _lastPX = 1e9, _lastPZ = 1e9;
+  int _emoji = 0;
+  double _emojiT = 0;
+  Map<String, dynamic> _uni = const {};
+  String _event = 'auto';
   /// planets floating above every district: (label, x, z, colour, ringed)
   final List<(String, double, double, Color, bool)> _planets = [];
 
@@ -93,6 +128,127 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     super.initState();
     _layout();
     _ticker.start();
+    SharedPreferences.getInstance().then((p) {
+      if (!mounted) return;
+      setState(() {
+        _armour = p.getInt('world_armour') ?? 0;
+        _battery = p.getBool('world_battery') ?? false;
+        if (p.containsKey('world_lowq')) {
+          _lowQ = p.getBool('world_lowq')!;
+          _qualityLocked = true;
+        }
+        _urdu = p.getBool('world_urdu') ?? false;
+        _talk = p.getBool('world_talk') ?? true;
+      });
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startGame());
+  }
+
+  // ------------------------------------------------------------ game & multiplayer
+  bool get _signedIn => ref.read(currentUserProvider) != null;
+
+  Future<void> _startGame() async {
+    if (!mounted || !_signedIn) return;
+    final fns = ref.read(functionsProvider);
+    try {
+      if (_uni['quests'] != false) {
+        await callFn(fns, 'worldEvent', {'type': 'daily'});
+        final r = await callFn(fns, 'worldEvent', {'type': 'check'}) as Map;
+        if (mounted) setState(() => _profile = Map<String, dynamic>.from(r));
+      } else {
+        final r = await callFn(fns, 'worldProfile') as Map;
+        if (mounted) setState(() => _profile = Map<String, dynamic>.from(r));
+      }
+    } catch (_) {}
+    _listenPresence();
+  }
+
+  Future<void> _event2(String type, [Map<String, dynamic>? extra]) async {
+    if (!_signedIn || _uni['quests'] == false) return;
+    try {
+      final r = Map<String, dynamic>.from(await callFn(ref.read(functionsProvider), 'worldEvent', {'type': type, ...?extra}) as Map);
+      if (!mounted) return;
+      final gained = (r['gained'] as num?)?.toInt() ?? 0;
+      setState(() => _profile = r);
+      if (gained > 0) {
+        _happyT = 3;
+        showAppSnack(context, '+$gained ⭐  (${r['points']} points)');
+      }
+    } catch (_) {}
+  }
+
+  void _listenPresence() {
+    if (!_signedIn || _uni['multiplayer'] == false || _presenceSub != null) return;
+    final me = ref.read(currentUserProvider)!.uid;
+    _presenceSub = ref.read(firestoreProvider).collection('worldPresence').where('scene', isEqualTo: widget.scene).limit(25).snapshots().listen((snap) {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final seen = <String>{};
+      for (final d in snap.docs) {
+        if (d.id == me) continue;
+        final m = d.data();
+        if (now - ((m['t'] as num?)?.toInt() ?? 0) > 60000) continue;
+        seen.add(d.id);
+        final g = _ghosts.putIfAbsent(d.id, () => _Ghost((m['x'] as num).toDouble(), (m['z'] as num).toDouble()));
+        g
+          ..tx = (m['x'] as num).toDouble()
+          ..tz = (m['z'] as num).toDouble()
+          ..name = '${m['name'] ?? ''}'
+          ..color = (m['color'] as num?)?.toInt() ?? 0
+          ..emoji = (m['emoji'] as num?)?.toInt() ?? 0
+          ..t = now;
+      }
+      _ghosts.removeWhere((k, _) => !seen.contains(k));
+    }, onError: (_) {});
+  }
+
+  void _writePresence(double dt) {
+    if (_presenceSub == null) return;
+    _presenceT += dt;
+    _emojiT = math.max(0, _emojiT - dt);
+    if (_emojiT == 0 && _emoji != 0) _emoji = 0;
+    final moved = (_x - _lastPX).abs() + (_z - _lastPZ).abs() > 0.6;
+    if (_presenceT < (moved ? 2.5 : 25)) return;
+    _presenceT = 0;
+    _lastPX = _x;
+    _lastPZ = _z;
+    final u = ref.read(currentUserProvider);
+    if (u == null) return;
+    final name = (u.displayName ?? 'Reader').split(' ').first.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), '');
+    ref.read(firestoreProvider).doc('worldPresence/${u.uid}').set({
+      'x': double.parse(_x.clamp(-59.0, 59.0).toStringAsFixed(1)),
+      'z': double.parse(_z.clamp(-59.0, 59.0).toStringAsFixed(1)),
+      'scene': widget.scene.length > 60 ? widget.scene.substring(0, 60) : widget.scene,
+      'color': _armour % 8,
+      'emoji': _emoji,
+      't': DateTime.now().millisecondsSinceEpoch,
+      'name': (name.isEmpty ? 'Reader' : name).substring(0, math.min(14, name.isEmpty ? 6 : name.length)),
+    }).catchError((_) {});
+  }
+
+  void _sendEmoji(int i) {
+    setState(() {
+      _emoji = i;
+      _emojiT = 6;
+      _presenceT = 99; // send now
+    });
+  }
+
+  void _jump() {
+    if (_jumps == 0) {
+      _vy = 9;
+      _jumps = 1;
+      HapticFeedback.selectionClick();
+    } else if (_jumps == 1) {
+      _hover = 1.6; // double jump = hover with the jetpack
+      _vy = 2;
+      _jumps = 2;
+    }
+  }
+
+  Future<void> _savePref(String k, Object v) async {
+    final p = await SharedPreferences.getInstance();
+    if (v is bool) await p.setBool(k, v);
+    if (v is int) await p.setInt(k, v);
   }
 
   @override
@@ -143,9 +299,66 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
   }
 
   void _tick(Duration now) {
-    final dt = ((now - _last).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    final raw = (now - _last).inMicroseconds / 1e6;
+    final dt = raw.clamp(0.0, 0.05);
     _last = now;
     _time += dt;
+    // measure the first seconds: slow device → fewer effects + 30 FPS saver
+    if (!_qualityLocked && raw > 0 && raw < 0.5) {
+      _sampleT += raw;
+      _sampleN++;
+      if (_sampleT > 4) {
+        _qualityLocked = true;
+        final fps = _sampleN / _sampleT;
+        if (fps < 40) {
+          setState(() {
+            _lowQ = true;
+            _battery = true;
+          });
+        }
+      }
+    }
+    _happyT = math.max(0, _happyT - dt);
+    _sadT = math.max(0, _sadT - dt);
+    // jump physics
+    if (_y > 0 || _vy != 0) {
+      if (_hover > 0) {
+        _hover -= dt;
+        _vy = math.sin(_time * 6) * 0.4;
+      } else {
+        _vy -= 24 * dt;
+      }
+      _y += _vy * dt;
+      if (_y <= 0) {
+        _y = 0;
+        _vy = 0;
+        _jumps = 0;
+        _hover = 0;
+      }
+    }
+    if (_camMode == 2) _yaw += dt * 0.12;
+    if (_keys.contains(LogicalKeyboardKey.keyQ)) _yaw -= dt * 1.4;
+    if (_keys.contains(LogicalKeyboardKey.keyE)) _yaw += dt * 1.4;
+    // other readers glide to their reported positions
+    for (final g in _ghosts.values) {
+      g.x += (g.tx - g.x) * math.min(1, dt * 3);
+      g.z += (g.tz - g.z) * math.min(1, dt * 3);
+    }
+    _writePresence(dt);
+    // hidden treasures
+    final tr = (_profile?['treasures'] as List?) ?? const [];
+    for (final t in tr) {
+      final m = t as Map;
+      if (m['found'] == true || _claiming.contains(m['id'])) continue;
+      final dx0 = (m['x'] as num) - _x, dz0 = (m['z'] as num) - _z;
+      if (dx0 * dx0 + dz0 * dz0 < 2.2) {
+        _claiming.add('${m['id']}');
+        m['found'] = true;
+        _say = _urdu ? 'چھپا ستارہ مل گیا!' : 'I found a hidden star!';
+        _speak(_say!);
+        _event2('treasure', {'id': m['id']});
+      }
+    }
     if (_warp > 0) {
       final before = _warp;
       _warp += dt / 1.4;
@@ -174,6 +387,12 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     if (k(LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.keyS)) dz += 1;
     dx += _stick.dx;
     dz += _stick.dy;
+    if (_yaw != 0 && (dx != 0 || dz != 0)) {
+      final c = math.cos(_yaw), sn = math.sin(_yaw);
+      final wx = dx * c + dz * sn, wz = -dx * sn + dz * c;
+      dx = wx;
+      dz = wz;
+    }
     if (dx != 0 || dz != 0) {
       _target = null;
       if (!_listening) _say = null;
@@ -234,6 +453,10 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     }
     if (near != _near) {
       setState(() => _near = near);
+      if (near != null && !_visitedZones.contains(near.zone)) {
+        _visitedZones.add(near.zone);
+        _event2('section', {'id': '${widget.scene}/${near.zone}'});
+      }
       if (near != null && near != _spokenNear) {
         _spokenNear = near;
         final b = near.item.book;
@@ -242,7 +465,11 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
             : (_urdu ? '${near.item.name}۔ کھولنے کے لیے انٹر دبائیں' : '${near.item.name}. ${near.item.sub}. Press Enter to open.'));
       }
     }
-    _repaint.value++;
+    _paintAcc += raw;
+    if (!_battery || _paintAcc >= 1 / 31) {
+      _paintAcc = 0;
+      _repaint.value++;
+    }
   }
 
   Future<void> _open(_Station s) async {
@@ -285,6 +512,43 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     } catch (_) {}
   }
 
+  /// AI guide: asks the bookstore assistant and walks to the book it suggests.
+  Future<void> _guide(String words) async {
+    setState(() => _say = _urdu ? 'سوچ رہا ہوں…' : 'Let me think…');
+    try {
+      final r = Map<String, dynamic>.from(await callFn(ref.read(functionsProvider), 'assistant', {'message': words}) as Map);
+      final ids = ((r['book_ids'] as List?) ?? const []).map((e) => '$e').toList();
+      _Station? hit;
+      for (final id in ids) {
+        for (final st in _stations) {
+          if (st.item.book?.id == id) {
+            hit = st;
+            break;
+          }
+        }
+        if (hit != null) break;
+      }
+      if (!mounted) return;
+      if (hit != null) {
+        setState(() => _say = _urdu ? '${hit!.item.name} دیکھیں!' : 'Try ${hit!.item.name}!');
+        _speak(_say!);
+        _goTo(hit);
+      } else {
+        final reply = '${r['reply'] ?? ''}';
+        setState(() => _say = reply.length > 60 ? '${reply.substring(0, 60)}…' : reply);
+        _speak(reply);
+        if (ids.isNotEmpty) showAppSnack(context, reply, actionLabel: 'Open', onAction: () => context.push('/book/${ids.first}'));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _say = AppException.from(e).message;
+          _sadT = 3;
+        });
+      }
+    }
+  }
+
   Future<void> _addToCart(Book b) async {
     if (_adding) return;
     if (!await requireSignIn(context, ref, reason: 'add books to your cart')) return;
@@ -293,7 +557,10 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     try {
       await ref.read(cartProvider.notifier).add(b.id, format);
       if (!mounted) return;
-      setState(() => _say = _urdu ? 'کارٹ میں ڈال دی!' : 'Added to your cart!');
+      setState(() {
+        _say = _urdu ? 'کارٹ میں ڈال دی!' : 'Added to your cart!';
+        _happyT = 4;
+      });
       _speak(_say!);
       HapticFeedback.mediumImpact();
       showAppSnack(context, '${format.label} added to cart', actionLabel: 'View', onAction: () => context.push('/cart'));
@@ -302,6 +569,23 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     } finally {
       if (mounted) setState(() => _adding = false);
     }
+  }
+
+  // ------------------------------------------------------------ game menu
+  Future<void> _openMenu() async {
+    if (!_signedIn) {
+      if (!await requireSignIn(context, ref, reason: 'play quests and collect points')) return;
+      await _startGame();
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xF20B1022),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => _GameMenu(state: this),
+    );
+    if (mounted) setState(() {});
   }
 
   // ------------------------------------------------------------ voice control
@@ -386,6 +670,14 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
       });
       return;
     }
+    if (RegExp(r' (suggest|recommend|batao|bataao|chahiye|kaunsi|konsi|بتاؤ|چاہیے|تجویز) ').hasMatch(q)) {
+      _guide(words);
+      return;
+    }
+    if (RegExp(r' (jump|kudo|koodo|chhalang|اچھلو|چھلانگ) ').hasMatch(q)) {
+      _jump();
+      return;
+    }
     if (RegExp(r' (hello|hi|salam|salaam|سلام|ہیلو) ').hasMatch(q)) {
       setState(() => _say = _urdu ? 'السلام علیکم! مجھے بتائیں کہاں جانا ہے' : 'Hello! Tell me where to go.');
       _speak(_say!);
@@ -434,6 +726,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     if (best != null && bestScore >= 2) {
       _goTo(best, announce: true);
     } else {
+      _sadT = 3;
       _speak(_say!);
     }
   }
@@ -460,7 +753,27 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
       _sprint = e is! KeyUpEvent;
       return KeyEventResult.handled;
     }
-    if (e is KeyDownEvent && (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.numpadEnter)) {
+    if (key == LogicalKeyboardKey.keyQ || key == LogicalKeyboardKey.keyE) {
+      if (e is KeyUpEvent) {
+        _keys.remove(key);
+      } else {
+        _keys.add(key);
+      }
+      return KeyEventResult.handled;
+    }
+    if (e is KeyDownEvent && key == LogicalKeyboardKey.space) {
+      _jump();
+      return KeyEventResult.handled;
+    }
+    if (e is KeyDownEvent && key == LogicalKeyboardKey.keyC) {
+      setState(() => _camMode = (_camMode + 1) % 3);
+      return KeyEventResult.handled;
+    }
+    if (e is KeyDownEvent && key == LogicalKeyboardKey.keyG) {
+      _openMenu();
+      return KeyEventResult.handled;
+    }
+    if (e is KeyDownEvent && (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter)) {
       if (_near != null) _open(_near!);
       return KeyEventResult.handled;
     }
@@ -472,6 +785,9 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     _ticker.dispose();
     _speech.stop();
     _tts.stop();
+    _presenceSub?.cancel();
+    final u = ref.read(currentUserProvider);
+    if (u != null && _presenceSub != null) ref.read(firestoreProvider).doc('worldPresence/${u.uid}').delete().catchError((_) {});
     _focus.dispose();
     _repaint.dispose();
     super.dispose();
@@ -480,6 +796,10 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final touch = MediaQuery.sizeOf(context).width < 900;
+    final cfg = ref.watch(configProvider);
+    _uni = cfg.universe;
+    _event = '${_uni['event'] ?? 'auto'}';
+    _cartCount = ref.watch(cartCountProvider);
     final colors = spaceVariant.value.colors;
     return TickerMode(
       enabled: true,
@@ -514,8 +834,13 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
               right: touch ? 60 : null,
               child: IgnorePointer(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (_profile != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text('⭐ ${_profile!['points']}  ·  🔥 ${(_profile!['quests'] as List).where((q) => (q as Map)['done'] == true).length}/${(_profile!['quests'] as List).length} quests', style: const TextStyle(color: Color(0xFFFDE68A), fontWeight: FontWeight.w800, fontSize: 12, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+                    ),
                   Text(widget.title, style: TextStyle(color: Colors.white, fontSize: touch ? 16 : 22, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Color(0xAA000000), blurRadius: 8)])),
-                  Text(touch ? 'Joystick to move · tap a portal · 🎤 say "go to search"' : 'Arrow keys / WASD to walk · Shift to run · Enter to open · V or 🎤 to talk · or click any portal',
+                  Text(touch ? 'Joystick to move · tap a portal · 🎤 say "go to search"' : 'WASD walk · Shift run · Space jump (×2 hover) · Enter open · V talk · C camera · Q/E turn · G game menu',
                       style: const TextStyle(color: Colors.white, fontSize: 12, shadows: [Shadow(color: Color(0xAA000000), blurRadius: 6)])),
                 ]),
               ),
@@ -552,8 +877,25 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(14)),
                     child: Text('“$_heard”', style: const TextStyle(color: Colors.white, fontStyle: FontStyle.italic)),
                   ),
+                if (_ghosts.isNotEmpty || _presenceSub != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      for (var i = 1; i < _emojis.length; i++)
+                        Padding(padding: const EdgeInsets.only(left: 4), child: _HudChip(label: _emojis[i], tooltip: 'Wave to other readers', onTap: () => _sendEmoji(i))),
+                    ]),
+                  ),
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                  _HudChip(label: _urdu ? 'اردو' : 'EN', tooltip: 'Voice language', onTap: () => setState(() => _urdu = !_urdu)),
+                  if (touch) ...[
+                    _HudChip(icon: Icons.keyboard_double_arrow_up_rounded, tooltip: 'Jump (twice = hover)', onTap: _jump),
+                    const SizedBox(width: 6),
+                  ],
+                  _HudChip(icon: Icons.videocam_rounded, tooltip: 'Camera: ${const ['Chase', 'Overhead', 'Cinematic'][_camMode]}', onTap: () => setState(() => _camMode = (_camMode + 1) % 3)),
+                  const SizedBox(width: 6),
+                  _HudChip(label: _urdu ? 'اردو' : 'EN', tooltip: 'Voice language', onTap: () {
+                    setState(() => _urdu = !_urdu);
+                    _savePref('world_urdu', _urdu);
+                  }),
                   const SizedBox(width: 6),
                   _HudChip(icon: _talk ? Icons.volume_up_rounded : Icons.volume_off_rounded, tooltip: _talk ? 'Robot voice on' : 'Robot voice off', onTap: () {
                     setState(() => _talk = !_talk);
@@ -571,6 +913,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
                 ),
               ]),
             ),
+            Positioned(left: 16, top: touch ? 64 : 78, child: _HudChip(icon: Icons.sports_esports_rounded, tooltip: 'Game menu (G)', label: null, onTap: _openMenu)),
             Positioned(right: 14, bottom: touch ? 150 : 18, child: IgnorePointer(child: _MiniMap(state: this, repaint: _repaint, color: colors[0]))),
             if (touch)
               Positioned(
@@ -587,15 +930,24 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
 
 /// Fixed-angle chase camera (north is always "up"), perspective projection.
 class _Cam {
-  _Cam(this.cx, this.cz, this.size);
+  _Cam(this.cx, this.cz, this.size, {int mode = 0, double yaw = 0})
+      : h = const [7.5, 20.0, 4.2][mode],
+        back = const [11.0, 7.0, 9.5][mode],
+        pitch = const [0.5, 1.12, 0.3][mode],
+        _yc = math.cos(yaw),
+        _ys = math.sin(yaw) {
+    _sp = math.sin(pitch);
+    _cp = math.cos(pitch);
+  }
   final double cx, cz;
   final Size size;
-  static const h = 7.5, back = 11.0, pitch = 0.5;
-  static final _sp = math.sin(pitch), _cp = math.cos(pitch);
+  final double h, back, pitch, _yc, _ys;
+  late final double _sp, _cp;
 
   /// Returns (screen offset, depth) or null when behind the camera.
   (Offset, double)? p(double x, double y, double z) {
-    final dx = x - cx, dy = y - h, dz = z - (cz + back);
+    final x0 = x - cx, z0 = z - cz;
+    final dx = x0 * _yc - z0 * _ys, dy = y - h, dz = x0 * _ys + z0 * _yc - back;
     final depth = -dy * _sp - dz * _cp;
     if (depth < 0.6) return null;
     final up = dy * _cp - dz * _sp;
@@ -615,16 +967,21 @@ class _WorldPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cam = _Cam(w._camX, w._camZ, size);
+    final cam = _Cam(w._camX, w._camZ, size, mode: w._camMode, yaw: w._yaw);
+    final lowQ = w._lowQ;
+    final hour = DateTime.now().hour;
+    final night = hour >= 19 || hour < 6;
+    final ev = w._event == 'auto' ? (night ? 'aurora' : ((w._time ~/ 90) % 3 == 0 && w._time % 90 < 14 ? 'meteor' : 'none')) : w._event;
     final t = w._time;
     // ---- Universe: deep space, nebula clouds, a turning spiral galaxy,
     // parallax star layers, a ringed planet, shooting stars, and a glass
     // star-bridge floor the walker moves on.
     final horizon = cam.p(w._camX, 0, w._camZ - 400)?.$1.dy ?? size.height * 0.3;
     final all = Offset.zero & size;
-    canvas.drawRect(all, Paint()..color = const Color(0xFF02030A));
+    canvas.drawRect(all, Paint()..color = night ? const Color(0xFF02030A) : const Color(0xFF070B22));
+    if (ev == 'gold') canvas.drawRect(all, Paint()..shader = RadialGradient(center: const Alignment(0, -0.6), radius: 1.2, colors: [const Color(0x55F59E0B), const Color(0x00F59E0B)]).createShader(all));
     // nebula blobs (radial gradients – cheap, no blur)
-    for (final n in _nebulae) {
+    for (final n in lowQ ? const <(double, double, double, Color)>[] : _nebulae) {
       final c = Offset(((n.$1 - w._camX * 0.002) % 1.2 - 0.1) * size.width, n.$2 * size.height);
       final r = size.height * n.$3 * (1 + 0.04 * math.sin(t * 0.3 + n.$1 * 9));
       canvas.drawCircle(c, r, Paint()..shader = RadialGradient(colors: [n.$4.withValues(alpha: 0.42), n.$4.withValues(alpha: 0.12), n.$4.withValues(alpha: 0)], stops: const [0, 0.5, 1]).createShader(Rect.fromCircle(center: c, radius: r)));
@@ -633,7 +990,7 @@ class _WorldPainter extends CustomPainter {
     final gc = Offset(size.width * 0.28 - w._camX * 0.8, horizon * 0.42);
     final gr = size.height * 0.22;
     final dot = Paint();
-    for (final st in _galaxy) {
+    for (final st in lowQ ? _galaxy.take(70) : _galaxy) {
       final ang = st.$1 + t * 0.05;
       final rr = st.$2 * gr;
       final pp = gc + Offset(math.cos(ang) * rr, math.sin(ang) * rr * 0.38);
@@ -643,7 +1000,7 @@ class _WorldPainter extends CustomPainter {
     canvas.drawCircle(gc, gr * 0.09, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFF7E0), const Color(0x00FFF7E0)]).createShader(Rect.fromCircle(center: gc, radius: gr * 0.2)));
     // stars – three parallax layers, twinkling
     final star = Paint();
-    for (final s0 in _stars) {
+    for (final s0 in lowQ ? _stars.take(50) : _stars) {
       final par = s0.$5;
       final x = ((s0.$1 - w._camX * 0.004 * par) % 1) * size.width;
       final y = ((s0.$2 + w._camZ * 0.002 * par) % 1) * size.height;
@@ -670,6 +1027,30 @@ class _WorldPainter extends CustomPainter {
       final sx = size.width * (0.15 + 0.6 * ((t ~/ 5) * 0.37 % 1)), sy = horizon * 0.2;
       final head = Offset(sx + sp * size.width * 0.25, sy + sp * horizon * 0.25);
       canvas.drawLine(head, head - Offset(size.width * 0.06, horizon * 0.06), Paint()..strokeWidth = 2..shader = LinearGradient(colors: [Colors.white, Colors.white.withValues(alpha: 0)]).createShader(Rect.fromPoints(head, head - Offset(size.width * 0.06, horizon * 0.06))));
+    }
+    // cosmic events
+    if (ev == 'meteor' || ev == 'gold') {
+      for (var i = 0; i < (lowQ ? 4 : 9); i++) {
+        final ph = ((t * 0.7 + i * 0.37) % 1);
+        final sx = size.width * ((i * 0.23 + 0.05) % 1), sy = horizon * (0.05 + (i % 3) * 0.08);
+        final head = Offset(sx + ph * size.width * 0.3, sy + ph * horizon * 0.5);
+        final tail = head - Offset(size.width * 0.05, horizon * 0.08);
+        canvas.drawLine(head, tail, Paint()..strokeWidth = 2..shader = LinearGradient(colors: [ev == 'gold' ? const Color(0xFFFDE68A) : Colors.white, Colors.transparent]).createShader(Rect.fromPoints(head, tail)));
+      }
+    }
+    if (ev == 'aurora') {
+      for (var b = 0; b < (lowQ ? 1 : 3); b++) {
+        final path = Path()..moveTo(0, horizon * 0.55);
+        for (var x = 0.0; x <= size.width; x += 24) {
+          path.lineTo(x, horizon * (0.35 + b * 0.08) + math.sin(x / size.width * 7 + t * 0.6 + b) * horizon * 0.06);
+        }
+        path
+          ..lineTo(size.width, horizon * 0.75)
+          ..lineTo(0, horizon * 0.75)
+          ..close();
+        final c = [const Color(0xFF34D399), const Color(0xFF22D3EE), const Color(0xFFA78BFA)][b];
+        canvas.drawPath(path, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.withValues(alpha: 0.32), c.withValues(alpha: 0)]).createShader(Rect.fromLTWH(0, horizon * 0.25, size.width, horizon * 0.5)));
+      }
     }
     // a planet for every section, floating above its district
     for (final pz in w._planets) {
@@ -736,7 +1117,7 @@ class _WorldPainter extends CustomPainter {
     _ring(canvas, cam, 0, 0, 3.2, colors[2], t);
     _ring(canvas, cam, 0, 0, 2.2, colors[0], t + 1.5);
     // sparkle trail behind the walker
-    for (final d in w._dust) {
+    for (final d in lowQ ? const <(double, double, double)>[] : w._dust) {
       final p = cam.p(d.$1, 0.05 + d.$3 * 0.6, d.$2);
       if (p == null) continue;
       final k = cam.scale(p.$2);
@@ -758,12 +1139,26 @@ class _WorldPainter extends CustomPainter {
       }
       drawables.add((p.$2, () => _station(canvas, cam, s, t)));
     }
-    for (final tr in w._trees) {
+    for (final tr in lowQ ? w._trees.where((e) => e.$3 < 0.5 || e.$1.round().isEven) : w._trees) {
       final p = cam.p(tr.$1, 0, tr.$2);
       if (p == null || p.$1.dx < -200 || p.$1.dx > size.width + 200) continue;
       drawables.add((p.$2, () => _tree(canvas, cam, tr.$1, tr.$2, tr.$3, t)));
     }
+    for (final tr0 in (w._profile?['treasures'] as List?) ?? const []) {
+      final tr = tr0 as Map;
+      if (tr['found'] == true) continue;
+      final tx = (tr['x'] as num).toDouble(), tz = (tr['z'] as num).toDouble();
+      final p = cam.p(tx, 1.3, tz);
+      if (p == null) continue;
+      drawables.add((p.$2, () => _treasure(canvas, cam, tx, tz, t)));
+    }
+    for (final g in w._ghosts.values) {
+      final p = cam.p(g.x, 0, g.z);
+      if (p == null) continue;
+      drawables.add((p.$2, () => _ghost(canvas, cam, g, t)));
+    }
     final rp = cam.p(w._x, 0, w._z);
+    if (rp != null && (w._warp < 0.35 || w._warp > 0.65) && w._cartCount > 0) drawables.add((rp.$2 + 0.4, () => _cartBooks(canvas, cam, t)));
     if (rp != null && (w._warp < 0.35 || w._warp > 0.65)) drawables.add((rp.$2, () => w.widget.avatar == 'human' ? _human(canvas, cam, t) : _human(canvas, cam, t, mech: true)));
     drawables.sort((a, b) => b.$1.compareTo(a.$1));
     for (final d in drawables) {
@@ -887,6 +1282,75 @@ class _WorldPainter extends CustomPainter {
     } else {
       _stationInner(canvas, cam, s, t);
     }
+    // discount meteor: a falling star above books on sale (20 % or more)
+    final b = s.item.book;
+    if (b != null && b.discountPercent >= 20 && base != null) {
+      final ph = ((t * 0.45 + s.x * 0.13) % 1);
+      final p = cam.p(s.x + 0.6 - ph * 1.2, 6 - ph * 2.4, s.z);
+      if (p != null) {
+        final k = cam.scale(p.$2);
+        final tail = cam.p(s.x + 1.2 - ph * 1.2, 7.2 - ph * 2.4, s.z);
+        if (tail != null) canvas.drawLine(p.$1, tail.$1, Paint()..strokeWidth = math.max(1.5, k * 0.06)..shader = LinearGradient(colors: [const Color(0xFFFDE68A), const Color(0x00FDE68A)]).createShader(Rect.fromPoints(p.$1, tail.$1)));
+        canvas.drawCircle(p.$1, math.max(2.5, k * 0.1) * (1 - ph * 0.5), Paint()..color = const Color(0xFFFFF7CC).withValues(alpha: 1 - ph * 0.6));
+      }
+    }
+  }
+
+  void _treasure(Canvas canvas, _Cam cam, double x, double z, double t) {
+    final p = cam.p(x, 1.3 + math.sin(t * 2 + x) * 0.25, z)!;
+    final k = cam.scale(p.$2);
+    final r = math.max(5.0, k * 0.45);
+    canvas.drawCircle(p.$1, r * 2.2, Paint()..shader = RadialGradient(colors: [const Color(0x88FDE047), const Color(0x00FDE047)]).createShader(Rect.fromCircle(center: p.$1, radius: r * 2.2)));
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final a = -math.pi / 2 + i * math.pi / 5 + t * 1.5;
+      final rr = i.isEven ? r : r * 0.45;
+      final pt = p.$1 + Offset(math.cos(a) * rr, math.sin(a) * rr);
+      i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFFFACC15));
+    canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = Colors.white);
+  }
+
+  /// Books in the cart float in a ring behind the walker.
+  void _cartBooks(Canvas canvas, _Cam cam, double t) {
+    final n = math.min(8, w._cartCount);
+    for (var i = 0; i < n; i++) {
+      final a = t * 1.2 + i * math.pi * 2 / n;
+      final p = cam.p(w._x + math.cos(a) * 0.9, w._y + 1.9 + math.sin(t * 2 + i) * 0.12, w._z + 0.5 + math.sin(a) * 0.35);
+      if (p == null) continue;
+      final k = cam.scale(p.$2);
+      final r = Rect.fromCenter(center: p.$1, width: k * 0.22, height: k * 0.3);
+      canvas.save();
+      canvas.translate(p.$1.dx, p.$1.dy);
+      canvas.rotate(math.sin(a) * 0.4);
+      canvas.translate(-p.$1.dx, -p.$1.dy);
+      canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(k * 0.03)), Paint()..color = colors[i % 3]);
+      canvas.drawRect(Rect.fromLTWH(r.left, r.top, k * 0.035, r.height), Paint()..color = Colors.black26);
+      canvas.restore();
+    }
+  }
+
+  /// Another reader in the universe: a small hologram robot with a name tag.
+  void _ghost(Canvas canvas, _Cam cam, _Ghost g, double t) {
+    final base = cam.p(g.x, 0, g.z)!;
+    final k = cam.scale(base.$2);
+    if (k < 4) return;
+    final col = _armourColors[g.color % _armourColors.length];
+    final body = cam.p(g.x, 1.0 + math.sin(t * 3 + g.x) * 0.08, g.z)!.$1;
+    canvas.drawOval(Rect.fromCenter(center: base.$1, width: k * 0.7, height: k * 0.18), Paint()..color = const Color(0x55000000));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: body, width: k * 0.42, height: k * 0.62), Radius.circular(k * 0.15)), Paint()..color = col.withValues(alpha: 0.85));
+    final head = body.translate(0, -k * 0.5);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: head, width: k * 0.38, height: k * 0.3), Radius.circular(k * 0.12)), Paint()..color = const Color(0xFFE2E8F0));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: head, width: k * 0.28, height: k * 0.1), Radius.circular(k * 0.05)), Paint()..color = const Color(0xFF0B1120));
+    canvas.drawCircle(head, k * 0.03, Paint()..color = col);
+    final tp = TextPainter(text: TextSpan(text: g.name, style: TextStyle(color: Colors.white, fontSize: (k * 0.2).clamp(9.0, 13.0), fontWeight: FontWeight.w700, shadows: const [Shadow(color: Colors.black, blurRadius: 3)])), textDirection: TextDirection.ltr)..layout();
+    tp.paint(canvas, Offset(head.dx - tp.width / 2, head.dy - k * 0.42 - tp.height));
+    if (g.emoji > 0 && g.emoji < _emojis.length) {
+      final ep = TextPainter(text: TextSpan(text: _emojis[g.emoji], style: TextStyle(fontSize: (k * 0.4).clamp(14.0, 28.0))), textDirection: TextDirection.ltr)..layout();
+      ep.paint(canvas, Offset(head.dx + k * 0.2, head.dy - k * 0.6 - ep.height));
+    }
   }
 
   void _stationInner(Canvas canvas, _Cam cam, _Station s, double t) {
@@ -946,7 +1410,8 @@ class _WorldPainter extends CustomPainter {
   /// and swinging arms, side view when walking sideways, back view when
   /// walking away, idle breathing and a wave.
   void _human(Canvas canvas, _Cam cam, double t, {bool mech = false}) {
-    final g = cam.p(w._x, 0, w._z)!;
+    final g0 = cam.p(w._x, 0, w._z)!;
+    final g = cam.p(w._x, w._y, w._z) ?? g0;
     final k = cam.scale(g.$2);
     final u = k * 1.05; // ~1.8 m tall person = 1.9 units
     final moving = w._vx.abs() + w._vz.abs() > 0.4;
@@ -957,14 +1422,16 @@ class _WorldPainter extends CustomPainter {
     final breathe = moving ? 0.0 : math.sin(t * 2.2) * 0.008;
     final bounce = moving ? (math.sin(ph * 2).abs()) * u * (run ? 0.06 : 0.03) : 0.0;
     // shadow
-    canvas.drawOval(Rect.fromCenter(center: g.$1, width: u * 0.75, height: u * 0.2), Paint()..color = const Color(0x55000000));
+    final lift = (1 - w._y / 6).clamp(0.4, 1.0);
+    canvas.drawOval(Rect.fromCenter(center: g0.$1, width: u * 0.75 * lift, height: u * 0.2 * lift), Paint()..color = Color.fromRGBO(0, 0, 0, 0.33 * lift));
     canvas.save();
     canvas.translate(g.$1.dx, g.$1.dy - bounce);
     if (side) canvas.scale(w._face < 0 ? -1 : 1, 1);
 
     // mech: brushed-steel armour, dark joints, glowing accents
     final skin = mech ? const Color(0xFFCBD5E1) : const Color(0xFFE0A87E), skinDark = mech ? const Color(0xFF94A3B8) : const Color(0xFFC68A62);
-    final shirt = mech ? const Color(0xFFE2E8F0) : const Color(0xFF2563EB), shirtDark = mech ? const Color(0xFF94A3B8) : const Color(0xFF1E40AF);
+    final armour = _armourColors[w._armour % _armourColors.length];
+    final shirt = mech ? armour : const Color(0xFF2563EB), shirtDark = mech ? Color.lerp(armour, Colors.black, 0.35)! : const Color(0xFF1E40AF);
     final jeans = mech ? const Color(0xFF475569) : const Color(0xFF1F2A44), jeansDark = mech ? const Color(0xFF334155) : const Color(0xFF151C2E);
     final shoe = mech ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC), sole = mech ? colors[0] : const Color(0xFF334155);
     final hair = mech ? const Color(0xFF0F172A) : const Color(0xFF2B1B12);
@@ -1066,7 +1533,21 @@ class _WorldPainter extends CustomPainter {
       }
     }
     canvas.restore();
-    if (mech) _mechParts(canvas, g.$1.translate(0, -bounce), u, t, side, back, run);
+    if (mech) _mechParts(canvas, g.$1.translate(0, -bounce), u, t, side, back, run || w._hover > 0 || w._vy > 1);
+    // sleeping: Zzz rising above the head
+    if (w.mood == 'sleep') {
+      for (var i = 0; i < 3; i++) {
+        final ph = ((t * 0.5 + i / 3) % 1);
+        final zp = TextPainter(text: TextSpan(text: 'z', style: TextStyle(color: Colors.white.withValues(alpha: 1 - ph), fontSize: u * (0.18 + ph * 0.2), fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
+        zp.paint(canvas, g.$1.translate(u * (0.25 + ph * 0.35), -u * (2.0 + ph * 0.6)));
+      }
+    }
+    if (w.mood == 'happy') {
+      for (var i = 0; i < 5; i++) {
+        final a = t * 3 + i * 1.26;
+        canvas.drawCircle(g.$1.translate(math.cos(a) * u * 0.55, -u * 1.9 + math.sin(a) * u * 0.18), u * 0.03, Paint()..color = colors[i % 3]);
+      }
+    }
     _bubble(canvas, g.$1.translate(0, -u * 1.7), k);
   }
 
@@ -1087,8 +1568,22 @@ class _WorldPainter extends CustomPainter {
           ? Rect.fromLTWH(headC.dx + u * 0.02, headC.dy - u * 0.06, u * 0.15, u * 0.1)
           : Rect.fromCenter(center: headC.translate(0, u * 0.01), width: u * 0.26, height: u * 0.1);
       canvas.drawRRect(RRect.fromRectAndRadius(visor, Radius.circular(u * 0.05)), Paint()..color = const Color(0xFF0B1120));
-      final scan = (math.sin(t * 3) * 0.5 + 0.5) * visor.width;
-      canvas.drawRect(Rect.fromLTWH(visor.left + scan - u * 0.02, visor.top + u * 0.015, u * 0.04, visor.height - u * 0.03), Paint()..color = glow);
+      final m = w.mood;
+      if (m == 'normal' || side) {
+        final scan = (math.sin(t * 3) * 0.5 + 0.5) * visor.width;
+        canvas.drawRect(Rect.fromLTWH(visor.left + scan - u * 0.02, visor.top + u * 0.015, u * 0.04, visor.height - u * 0.03), Paint()..color = glow);
+      } else {
+        // mood eyes on the visor
+        final eye = Paint()..style = PaintingStyle.stroke..strokeWidth = u * 0.022..strokeCap = StrokeCap.round..color = m == 'sad' ? const Color(0xFF93C5FD) : glow;
+        for (final ex in [-0.06, 0.06]) {
+          final c = visor.center.translate(ex * u, 0);
+          final r = Rect.fromCenter(center: c, width: u * 0.07, height: u * 0.05);
+          if (m == 'happy') canvas.drawArc(r.translate(0, u * 0.012), math.pi, math.pi, false, eye);
+          if (m == 'sad') canvas.drawArc(r.translate(0, -u * 0.012), 0, math.pi, false, eye);
+          if (m == 'sleep') canvas.drawLine(c.translate(-u * 0.03, 0), c.translate(u * 0.03, 0), eye);
+        }
+        if (m == 'sad') canvas.drawCircle(visor.center.translate(u * 0.08, visor.height * 0.7), u * 0.018, Paint()..color = const Color(0xFF93C5FD));
+      }
       canvas.drawRRect(RRect.fromRectAndRadius(visor, Radius.circular(u * 0.05)), Paint()..style = PaintingStyle.stroke..strokeWidth = u * 0.012..color = glow.withValues(alpha: 0.7));
     } else {
       canvas.drawRect(Rect.fromCenter(center: headC.translate(0, u * 0.03), width: u * 0.14, height: u * 0.03), Paint()..color = glow.withValues(alpha: 0.6));
@@ -1340,6 +1835,190 @@ class _BookPreview extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+
+const _emojis = ['', '👋', '😀', '❤️', '👍', '📚', '🎉'];
+const _armourColors = [Color(0xFFE2E8F0), Color(0xFF60A5FA), Color(0xFFF472B6), Color(0xFF34D399), Color(0xFFFBBF24), Color(0xFFF87171), Color(0xFFA78BFA), Color(0xFF1F2937)];
+/// Lifetime points needed for each armour colour (first four are free).
+const _armourCost = [0, 0, 0, 0, 100, 250, 500, 1000];
+
+class _Ghost {
+  _Ghost(this.x, this.z) : tx = x, tz = z;
+  double x, z, tx, tz;
+  String name = '';
+  int color = 0, emoji = 0, t = 0;
+}
+
+/// Game menu: quests, points & rewards, leaderboard, robot colours and settings.
+class _GameMenu extends ConsumerStatefulWidget {
+  const _GameMenu({required this.state});
+  final _RobotWorldState state;
+  @override
+  ConsumerState<_GameMenu> createState() => _GameMenuState();
+}
+
+class _GameMenuState extends ConsumerState<_GameMenu> {
+  bool _busy = false;
+  String? _msg;
+  _RobotWorldState get w => widget.state;
+
+  Future<void> _redeem() async {
+    setState(() => _busy = true);
+    try {
+      final r = Map<String, dynamic>.from(await callFn(ref.read(functionsProvider), 'redeemPoints') as Map);
+      w._profile = r;
+      setState(() => _msg = 'Your coupon: ${r['code']} – use it in the cart');
+      await Clipboard.setData(ClipboardData(text: '${r['code']}'));
+    } catch (e) {
+      setState(() => _msg = AppException.from(e).message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = w._profile;
+    const white = TextStyle(color: Colors.white);
+    final t = Theme.of(context).textTheme;
+    final lifetime = (p?['lifetime'] as num?)?.toInt() ?? 0;
+    Widget h(String s) => Padding(padding: const EdgeInsets.only(top: 16, bottom: 6), child: Text(s, style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)));
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.75,
+      maxChildSize: 0.95,
+      builder: (context, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 12, 20, 32), children: [
+        Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
+        const SizedBox(height: 10),
+        Text('⭐ ${p?['points'] ?? 0} points', style: t.headlineSmall?.copyWith(color: const Color(0xFFFDE68A), fontWeight: FontWeight.w900)),
+        if (p == null) const Text('Sign in to collect points.', style: white),
+        if (p != null && p['quests_enabled'] == true) ...[
+          h('Quests'),
+          for (final q0 in (p['quests'] as List))
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon((q0 as Map)['done'] == true ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: q0['done'] == true ? const Color(0xFF34D399) : Colors.white54),
+              title: Text('${q0['title']}${q0['progress'] != null ? '  (${q0['progress']}/3)' : ''}', style: white),
+            ),
+          Text('Hidden stars today: ${(p['treasures'] as List).where((x) => (x as Map)['found'] == true).length}/3 – look for golden stars in the universe.', style: const TextStyle(color: Colors.white70)),
+          h('Rewards'),
+          Text('${p['reward_cost']} points → ${p['reward_percent']}% off coupon (only for you, 30 days).', style: white),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: _busy || ((p['points'] as num?) ?? 0) < ((p['reward_cost'] as num?) ?? 1) ? null : _redeem,
+            icon: const Icon(Icons.redeem_rounded),
+            label: const Text('Get coupon'),
+          ),
+          if (_msg != null) Padding(padding: const EdgeInsets.only(top: 8), child: SelectableText(_msg!, style: const TextStyle(color: Color(0xFFFDE68A), fontWeight: FontWeight.w700))),
+          for (final c in ((p['coupons'] as List?) ?? const [])) Text('• ${(c as Map)['code']} – ${c['percent']}% off', style: const TextStyle(color: Colors.white70)),
+        ],
+        if (p != null && p['leaderboard_enabled'] == true) ...[
+          h('Leaderboard'),
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: ref.read(firestoreProvider).collection('leaderboard').orderBy('lifetime', descending: true).limit(10).snapshots(),
+            builder: (context, snap) {
+              final docs = snap.data?.docs ?? const [];
+              if (docs.isEmpty) return const Text('No readers yet – be the first!', style: TextStyle(color: Colors.white70));
+              return Column(children: [
+                for (final (i, d) in docs.indexed)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Text(['🥇', '🥈', '🥉'].elementAtOrNull(i) ?? '${i + 1}.', style: const TextStyle(fontSize: 18, color: Colors.white)),
+                    title: Text('${d.data()['name']}', style: white),
+                    trailing: Text('${d.data()['lifetime']} ⭐', style: const TextStyle(color: Color(0xFFFDE68A))),
+                  ),
+              ]);
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: p['on_leaderboard'] == true,
+            title: const Text('Show my first name on the leaderboard', style: white),
+            onChanged: (v) async {
+              await callFn(ref.read(functionsProvider), 'worldSetLeaderboard', {'show': v});
+              setState(() => p['on_leaderboard'] = v);
+            },
+          ),
+        ],
+        h('Robot colour'),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          for (var i = 0; i < _armourColors.length; i++)
+            Tooltip(
+              message: lifetime >= _armourCost[i] ? 'Use this colour' : 'Unlocks at ${_armourCost[i]} lifetime points',
+              child: InkWell(
+                onTap: lifetime >= _armourCost[i]
+                    ? () {
+                        w.setState(() => w._armour = i);
+                        w._savePref('world_armour', i);
+                        setState(() {});
+                      }
+                    : null,
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: _armourColors[i],
+                  child: w._armour == i
+                      ? const Icon(Icons.check_rounded, color: Colors.black)
+                      : lifetime < _armourCost[i]
+                          ? const Icon(Icons.lock_rounded, size: 16, color: Colors.black54)
+                          : null,
+                ),
+              ),
+            ),
+        ]),
+        h('Settings'),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: w._battery,
+          title: const Text('Battery saver (30 FPS)', style: white),
+          onChanged: (v) {
+            w.setState(() => w._battery = v);
+            w._savePref('world_battery', v);
+            setState(() {});
+          },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: w._lowQ,
+          title: const Text('Lite effects (fewer stars & particles)', style: white),
+          subtitle: const Text('Turned on automatically on slower phones', style: TextStyle(color: Colors.white54)),
+          onChanged: (v) {
+            w.setState(() {
+              w._lowQ = v;
+              w._qualityLocked = true;
+            });
+            w._savePref('world_lowq', v);
+            setState(() {});
+          },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: w._talk,
+          title: const Text('Robot voice', style: white),
+          onChanged: (v) {
+            w.setState(() => w._talk = v);
+            w._savePref('world_talk', v);
+            setState(() {});
+          },
+        ),
+        const SizedBox(height: 6),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 0, label: Text('Chase'), icon: Icon(Icons.directions_run_rounded)),
+            ButtonSegment(value: 1, label: Text('Overhead'), icon: Icon(Icons.map_rounded)),
+            ButtonSegment(value: 2, label: Text('Cinematic'), icon: Icon(Icons.movie_rounded)),
+          ],
+          selected: {w._camMode},
+          onSelectionChanged: (v) {
+            w.setState(() => w._camMode = v.first);
+            setState(() {});
+          },
+        ),
+      ]),
     );
   }
 }

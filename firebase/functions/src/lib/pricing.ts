@@ -64,7 +64,7 @@ export function formatPrice(b: BookPriceDoc, f: Format): { unit: number; origina
 export interface Coupon {
   code: string; discount_type: "percent" | "fixed"; value: number; min_order: number; max_discount: number | null;
   applies_to: "all" | "hard" | "pdf"; is_active: boolean; starts_at?: string | null; ends_at?: string | null;
-  usage_limit?: number | null; times_used?: number; per_user_limit?: number;
+  usage_limit?: number | null; times_used?: number; per_user_limit?: number; user_id?: string | null;
 }
 
 export interface QuoteLine { bookId: string; title: string; cover: string | null; format: Format; quantity: number; unit: number; original: number; discountPercent: number }

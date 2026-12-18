@@ -39,7 +39,8 @@ export async function buildQuote(userId: string, couponCode?: string | null) {
   const code = (couponCode ?? "").trim().toUpperCase();
   if (code) {
     const c = await db.doc(`coupons/${code}`).get();
-    if (c.exists) {
+    // personal coupons (e.g. Universe World rewards) work only for their owner
+    if (c.exists && (!c.data()!.user_id || c.data()!.user_id === userId)) {
       coupon = { id: c.id, ...(c.data() as Coupon) };
       uses = (await db.collection("couponUsage").where("coupon_id", "==", c.id).where("user_id", "==", userId).count().get()).data().count;
     }

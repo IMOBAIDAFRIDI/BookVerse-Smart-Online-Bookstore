@@ -64,6 +64,7 @@ class HomeScreen extends ConsumerWidget {
               RobotWorld(
                 title: '${spaceCfg.appName} World',
                 avatar: spaceCfg.worldAvatar,
+                scene: 'home',
                 height: box.maxHeight,
                 zones: [
                   SpaceGroup('menu', bvT('Menu'), Icons.explore_rounded, [
@@ -77,6 +78,12 @@ class HomeScreen extends ConsumerWidget {
                     dest(7, 'My refunds', 'Requests & status', Icons.currency_exchange_rounded, '/refunds'),
                   ]),
                   ...categoryGroups(all),
+                  // Library planet: the reader's purchased PDFs
+                  if ((ref.watch(libraryProvider).value ?? const []).isNotEmpty)
+                    SpaceGroup('library', bvT('My Library'), Icons.auto_stories_rounded, [
+                      for (final (i, e) in ref.watch(libraryProvider).value!.take(16).indexed)
+                        SpaceItem(name: e.book.title, kindLabel: 'MY LIBRARY', sub: '${e.percent.round()}% read', covers: [if (e.book.coverUrl != null) e.book.coverUrl!], color: col(i + 3), icon: Icons.menu_book_rounded, open: (c) => c.push('/reader/${e.book.id}')),
+                    ]),
                   SpaceGroup('help', bvT('Help & info'), Icons.info_rounded, [
                     dest(0, 'About Us', 'Who we are', Icons.info_rounded, '/page/about'),
                     dest(1, 'Contact Us', spaceCfg.contactEmail, Icons.mail_rounded, '/page/contact'),

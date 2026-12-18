@@ -518,7 +518,7 @@ class _SpaceHomeCard extends ConsumerWidget {
   const _SpaceHomeCard({required this.live});
   final SiteConfig live;
 
-  Future<void> _save(BuildContext context, WidgetRef ref, {String? mode, String? scope, String? navStyle, String? footerStyle, String? avatar}) => _act(context, () async {
+  Future<void> _save(BuildContext context, WidgetRef ref, {String? mode, String? scope, String? navStyle, String? footerStyle, String? avatar, Map<String, dynamic>? universe}) => _act(context, () async {
     final repo = ref.read(cmsRepositoryProvider);
     final design = Map<String, dynamic>.from(live.design);
     if (mode != null) design['space_home'] = mode;
@@ -526,6 +526,7 @@ class _SpaceHomeCard extends ConsumerWidget {
     if (navStyle != null) design['nav_style'] = navStyle;
     if (footerStyle != null) design['footer_style'] = footerStyle;
     if (avatar != null) design['world_avatar'] = avatar;
+    if (universe != null) design['universe'] = {...live.universe, ...universe};
     await repo.saveSection('design', design);
     await repo.publish(note: 'Space ${design['space_home'] ?? 'galaxy'} · nav ${design['nav_style'] ?? 'auto'} · footer ${design['footer_style'] ?? 'auto'}');
   }, 'Updated live for every visitor');
@@ -622,6 +623,12 @@ class _SpaceHomeCard extends ConsumerWidget {
             ),
           ]),
         ]),
+      ),
+      const SizedBox(height: 16),
+      card(
+        'Universe World – game settings',
+        'Controls the 3D game mode for every visitor. Points and coupons are always checked and issued by the server; values are clamped to safe limits.',
+        _UniverseSettings(live: live, onSave: (m) => _save(context, ref, universe: m)),
       ),
       const SizedBox(height: 16),
       card(
@@ -725,5 +732,62 @@ class AdminSpaceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final live = ref.watch(siteConfigProvider).value ?? SiteConfig.empty;
     return AdminPage(children: [_SpaceHomeCard(live: live)]);
+  }
+}
+
+
+class _UniverseSettings extends StatefulWidget {
+  const _UniverseSettings({required this.live, required this.onSave});
+  final SiteConfig live;
+  final Future<void> Function(Map<String, dynamic>) onSave;
+  @override
+  State<_UniverseSettings> createState() => _UniverseSettingsState();
+}
+
+class _UniverseSettingsState extends State<_UniverseSettings> {
+  late final Map<String, dynamic> u = {
+    'event': 'auto', 'quests': true, 'leaderboard': true, 'multiplayer': true,
+    'reward_cost': 300, 'reward_percent': 10, 'reward_max_discount': 300, 'points_treasure': 25, 'points_section': 5, 'daily_cap': 150,
+    ...widget.live.universe,
+  };
+  late final Map<String, TextEditingController> _num = {
+    for (final k in ['reward_cost', 'reward_percent', 'reward_max_discount', 'points_treasure', 'points_section', 'daily_cap']) k: TextEditingController(text: '${u[k]}'),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    const labels = {
+      'reward_cost': 'Points for one coupon', 'reward_percent': 'Coupon % off (max 30)', 'reward_max_discount': 'Coupon max discount (Rs)',
+      'points_treasure': 'Points per hidden star', 'points_section': 'Points per new section', 'daily_cap': 'Max points per day',
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        const Text('Cosmic event: '),
+        DropdownButton<String>(
+          value: '${u['event']}',
+          items: const [
+            DropdownMenuItem(value: 'auto', child: Text('Auto (aurora at night, meteor showers by day)')),
+            DropdownMenuItem(value: 'none', child: Text('None')),
+            DropdownMenuItem(value: 'meteor', child: Text('Meteor shower')),
+            DropdownMenuItem(value: 'aurora', child: Text('Aurora')),
+            DropdownMenuItem(value: 'gold', child: Text('Golden sale sky (e.g. Eid sale)')),
+          ],
+          onChanged: (v) => setState(() => u['event'] = v),
+        ),
+      ]),
+      SwitchListTile(contentPadding: EdgeInsets.zero, value: u['quests'] != false, title: const Text('Quests, points & reward coupons'), onChanged: (v) => setState(() => u['quests'] = v)),
+      SwitchListTile(contentPadding: EdgeInsets.zero, value: u['leaderboard'] != false, title: const Text('Leaderboard (first names only, opt-out possible)'), onChanged: (v) => setState(() => u['leaderboard'] = v)),
+      SwitchListTile(contentPadding: EdgeInsets.zero, value: u['multiplayer'] != false, title: const Text('Multiplayer – see other readers live (emoji only, no chat)'), onChanged: (v) => setState(() => u['multiplayer'] = v)),
+      Wrap(spacing: 12, runSpacing: 12, children: [
+        for (final e in _num.entries)
+          SizedBox(width: 220, child: TextField(controller: e.value, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: labels[e.key], isDense: true))),
+      ]),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        onPressed: () => widget.onSave({...u, for (final e in _num.entries) e.key: int.tryParse(e.value.text.trim()) ?? u[e.key]}),
+        icon: const Icon(Icons.publish_rounded),
+        label: const Text('Save & publish game settings'),
+      ),
+    ]);
   }
 }

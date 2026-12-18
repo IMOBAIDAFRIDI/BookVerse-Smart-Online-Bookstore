@@ -101,7 +101,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
             ];
             return LayoutBuilder(
               builder: (context, box) => Stack(children: [
-                RobotWorld(title: cat?.name ?? 'Books', height: box.maxHeight, zones: zones, avatar: ref.watch(configProvider).worldAvatar),
+                RobotWorld(title: cat?.name ?? 'Books', height: box.maxHeight, zones: zones, avatar: ref.watch(configProvider).worldAvatar, scene: 'cat/${widget.slug}'),
                 Positioned(
                   top: 8,
                   right: 8,

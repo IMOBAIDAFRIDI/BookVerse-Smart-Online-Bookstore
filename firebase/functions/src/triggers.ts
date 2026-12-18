@@ -4,6 +4,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { db, messaging, notify, nowIso, REGION } from "./lib/core";
 import { EMAIL_SECRETS, queueEmail, sendQueued } from "./lib/email";
 import { primaryUrl } from "./domains";
+import { cleanupPresence } from "./world";
 
 const opts = { region: REGION };
 
@@ -14,6 +15,7 @@ export const onEmailQueued = onDocumentCreated({ ...opts, document: "emailLogs/{
 
 /** Hourly: email retries with backoff, abandoned-cart reminders, birthday offers. */
 export const hourlyJobs = onSchedule({ ...opts, schedule: "every 60 minutes", secrets: EMAIL_SECRETS }, async () => {
+  await cleanupPresence().catch((e) => console.warn("presence cleanup", e));
   const q = await db.collection("emailLogs").where("status", "==", "queued").limit(100).get();
   for (const d of q.docs) if ((d.data().next_attempt_ts ?? 0) <= Date.now()) await sendQueued(d.id, await primaryUrl());
 

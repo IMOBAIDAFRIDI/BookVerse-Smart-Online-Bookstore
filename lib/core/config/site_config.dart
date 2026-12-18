@@ -94,6 +94,8 @@ class SiteConfig {
   /// Navbar look: auto (follows the space style) | simple | dock | galaxy | planets | warp
   /// Robot World character: human | robot
   String get worldAvatar => _v(design, 'world_avatar', 'robot');
+  /// Universe World admin settings (event, quests, rewards, multiplayer…).
+  Map<String, dynamic> get universe => Map<String, dynamic>.from((design['universe'] as Map?) ?? const {});
   String get navStyle => _v(design, 'nav_style', 'auto');
   /// Footer look: auto | simple | galaxy | planets | warp
   String get footerStyle => _v(design, 'footer_style', 'auto');
