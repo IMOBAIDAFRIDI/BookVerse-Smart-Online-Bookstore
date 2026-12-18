@@ -201,7 +201,7 @@ export const adminResetPlayer = onCall(opts, async (req) => {
   return { ok: true };
 });
 
-/** Removes multiplayer presence older than 10 minutes (called hourly). */
+/** Presence docs are named <uid>_<device>. Removes multiplayer presence older than 10 minutes (called hourly). */
 export async function cleanupPresence() {
   const cutoff = Date.now() - 10 * 60_000;
   const old = await db.collection("worldPresence").where("t", "<", cutoff).limit(400).get();

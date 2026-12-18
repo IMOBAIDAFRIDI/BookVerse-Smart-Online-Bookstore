@@ -115,10 +115,14 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
   // multiplayer
   final Map<String, _Ghost> _ghosts = {};
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _presenceSub;
-  double _presenceT = 0, _lastPX = 1e9, _lastPZ = 1e9;
+  double _presenceT = 99, _lastPX = 1e9, _lastPZ = 1e9;
   int _emoji = 0;
   double _emojiT = 0;
   Map<String, dynamic> _uni = const {};
+  /// one presence doc per device, so the same account on phone + laptop shows twice
+  static final String _device = (math.Random().nextInt(1 << 30) + (1 << 30)).toRadixString(36);
+  bool _gameStarted = false;
+  String get _presenceId => '${ref.read(currentUserProvider)!.uid}_$_device';
   String _event = 'auto';
   /// planets floating above every district: (label, x, z, colour, ringed)
   final List<(String, double, double, Color, bool)> _planets = [];
@@ -148,7 +152,8 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
   bool get _signedIn => ref.read(currentUserProvider) != null;
 
   Future<void> _startGame() async {
-    if (!mounted || !_signedIn) return;
+    if (!mounted || !_signedIn || _gameStarted) return;
+    _gameStarted = true;
     final fns = ref.read(functionsProvider);
     try {
       if (_uni['quests'] != false) {
@@ -179,7 +184,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
 
   void _listenPresence() {
     if (!_signedIn || _uni['multiplayer'] == false || _presenceSub != null) return;
-    final me = ref.read(currentUserProvider)!.uid;
+    final me = _presenceId;
     _presenceSub = ref.read(firestoreProvider).collection('worldPresence').where('scene', isEqualTo: widget.scene).limit(25).snapshots().listen((snap) {
       final now = DateTime.now().millisecondsSinceEpoch;
       final seen = <String>{};
@@ -198,6 +203,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
           ..t = now;
       }
       _ghosts.removeWhere((k, _) => !seen.contains(k));
+      if (mounted) setState(() {});
     }, onError: (_) {});
   }
 
@@ -214,7 +220,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     final u = ref.read(currentUserProvider);
     if (u == null) return;
     final name = (u.displayName ?? 'Reader').split(' ').first.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), '');
-    ref.read(firestoreProvider).doc('worldPresence/${u.uid}').set({
+    ref.read(firestoreProvider).doc('worldPresence/$_presenceId').set({
       'x': double.parse(_x.clamp(-59.0, 59.0).toStringAsFixed(1)),
       'z': double.parse(_z.clamp(-59.0, 59.0).toStringAsFixed(1)),
       'scene': widget.scene.length > 60 ? widget.scene.substring(0, 60) : widget.scene,
@@ -787,7 +793,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     _tts.stop();
     _presenceSub?.cancel();
     final u = ref.read(currentUserProvider);
-    if (u != null && _presenceSub != null) ref.read(firestoreProvider).doc('worldPresence/${u.uid}').delete().catchError((_) {});
+    if (u != null && _presenceSub != null) ref.read(firestoreProvider).doc('worldPresence/${u.uid}_$_device').delete().catchError((_) {});
     _focus.dispose();
     _repaint.dispose();
     super.dispose();
@@ -800,6 +806,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     _uni = cfg.universe;
     _event = '${_uni['event'] ?? 'auto'}';
     _cartCount = ref.watch(cartCountProvider);
+    if (ref.watch(currentUserProvider) != null && !_gameStarted) WidgetsBinding.instance.addPostFrameCallback((_) => _startGame());
     final colors = spaceVariant.value.colors;
     return TickerMode(
       enabled: true,
@@ -838,6 +845,14 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text('⭐ ${_profile!['points']}  ·  🔥 ${(_profile!['quests'] as List).where((q) => (q as Map)['done'] == true).length}/${(_profile!['quests'] as List).length} quests', style: const TextStyle(color: Color(0xFFFDE68A), fontWeight: FontWeight.w800, fontSize: 12, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+                    ),
+                  if (_uni['multiplayer'] != false)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        _presenceSub == null ? '👥 Sign in to see other readers' : '👥 ${_ghosts.length + 1} online here',
+                        style: const TextStyle(color: Color(0xFF7DD3FC), fontWeight: FontWeight.w800, fontSize: 12, shadows: [Shadow(color: Colors.black, blurRadius: 4)]),
+                      ),
                     ),
                   Text(widget.title, style: TextStyle(color: Colors.white, fontSize: touch ? 16 : 22, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Color(0xAA000000), blurRadius: 8)])),
                   Text(touch ? 'Joystick to move · tap a portal · 🎤 say "go to search"' : 'WASD walk · Shift run · Space jump (×2 hover) · Enter open · V talk · C camera · Q/E turn · G game menu',

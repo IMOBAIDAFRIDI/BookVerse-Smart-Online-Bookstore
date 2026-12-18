@@ -126,8 +126,8 @@ service cloud.firestore {
     // live positions of other readers: own doc only, fixed fields, no free text (no chat)
     match /worldPresence/{u} {
       allow read: if signedIn();
-      allow delete: if signedIn() && me() == u;
-      allow create, update: if signedIn() && me() == u
+      allow delete: if signedIn() && u.matches(me() + '_[a-z0-9]{6,8}');
+      allow create, update: if signedIn() && u.matches(me() + '_[a-z0-9]{6,8}')
         && request.resource.data.keys().hasOnly(['x', 'z', 'scene', 'color', 'emoji', 't', 'name'])
         && request.resource.data.x is number && request.resource.data.x >= -60 && request.resource.data.x <= 60
         && request.resource.data.z is number && request.resource.data.z >= -60 && request.resource.data.z <= 60
