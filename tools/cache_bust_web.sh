@@ -10,3 +10,5 @@ sed -i "s#src=\"flutter_bootstrap.js\"#src=\"flutter_bootstrap.$V.js\"#" index.h
 echo "cache-busted build $V"
 # start downloading the app code immediately, in parallel with the loader
 sed -i "s#</head>#  <link rel=\"preload\" href=\"main.$V.dart.js\" as=\"script\">\n</head>#" index.html
+# never register Flutter's (deprecated) service worker – it only delays start-up
+sed -i 's#serviceWorkerSettings: {#serviceWorkerSettings: null \&\& {#' "flutter_bootstrap.$V.js"

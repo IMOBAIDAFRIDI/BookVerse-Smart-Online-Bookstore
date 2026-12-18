@@ -1,6 +1,23 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <script>
+    // Remove any service worker / offline cache left by an older version of the
+    // site so phones always load the newest build (reloads once if one was found).
+    (function () {
+      try {
+        if ('caches' in window) caches.keys().then(function (k) { k.forEach(function (n) { caches.delete(n); }); });
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            if (!regs.length) return;
+            Promise.all(regs.map(function (r) { return r.unregister(); })).then(function () {
+              if (!sessionStorage.getItem('bv_sw_cleared')) { sessionStorage.setItem('bv_sw_cleared', '1'); location.reload(); }
+            });
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
   <!--
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.
