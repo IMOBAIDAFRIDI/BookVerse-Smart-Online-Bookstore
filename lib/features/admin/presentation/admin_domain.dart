@@ -33,6 +33,7 @@ class _AdminDomainScreenState extends ConsumerState<AdminDomainScreen> {
   final _name = TextEditingController();
   final _title = TextEditingController();
   bool _busy = false;
+  bool _matchAddress = true;
   String? _error;
   Timer? _poll;
 
@@ -76,6 +77,10 @@ class _AdminDomainScreenState extends ConsumerState<AdminDomainScreen> {
   Future<void> _refreshStatus() => _run(() async {
     final r = Map<String, dynamic>.from(await _call('adminDomainStatus') as Map);
     setState(() => _overview = {...?_overview, 'pending': r['pending']});
+    if (r['activated'] == true) {
+      final o = Map<String, dynamic>.from(await _call('adminDomainOverview') as Map);
+      setState(() => _overview = o);
+    }
     _poll?.cancel();
     final p = r['pending'] as Map?;
     if (p != null && p['status'] == 'verifying') _poll = Timer(const Duration(seconds: 45), _refreshStatus);
@@ -206,17 +211,34 @@ class _AdminDomainScreenState extends ConsumerState<AdminDomainScreen> {
           FilledButton.tonalIcon(
             onPressed: _busy
                 ? null
-                : () => _run(() async {
-                    final repo = ref.read(cmsRepositoryProvider);
-                    await repo.saveSection('branding', {...cfg.branding, 'app_name': _title.text.trim()});
-                    await repo.publish(note: 'Website title → ${_title.text.trim()}');
+                : () async {
+                    await _run(() async {
+                      final repo = ref.read(cmsRepositoryProvider);
+                      await repo.saveSection('branding', {...cfg.branding, 'app_name': _title.text.trim()});
+                      await repo.publish(note: 'Website title → ${_title.text.trim()}');
+                      if (_matchAddress && !inProgress) {
+                        final r = Map<String, dynamic>.from(await _call('adminDomainFromTitle', {'title': _title.text.trim()}) as Map);
+                        if (r['pending'] != null) setState(() => _overview = {...?_overview, 'pending': r['pending']});
+                      }
+                    });
                     if (!context.mounted) return;
-                    showAppSnack(context, 'Title updated everywhere');
-                  }),
+                    showAppSnack(context, _error == null ? (_matchAddress && !inProgress ? 'Title updated – the matching web address is being set up and switches automatically once HTTPS works' : 'Title updated everywhere') : _error!, error: _error != null);
+                    if (_error == null && _matchAddress) await _refreshStatus();
+                  },
             icon: const Icon(Icons.publish_rounded),
-            label: const Text('Save & publish title'),
+            label: Text(_matchAddress && !inProgress ? 'Save title & change address' : 'Save & publish title'),
           ),
         ]),
+        const SizedBox(height: 6),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _matchAddress && !inProgress,
+          onChanged: inProgress ? null : (v) => setState(() => _matchAddress = v ?? false),
+          title: const Text('Also change the website address to match the name'),
+          subtitle: Text(inProgress
+              ? 'An address change is already in progress below.'
+              : 'Example: “Kitab Ghar” → kitabghar.web.app (or the closest free name). The current address keeps working and forwards visitors once the new one works over HTTPS.'),
+        ),
       ]),
       const SizedBox(height: 16),
       // ---------------------------------------------------------------- current
@@ -286,7 +308,7 @@ class _AdminDomainScreenState extends ConsumerState<AdminDomainScreen> {
       // ---------------------------------------------------------------- pending
       if (inProgress) ...[
         const SizedBox(height: 16),
-        card('New address: ${p['url']}', 'The current address stays active until the new one is verified and works over HTTPS.', [
+        card('New address: ${p['url']}', p['auto_activate'] == true ? 'Switches automatically as soon as it is verified and works over HTTPS (checked every few minutes, even if you close this page).' : 'The current address stays active until the new one is verified and works over HTTPS.', [
           _fromTo('${p['from_url']}', '${p['url']}'),
           const SizedBox(height: 12),
           _StatusRow('Domain connected', p['host_state'] == 'HOST_ACTIVE', '${p['host_state'] ?? 'checking…'}'),

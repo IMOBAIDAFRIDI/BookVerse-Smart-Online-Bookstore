@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/site_config.dart';
+import '../../../core/services/firebase_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
@@ -253,7 +254,46 @@ class _BrandingTabState extends ConsumerState<_BrandingTab> {
           _image('splash_logo_url', 'Splash screen logo (optional, uses the logo otherwise)'),
         ]),
         const SizedBox(height: 12),
-        _saveButton(context, ref, 'branding', () => {for (final e in _b.entries) e.key: e.value.text.trim()}),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.tonalIcon(
+            icon: const Icon(Icons.publish_rounded),
+            label: const Text('Save & publish'),
+            onPressed: () async {
+              final before = widget.c.appName;
+              final value = {for (final e in _b.entries) e.key: e.value.text.trim()};
+              await _act(context, () async {
+                final repo = ref.read(cmsRepositoryProvider);
+                await repo.saveSection('branding', value);
+                await repo.publish(note: 'Updated branding');
+              }, 'Saved and live on the website and app');
+              final name = value['app_name'] ?? '';
+              if (name.isEmpty || name == before || !context.mounted) return;
+              // the name changed → offer to move the web address to match it
+              final fns = ref.read(functionsProvider);
+              Map preview;
+              try {
+                preview = await callFn(fns, 'adminDomainFromTitle', {'title': name, 'preview': true}) as Map;
+              } catch (_) {
+                return; // no matching free address – the admin can pick one in Website address
+              }
+              if (preview['unchanged'] == true || !context.mounted) return;
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('Change the website address too?'),
+                  content: Text('The store is now called “$name”.\n\n${preview['current_url']}  →  ${preview['proposed_url']}\n\nThe current address keeps working and forwards visitors to the same pages once the new one works over HTTPS.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep current address')),
+                    FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Change address')),
+                  ],
+                ),
+              );
+              if (ok != true || !context.mounted) return;
+              await _act(context, () => callFn(fns, 'adminDomainFromTitle', {'title': name}), 'New address is being set up – it switches automatically when ready (Admin → Website address)');
+            },
+          ),
+        ),
       ]),
       _Section(title: 'Splash screen', subtitle: 'Animated intro on every launch of the website and app', children: [
         SwitchListTile(contentPadding: EdgeInsets.zero, value: _splashOn, onChanged: (v) => setState(() => _splashOn = v), title: const Text('Show the splash screen')),

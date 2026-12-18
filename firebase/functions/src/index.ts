@@ -11,4 +11,4 @@ export { onEmailQueued, hourlyJobs, onNotificationCreated, onBookUpdated, onRevi
 export { assistant } from "./assistant";
 export { requestRefund, quoteRefundRequest, adminResolveRefund } from "./refunds";
 export { adminPublishConfig, adminRollbackConfig } from "./cms";
-export { adminDomainOverview, adminDomainCheck, adminDomainStart, adminDomainStatus, adminDomainActivate, adminDomainCancel } from "./domains";
+export { adminDomainOverview, adminDomainCheck, adminDomainStart, adminDomainStatus, adminDomainActivate, adminDomainCancel, adminDomainFromTitle, domainAutoActivate } from "./domains";

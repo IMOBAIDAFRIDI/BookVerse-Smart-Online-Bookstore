@@ -15,7 +15,8 @@
 // over HTTPS; only then may it be activated. Every call re-checks admin rights,
 // every change is audit-logged.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { audit, db, fail, nowIso, REGION, requireAdmin } from "./lib/core";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { audit, db, fail, isAdminUid, nowIso, REGION, requireAdmin } from "./lib/core";
 import { APP_URL } from "./lib/email";
 
 const opts = { region: REGION, timeoutSeconds: 300 };
@@ -147,10 +148,7 @@ export const adminDomainCheck = onCall(opts, async (req) => {
   return { ok: a.available, host, reason: a.reason, current_url: s.primary_url, proposed_url: `https://${host}`, kind };
 });
 
-export const adminDomainStart = onCall(opts, async (req) => {
-  const actor = await requireAdmin(req);
-  const { kind, name, host } = normaliseAddress(req.data?.kind, req.data?.name);
-  if (String(req.data?.confirm_host ?? "") !== host) throw fail("CONFIRM", "Type the new address to confirm the change", "invalid-argument");
+async function startChange(actor: string, kind: Kind, name: string, host: string, autoActivate: boolean) {
   const s = await state();
   if (s.pending && !["cancelled", "active"].includes(s.pending.status)) throw fail("PENDING", "Finish or cancel the address change already in progress");
   const a = await availability(kind, name, host, s.primary_site);
@@ -176,9 +174,54 @@ export const adminDomainStart = onCall(opts, async (req) => {
     if (r.status >= 300) throw fail("HOSTING_ERROR", r.json?.error?.message ?? "Could not connect the domain");
   }
   await addAuthorizedDomain(host).catch((e) => console.warn("auth domains", e));
-  const pending = { kind, name, host, site, url: `https://${host}`, status: "verifying", requested_by: actor, requested_at: nowIso(), from_url: s.primary_url, from_site: s.primary_site };
+  const pending = { kind, name, host, site, url: `https://${host}`, status: "verifying", auto_activate: autoActivate, requested_by: actor, requested_at: nowIso(), from_url: s.primary_url, from_site: s.primary_site };
   await db.doc(DOC).set({ primary_url: s.primary_url, primary_site: s.primary_site, pending }, { merge: true });
   await audit(actor, "domain.start", "domain", host, { url: s.primary_url }, pending);
+  return pending;
+}
+
+export const adminDomainStart = onCall(opts, async (req) => {
+  const actor = await requireAdmin(req);
+  const { kind, name, host } = normaliseAddress(req.data?.kind, req.data?.name);
+  if (String(req.data?.confirm_host ?? "") !== host) throw fail("CONFIRM", "Type the new address to confirm the change", "invalid-argument");
+  const pending = await startChange(actor, kind, name, host, req.data?.auto_activate === true);
+  return { ok: true, pending };
+});
+
+/** Turns a store name into .web.app name candidates: "Kitab Ghar" → kitabghar, kitab-ghar, kitabghar-store … */
+export function slugCandidates(title: string): string[] {
+  const words = String(title ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s-]/g, " ").split(/[\s-]+/).filter(Boolean);
+  if (!words.length) return [];
+  const joined = words.join(""), dashed = words.join("-");
+  const out: string[] = [];
+  const add = (v: string) => {
+    const x = v.replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 30).replace(/-$/, "");
+    if (x.length >= 6 && SITE_ID.test(x) && !x.includes("--") && !out.includes(x)) out.push(x);
+  };
+  for (const base of [joined, dashed]) {
+    add(base);
+    for (const suf of ["store", "books", "pk", "online", "shop"]) add(`${base}-${suf}`);
+  }
+  for (let i = 1; i <= 9; i++) add(`${joined}-${i}`);
+  return out;
+}
+
+/** Name changed in the admin panel → find a free matching .web.app address and move the store there automatically. */
+export const adminDomainFromTitle = onCall(opts, async (req) => {
+  const actor = await requireAdmin(req);
+  const title = String(req.data?.title ?? "").trim();
+  const cands = slugCandidates(title);
+  if (!cands.length) throw fail("BAD_NAME", "The name needs some English letters or numbers to build an address from", "invalid-argument");
+  const s = await state();
+  if (cands.some((c) => `${c}.web.app` === s.primary_host)) return { ok: true, unchanged: true, url: s.primary_url };
+  let chosen: string | null = null;
+  for (const c of cands) {
+    const a = await availability("firebase", c, `${c}.web.app`, s.primary_site);
+    if (a.available) { chosen = c; break; }
+  }
+  if (!chosen) throw fail("UNAVAILABLE", "No matching .web.app address is free – choose one manually below");
+  if (req.data?.preview === true) return { ok: true, preview: true, host: `${chosen}.web.app`, current_url: s.primary_url, proposed_url: `https://${chosen}.web.app` };
+  const pending = await startChange(actor, "firebase", chosen, `${chosen}.web.app`, true);
   return { ok: true, pending };
 });
 
@@ -221,19 +264,16 @@ export const adminDomainStatus = onCall(opts, async (req) => {
   const p = s.pending;
   if (!p || ["cancelled", "active"].includes(p.status)) return { pending: p ?? null };
   const st = await inspect(p);
+  if (st.verified && p.auto_activate) {
+    await activate(await requireAdmin(req), s, p, st);
+    return { pending: { ...p, ...st, status: "active" }, activated: true };
+  }
   const next = { ...p, ...st, status: st.verified ? "verified" : "verifying" };
   await db.doc(DOC).set({ pending: next }, { merge: true });
   return { pending: next };
 });
 
-export const adminDomainActivate = onCall(opts, async (req) => {
-  const actor = await requireAdmin(req);
-  const s = await state();
-  const p = s.pending;
-  if (!p || p.status === "cancelled" || p.status === "active") throw fail("NO_PENDING", "There is no address change to activate");
-  // never trust the stored flag – verify again right now
-  const st = await inspect(p);
-  if (!st.verified) throw fail("NOT_VERIFIED", `The new address is not ready yet: ${st.https_detail}`);
+async function activate(actor: string, s: Awaited<ReturnType<typeof state>>, p: any, st: any) {
   const fromUrl = s.primary_url, fromHost = s.primary_host, fromSite = s.primary_site;
   const newUrl = `https://${p.host}`;
 
@@ -263,6 +303,35 @@ export const adminDomainActivate = onCall(opts, async (req) => {
   if ((await draft.get()).exists) await draft.set({ domain }, { merge: true });
   await audit(actor, "domain.activate", "domain", p.host, { url: fromUrl }, { url: newUrl });
   return { ok: true, primary_url: newUrl, redirected_from: fromUrl };
+}
+
+export const adminDomainActivate = onCall(opts, async (req) => {
+  const actor = await requireAdmin(req);
+  const s = await state();
+  const p = s.pending;
+  if (!p || p.status === "cancelled" || p.status === "active") throw fail("NO_PENDING", "There is no address change to activate");
+  // never trust the stored flag – verify again right now
+  const st = await inspect(p);
+  if (!st.verified) throw fail("NOT_VERIFIED", `The new address is not ready yet: ${st.https_detail}`);
+  return activate(actor, s, p, st);
+});
+
+/** Auto-activation (name-driven renames): runs every 5 minutes until the new address works over HTTPS. */
+export const domainAutoActivate = onSchedule({ region: REGION, schedule: "every 5 minutes", timeoutSeconds: 300 }, async () => {
+  const s = await state();
+  const p = s.pending;
+  if (!p || p.status !== "verifying" && p.status !== "verified" || !p.auto_activate) return;
+  // the admin who started it must still be an administrator
+  if (!(await isAdminUid(p.requested_by))) {
+    await db.doc(DOC).set({ pending: { ...p, auto_activate: false, note: "Requester is no longer an administrator" } }, { merge: true });
+    return;
+  }
+  const st = await inspect(p);
+  if (!st.verified) {
+    await db.doc(DOC).set({ pending: { ...p, ...st } }, { merge: true });
+    return;
+  }
+  await activate(p.requested_by, s, p, st);
 });
 
 export const adminDomainCancel = onCall(opts, async (req) => {

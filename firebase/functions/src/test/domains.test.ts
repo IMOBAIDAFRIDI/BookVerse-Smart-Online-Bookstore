@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { normaliseAddress } from "../domains";
+import { normaliseAddress, slugCandidates } from "../domains";
 
 describe("normaliseAddress", () => {
   it("accepts a free web.app name and builds the host", () => {
@@ -19,5 +19,23 @@ describe("normaliseAddress", () => {
   });
   it("rejects unknown kinds", () => {
     assert.throws(() => normaliseAddress("ftp", "kitabghar"));
+  });
+});
+
+describe("slugCandidates", () => {
+  it("builds .web.app names from a store title", () => {
+    const c = slugCandidates("Kitab Ghar");
+    assert.equal(c[0], "kitabghar");
+    assert.ok(c.includes("kitab-ghar"));
+    assert.ok(c.includes("kitabghar-store"));
+    for (const x of c) assert.doesNotThrow(() => normaliseAddress("firebase", x));
+  });
+  it("pads short names and drops symbols", () => {
+    const c = slugCandidates("B&V");
+    assert.ok(c.length > 0);
+    assert.ok(c.every((x) => x.length >= 6));
+  });
+  it("returns nothing for names without latin letters", () => {
+    assert.deepEqual(slugCandidates("کتاب گھر"), []);
   });
 });
