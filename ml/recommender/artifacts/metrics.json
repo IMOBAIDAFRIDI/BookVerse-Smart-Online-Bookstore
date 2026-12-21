@@ -1,0 +1,35 @@
+{
+ "data": "SYNTHETIC fixture \u2013 pipeline check only, not real readers",
+ "results": {
+  "returning_users_time_split": {
+   "baseline": {
+    "top1": 0.5425925925925926,
+    "top3": 0.8851851851851852,
+    "ndcg@3": 0.7560773650396919,
+    "n": 540
+   },
+   "model": {
+    "top1": 0.5314814814814814,
+    "top3": 0.8814814814814815,
+    "ndcg@3": 0.7486699576322845,
+    "n": 540
+   }
+  },
+  "new_users": {
+   "baseline": {
+    "top1": 0.5433333333333333,
+    "top3": 0.7866666666666666,
+    "ndcg@3": 0.686821625595243,
+    "n": 300
+   },
+   "model": {
+    "top1": 0.55,
+    "top3": 0.79,
+    "ndcg@3": 0.6944402206666721,
+    "n": 300
+   }
+  }
+ },
+ "accepted": false,
+ "note": "An explicit request in the session always overrides the ranking (enforced in the app)."
+}

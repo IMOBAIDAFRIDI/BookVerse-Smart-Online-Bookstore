@@ -1,0 +1,4 @@
+# isolated training environment (not shipped with the app)
+scikit-learn==1.6.1
+numpy==2.2.6
+pytest==8.3.5

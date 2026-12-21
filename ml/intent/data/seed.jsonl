@@ -1,0 +1,107 @@
+{"text": "search for python books", "intent": "search", "lang": "en", "group": "search-0", "source": "seed-authored", "reviewed": false}
+{"text": "find books about python", "intent": "search", "lang": "en", "group": "search-0", "source": "seed-authored", "reviewed": false}
+{"text": "python ki books dhundo", "intent": "search", "lang": "roman_ur", "group": "search-0", "source": "seed-authored", "reviewed": false}
+{"text": "پائتھن کی کتابیں تلاش کرو", "intent": "search", "lang": "ur", "group": "search-0", "source": "seed-authored", "reviewed": false}
+{"text": "look for sherlock holmes", "intent": "search", "lang": "en", "group": "search-1", "source": "seed-authored", "reviewed": false}
+{"text": "sherlock holmes dhoondo", "intent": "search", "lang": "en", "group": "search-1", "source": "seed-authored", "reviewed": false}
+{"text": "شرلاک ہومز تلاش کرو", "intent": "search", "lang": "ur", "group": "search-1", "source": "seed-authored", "reviewed": false}
+{"text": "search java", "intent": "search", "lang": "en", "group": "search-2", "source": "seed-authored", "reviewed": false}
+{"text": "java search karo", "intent": "search", "lang": "roman_ur", "group": "search-2", "source": "seed-authored", "reviewed": false}
+{"text": "جاوا سرچ کرو", "intent": "search", "lang": "ur", "group": "search-2", "source": "seed-authored", "reviewed": false}
+{"text": "recommend me a book", "intent": "recommend", "lang": "en", "group": "recommend-0", "source": "seed-authored", "reviewed": false}
+{"text": "koi acchi kitab batao", "intent": "recommend", "lang": "roman_ur", "group": "recommend-0", "source": "seed-authored", "reviewed": false}
+{"text": "مجھے کوئی کتاب تجویز کرو", "intent": "recommend", "lang": "ur", "group": "recommend-0", "source": "seed-authored", "reviewed": false}
+{"text": "suggest something to read", "intent": "recommend", "lang": "en", "group": "recommend-0", "source": "seed-authored", "reviewed": false}
+{"text": "mujhe java programming seekhni hai", "intent": "recommend", "lang": "roman_ur", "group": "recommend-1", "source": "seed-authored", "reviewed": false}
+{"text": "i want to learn java programming", "intent": "recommend", "lang": "en", "group": "recommend-1", "source": "seed-authored", "reviewed": false}
+{"text": "مجھے جاوا سیکھنی ہے", "intent": "recommend", "lang": "ur", "group": "recommend-1", "source": "seed-authored", "reviewed": false}
+{"text": "what should i read next", "intent": "recommend", "lang": "en", "group": "recommend-2", "source": "seed-authored", "reviewed": false}
+{"text": "ab kya parhun", "intent": "recommend", "lang": "en", "group": "recommend-2", "source": "seed-authored", "reviewed": false}
+{"text": "اب کیا پڑھوں", "intent": "recommend", "lang": "ur", "group": "recommend-2", "source": "seed-authored", "reviewed": false}
+{"text": "mujhe horror books ke section mein le chalo", "intent": "go_section", "lang": "roman_ur", "group": "go_section-0", "source": "seed-authored", "reviewed": false}
+{"text": "take me to the horror section", "intent": "go_section", "lang": "en", "group": "go_section-0", "source": "seed-authored", "reviewed": false}
+{"text": "ہارر سیکشن میں لے چلو", "intent": "go_section", "lang": "ur", "group": "go_section-0", "source": "seed-authored", "reviewed": false}
+{"text": "go to horror", "intent": "go_section", "lang": "en", "group": "go_section-0", "source": "seed-authored", "reviewed": false}
+{"text": "open the romance section", "intent": "go_section", "lang": "en", "group": "go_section-1", "source": "seed-authored", "reviewed": false}
+{"text": "romance wale section par jao", "intent": "go_section", "lang": "roman_ur", "group": "go_section-1", "source": "seed-authored", "reviewed": false}
+{"text": "رومانس سیکشن کھولو", "intent": "go_section", "lang": "ur", "group": "go_section-1", "source": "seed-authored", "reviewed": false}
+{"text": "show me history books section", "intent": "go_section", "lang": "en", "group": "go_section-2", "source": "seed-authored", "reviewed": false}
+{"text": "history section dikhao", "intent": "go_section", "lang": "en", "group": "go_section-2", "source": "seed-authored", "reviewed": false}
+{"text": "تاریخ کا سیکشن دکھاؤ", "intent": "go_section", "lang": "ur", "group": "go_section-2", "source": "seed-authored", "reviewed": false}
+{"text": "ye book uthao", "intent": "pick_up", "lang": "roman_ur", "group": "pick_up-0", "source": "seed-authored", "reviewed": false}
+{"text": "pick up this book", "intent": "pick_up", "lang": "en", "group": "pick_up-0", "source": "seed-authored", "reviewed": false}
+{"text": "یہ کتاب اٹھاؤ", "intent": "pick_up", "lang": "ur", "group": "pick_up-0", "source": "seed-authored", "reviewed": false}
+{"text": "grab that book", "intent": "pick_up", "lang": "en", "group": "pick_up-0", "source": "seed-authored", "reviewed": false}
+{"text": "take the book from the shelf", "intent": "pick_up", "lang": "en", "group": "pick_up-1", "source": "seed-authored", "reviewed": false}
+{"text": "shelf se kitab utaro", "intent": "pick_up", "lang": "roman_ur", "group": "pick_up-1", "source": "seed-authored", "reviewed": false}
+{"text": "شیلف سے کتاب اتارو", "intent": "pick_up", "lang": "ur", "group": "pick_up-1", "source": "seed-authored", "reviewed": false}
+{"text": "chair par baitho", "intent": "sit", "lang": "roman_ur", "group": "sit-0", "source": "seed-authored", "reviewed": false}
+{"text": "sit on a chair", "intent": "sit", "lang": "en", "group": "sit-0", "source": "seed-authored", "reviewed": false}
+{"text": "کرسی پر بیٹھو", "intent": "sit", "lang": "ur", "group": "sit-0", "source": "seed-authored", "reviewed": false}
+{"text": "find a seat", "intent": "sit", "lang": "en", "group": "sit-0", "source": "seed-authored", "reviewed": false}
+{"text": "ye book uthao aur chair par baitho", "intent": "sit", "lang": "roman_ur", "group": "sit-1", "source": "seed-authored", "reviewed": false}
+{"text": "pick up the book and sit down", "intent": "sit", "lang": "en", "group": "sit-1", "source": "seed-authored", "reviewed": false}
+{"text": "کتاب اٹھا کر بیٹھ جاؤ", "intent": "sit", "lang": "ur", "group": "sit-1", "source": "seed-authored", "reviewed": false}
+{"text": "open the book", "intent": "read", "lang": "en", "group": "read-0", "source": "seed-authored", "reviewed": false}
+{"text": "kitab kholo", "intent": "read", "lang": "roman_ur", "group": "read-0", "source": "seed-authored", "reviewed": false}
+{"text": "کتاب کھولو", "intent": "read", "lang": "ur", "group": "read-0", "source": "seed-authored", "reviewed": false}
+{"text": "start reading", "intent": "read", "lang": "en", "group": "read-0", "source": "seed-authored", "reviewed": false}
+{"text": "let me read it myself", "intent": "read", "lang": "en", "group": "read-1", "source": "seed-authored", "reviewed": false}
+{"text": "main khud parhunga", "intent": "read", "lang": "roman_ur", "group": "read-1", "source": "seed-authored", "reviewed": false}
+{"text": "میں خود پڑھوں گا", "intent": "read", "lang": "ur", "group": "read-1", "source": "seed-authored", "reviewed": false}
+{"text": "continue my last book", "intent": "resume", "lang": "en", "group": "resume-0", "source": "seed-authored", "reviewed": false}
+{"text": "pichli kitab wahan se shuru karo", "intent": "resume", "lang": "roman_ur", "group": "resume-0", "source": "seed-authored", "reviewed": false}
+{"text": "میری پچھلی کتاب جاری رکھو", "intent": "resume", "lang": "ur", "group": "resume-0", "source": "seed-authored", "reviewed": false}
+{"text": "resume reading", "intent": "resume", "lang": "en", "group": "resume-0", "source": "seed-authored", "reviewed": false}
+{"text": "where did i stop", "intent": "resume", "lang": "en", "group": "resume-1", "source": "seed-authored", "reviewed": false}
+{"text": "main kahan ruka tha", "intent": "resume", "lang": "roman_ur", "group": "resume-1", "source": "seed-authored", "reviewed": false}
+{"text": "میں کہاں رکا تھا", "intent": "resume", "lang": "ur", "group": "resume-1", "source": "seed-authored", "reviewed": false}
+{"text": "read it to me", "intent": "narrate", "lang": "en", "group": "narrate-0", "source": "seed-authored", "reviewed": false}
+{"text": "mujhe parh kar sunao", "intent": "narrate", "lang": "roman_ur", "group": "narrate-0", "source": "seed-authored", "reviewed": false}
+{"text": "مجھے پڑھ کر سناؤ", "intent": "narrate", "lang": "ur", "group": "narrate-0", "source": "seed-authored", "reviewed": false}
+{"text": "read aloud", "intent": "narrate", "lang": "en", "group": "narrate-0", "source": "seed-authored", "reviewed": false}
+{"text": "read me a story", "intent": "narrate", "lang": "en", "group": "narrate-1", "source": "seed-authored", "reviewed": false}
+{"text": "koi kahani sunao", "intent": "narrate", "lang": "en", "group": "narrate-1", "source": "seed-authored", "reviewed": false}
+{"text": "کوئی کہانی سناؤ", "intent": "narrate", "lang": "ur", "group": "narrate-1", "source": "seed-authored", "reviewed": false}
+{"text": "mujhe ye chapter urdu mein samjhao", "intent": "explain", "lang": "roman_ur", "group": "explain-0", "source": "seed-authored", "reviewed": false}
+{"text": "explain this chapter in urdu", "intent": "explain", "lang": "en", "group": "explain-0", "source": "seed-authored", "reviewed": false}
+{"text": "یہ باب اردو میں سمجھاؤ", "intent": "explain", "lang": "ur", "group": "explain-0", "source": "seed-authored", "reviewed": false}
+{"text": "summarize this chapter", "intent": "explain", "lang": "en", "group": "explain-1", "source": "seed-authored", "reviewed": false}
+{"text": "is chapter ka khulasa batao", "intent": "explain", "lang": "roman_ur", "group": "explain-1", "source": "seed-authored", "reviewed": false}
+{"text": "اس باب کا خلاصہ بتاؤ", "intent": "explain", "lang": "ur", "group": "explain-1", "source": "seed-authored", "reviewed": false}
+{"text": "what does this page mean", "intent": "explain", "lang": "en", "group": "explain-1", "source": "seed-authored", "reviewed": false}
+{"text": "take me somewhere peaceful", "intent": "switch_scene", "lang": "en", "group": "switch_scene-0", "source": "seed-authored", "reviewed": false}
+{"text": "kisi pur sukoon jagah le chalo", "intent": "switch_scene", "lang": "roman_ur", "group": "switch_scene-0", "source": "seed-authored", "reviewed": false}
+{"text": "کسی پرسکون جگہ لے چلو", "intent": "switch_scene", "lang": "ur", "group": "switch_scene-0", "source": "seed-authored", "reviewed": false}
+{"text": "change the environment", "intent": "switch_scene", "lang": "en", "group": "switch_scene-0", "source": "seed-authored", "reviewed": false}
+{"text": "i want the rainy cafe", "intent": "switch_scene", "lang": "en", "group": "switch_scene-1", "source": "seed-authored", "reviewed": false}
+{"text": "rainy cafe mein parhna hai", "intent": "switch_scene", "lang": "roman_ur", "group": "switch_scene-1", "source": "seed-authored", "reviewed": false}
+{"text": "بارش والے کیفے میں لے چلو", "intent": "switch_scene", "lang": "ur", "group": "switch_scene-1", "source": "seed-authored", "reviewed": false}
+{"text": "switch to japanese garden", "intent": "switch_scene", "lang": "en", "group": "switch_scene-2", "source": "seed-authored", "reviewed": false}
+{"text": "japani bagh mein le chalo", "intent": "switch_scene", "lang": "roman_ur", "group": "switch_scene-2", "source": "seed-authored", "reviewed": false}
+{"text": "جاپانی باغ میں لے چلو", "intent": "switch_scene", "lang": "ur", "group": "switch_scene-2", "source": "seed-authored", "reviewed": false}
+{"text": "stop", "intent": "stop", "lang": "en", "group": "stop-0", "source": "seed-authored", "reviewed": false}
+{"text": "ruk jao", "intent": "stop", "lang": "roman_ur", "group": "stop-0", "source": "seed-authored", "reviewed": false}
+{"text": "رکو", "intent": "stop", "lang": "ur", "group": "stop-0", "source": "seed-authored", "reviewed": false}
+{"text": "cancel that", "intent": "stop", "lang": "en", "group": "stop-0", "source": "seed-authored", "reviewed": false}
+{"text": "stop walking", "intent": "stop", "lang": "en", "group": "stop-1", "source": "seed-authored", "reviewed": false}
+{"text": "chalna band karo", "intent": "stop", "lang": "roman_ur", "group": "stop-1", "source": "seed-authored", "reviewed": false}
+{"text": "چلنا بند کرو", "intent": "stop", "lang": "ur", "group": "stop-1", "source": "seed-authored", "reviewed": false}
+{"text": "never mind", "intent": "stop", "lang": "en", "group": "stop-1", "source": "seed-authored", "reviewed": false}
+{"text": "buy this book", "intent": "purchase", "lang": "en", "group": "purchase-0", "source": "seed-authored", "reviewed": false}
+{"text": "ye kitab khareedni hai", "intent": "purchase", "lang": "roman_ur", "group": "purchase-0", "source": "seed-authored", "reviewed": false}
+{"text": "یہ کتاب خریدنی ہے", "intent": "purchase", "lang": "ur", "group": "purchase-0", "source": "seed-authored", "reviewed": false}
+{"text": "add it to my cart", "intent": "purchase", "lang": "en", "group": "purchase-0", "source": "seed-authored", "reviewed": false}
+{"text": "i want the pdf", "intent": "purchase", "lang": "en", "group": "purchase-1", "source": "seed-authored", "reviewed": false}
+{"text": "pdf khareedo", "intent": "purchase", "lang": "en", "group": "purchase-1", "source": "seed-authored", "reviewed": false}
+{"text": "پی ڈی ایف خریدنی ہے", "intent": "purchase", "lang": "ur", "group": "purchase-1", "source": "seed-authored", "reviewed": false}
+{"text": "buy the hard copy", "intent": "purchase", "lang": "en", "group": "purchase-1", "source": "seed-authored", "reviewed": false}
+{"text": "what is the weather today", "intent": "unknown", "lang": "en", "group": "unknown-0", "source": "seed-authored", "reviewed": false}
+{"text": "aaj mausam kaisa hai", "intent": "unknown", "lang": "roman_ur", "group": "unknown-0", "source": "seed-authored", "reviewed": false}
+{"text": "آج موسم کیسا ہے", "intent": "unknown", "lang": "ur", "group": "unknown-0", "source": "seed-authored", "reviewed": false}
+{"text": "tell me a joke", "intent": "unknown", "lang": "en", "group": "unknown-1", "source": "seed-authored", "reviewed": false}
+{"text": "koi latifa sunao", "intent": "unknown", "lang": "en", "group": "unknown-1", "source": "seed-authored", "reviewed": false}
+{"text": "کوئی لطیفہ سناؤ", "intent": "unknown", "lang": "ur", "group": "unknown-1", "source": "seed-authored", "reviewed": false}
+{"text": "don't buy anything", "intent": "unknown", "lang": "en", "group": "unknown-2", "source": "seed-authored", "reviewed": false}
+{"text": "kuch mat khareedo", "intent": "unknown", "lang": "roman_ur", "group": "unknown-2", "source": "seed-authored", "reviewed": false}
+{"text": "کچھ مت خریدو", "intent": "unknown", "lang": "ur", "group": "unknown-2", "source": "seed-authored", "reviewed": false}

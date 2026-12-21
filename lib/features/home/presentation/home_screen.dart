@@ -13,6 +13,7 @@ import 'home_layouts.dart';
 import 'space_home.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
 import 'robot_world.dart';
+import 'librarian_flow.dart';
 import '../../../core/animations/space_fx.dart';
 import '../../../core/animations/card_fx.dart';
 import 'package:material_ui/material_ui.dart';
@@ -175,16 +176,21 @@ class HomeScreen extends ConsumerWidget {
         child: CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: _Header()),
-            if (spaceMode != null && ref.watch(classicHomeProvider))
-              SliverToBoxAdapter(
-                child: Center(
-                  child: FilledButton.tonalIcon(
-                    onPressed: () => ref.read(classicHomeProvider.notifier).set(false),
-                    icon: const Icon(Icons.rocket_launch_rounded),
-                    label: Text(bvT('Back to the 3D space view')),
-                  ),
-                ),
+            // always-available mode switch + the librarian's reading journey (also in Classic)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
+                  OutlinedButton.icon(onPressed: () => showLibrarian(context, ref), icon: const Icon(Icons.smart_toy_rounded), label: Text(bvT('Help me read a book'))),
+                  if (spaceMode != null && ref.watch(classicHomeProvider))
+                    FilledButton.tonalIcon(
+                      onPressed: () => ref.read(classicHomeProvider.notifier).set(false),
+                      icon: const Icon(Icons.rocket_launch_rounded),
+                      label: Text(bvT('Explore 3D World')),
+                    ),
+                ]),
               ),
+            ),
             const SliverToBoxAdapter(child: _SearchBar()),
             ...cats.when(
               loading: () => [

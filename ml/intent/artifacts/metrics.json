@@ -1,0 +1,337 @@
+{
+ "dataset": {
+  "total": 107,
+  "train": 53,
+  "val": 21,
+  "test": 33,
+  "source": "seed-authored (unreviewed)"
+ },
+ "threshold": 0.15,
+ "model": {
+  "macro_f1": 0.1205128205128205,
+  "false_action_rate": 0.8095238095238095,
+  "rejection_rate": 0.36363636363636365
+ },
+ "baseline": {
+  "macro_f1": 0.5187723387723389,
+  "false_action_rate": 0.26666666666666666
+ },
+ "per_class": {
+  "explain": {
+   "precision": 1.0,
+   "recall": 0.5,
+   "f1-score": 0.6666666666666666,
+   "support": 4.0
+  },
+  "go_section": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 0.0
+  },
+  "narrate": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 0.0
+  },
+  "pick_up": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 7.0
+  },
+  "purchase": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 0.0
+  },
+  "read": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 0.0
+  },
+  "recommend": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 3.0
+  },
+  "resume": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 3.0
+  },
+  "search": {
+   "precision": 1.0,
+   "recall": 0.3333333333333333,
+   "f1-score": 0.5,
+   "support": 3.0
+  },
+  "sit": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 0.0
+  },
+  "stop": {
+   "precision": 1.0,
+   "recall": 0.25,
+   "f1-score": 0.4,
+   "support": 4.0
+  },
+  "switch_scene": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 6.0
+  },
+  "unknown": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1-score": 0.0,
+   "support": 3.0
+  },
+  "accuracy": 0.12121212121212122,
+  "macro avg": {
+   "precision": 0.23076923076923078,
+   "recall": 0.08333333333333333,
+   "f1-score": 0.1205128205128205,
+   "support": 33.0
+  },
+  "weighted avg": {
+   "precision": 0.3333333333333333,
+   "recall": 0.12121212121212122,
+   "f1-score": 0.1747474747474747,
+   "support": 33.0
+  }
+ },
+ "confusion": {
+  "labels": [
+   "explain",
+   "go_section",
+   "narrate",
+   "pick_up",
+   "purchase",
+   "read",
+   "recommend",
+   "resume",
+   "search",
+   "sit",
+   "stop",
+   "switch_scene",
+   "unknown"
+  ],
+  "matrix": [
+   [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    0,
+    0,
+    0,
+    3,
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    3
+   ],
+   [
+    0,
+    2,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ "per_language": {
+  "en": 0.1111111111111111,
+  "roman_ur": 0.1111111111111111,
+  "ur": 0.08333333333333333
+ },
+ "accepted": false,
+ "acceptance_rule": {
+  "macro_f1_over_baseline": 0.05,
+  "max_false_action_rate": 0.1
+ },
+ "status": "pipeline check – seed data is not independently reviewed; not a production accuracy claim"
+}

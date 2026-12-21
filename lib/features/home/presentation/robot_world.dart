@@ -24,6 +24,7 @@ import '../../catalog/domain/book.dart';
 
 import '../../../core/animations/space_fx.dart';
 import 'space_home.dart';
+import 'librarian_flow.dart';
 
 /// "Robot World": the whole store as one 3D universe you play through.
 ///
@@ -149,7 +150,11 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
         _talk = p.getBool('world_talk') ?? true;
       });
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startGame());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startGame();
+      // the robot librarian greets first-time visitors on the home world (skippable, once)
+      if (widget.scene == 'home' && mounted) Future<void>.delayed(const Duration(milliseconds: 1200), () => mounted ? showLibrarian(context, ref, firstVisit: true) : null);
+    });
   }
 
   // ------------------------------------------------------------ game & multiplayer
@@ -940,7 +945,11 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
                 ),
               ]),
             ),
-            Positioned(left: 16, top: touch ? 64 : 78, child: _HudChip(icon: Icons.sports_esports_rounded, tooltip: 'Game menu (G)', label: null, onTap: _openMenu)),
+            Positioned(left: 16, top: touch ? 64 : 78, child: Row(children: [
+              _HudChip(icon: Icons.sports_esports_rounded, tooltip: 'Game menu (G)', label: null, onTap: _openMenu),
+              const SizedBox(width: 6),
+              _HudChip(icon: Icons.smart_toy_rounded, tooltip: 'Librarian – help me read a book', label: null, onTap: () => showLibrarian(context, ref)),
+            ])),
             Positioned(right: 14, bottom: touch ? 150 : 18, child: IgnorePointer(child: _MiniMap(state: this, repaint: _repaint, color: colors[0]))),
             if (touch)
               Positioned(
