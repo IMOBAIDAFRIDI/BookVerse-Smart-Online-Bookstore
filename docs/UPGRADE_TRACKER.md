@@ -29,5 +29,20 @@ Nothing on this branch is deployed to production until approved.
 
 After Phase 2: `flutter test` 65 passed · functions 51 passed · analyze clean.
 
-## Not started yet (later phases)
-Phases 3–10 of the spec: new themes/environments, librarian flow, avatar editor, social/chat, EPUB & free-reading sessions, SEO pages, admin modules, emails, performance measurement, and the three ML training pipelines (need licensed datasets – blocker to be documented).
+## Phases 3–10 (2026-12-21)
+| Phase | Delivered | Evidence | Not done / blocked |
+|---|---|---|---|
+| 3 Performance | 3D world quality levels Low/Medium/High/Ultra with auto-detection (FPS) and a saved choice; splash "Skip intro", 20 s retry box, short/no splash for returning visitors, 0.8 s with reduced motion | Skip button checked in headless Chrome | No Lighthouse/field measurement yet (needs the deployed build) |
+| 4 Book card buying | Flipped card has an explicit format choice (hard copy / PDF), price, savings, stock, Add to cart, Buy now, wishlist, share, Read for Free; admin switch `design.card_purchase_controls` | build + analyze | – |
+| 5 Read for Free | Server sessions (30 min, renew/end), one page at a time rendered by the server with pdf-lib, `no-store`, never the original file or a public URL; admin per-book switches (users / guests) | 5 unit tests + emulator E2E (paid book refused, page 42 = 1 page, page 51 = 400, ended session = 403) | EPUB reader not built |
+| 6 Reading settings | 10 reading scenes behind the reader, room warmth, saved choice | build | Walkable 3D bookstores, avatars sitting/reading (IK) not built |
+| 7 ML | Reproducible pipelines (intent classifier, recommender), model cards, metrics, Dart inference with parity test | pytest 4 pass, Dart parity test | **Neither model passed its gate**: intent macro-F1 0.12 vs keyword baseline 0.52; recommender NDCG@3 0.749 vs baseline 0.756 on *synthetic* data. Not used in the app. Facial-expression model **blocked**: no licensed dataset, camera stays off |
+| 8 Librarian | Guided flow welcome → setting → book → open (reader / free reader / book page), on first 3D visit, HUD chip, Classic home buttons | build | Voice-only librarian conversation not added |
+| 9 SEO / share links | `/book/<id>` and `/books/<slug>` server pages with title, description, canonical, Open Graph, JSON-LD Book+Product+Breadcrumb, then into the app; real 404; `sitemap.xml`; `robots.txt` – fixes bug #27 | 4 unit tests + hosting emulator: 200/200/404/sitemap | Needs production deploy to take effect |
+| 10 Verification | analyze clean · Flutter 66 · functions 60 · ML 4 · web release + APK built | this run | – |
+
+## Spec items not done (honest list)
+10 new 3D bookstore worlds with navmesh; avatar editor; friends / chat / clubs; EPUB; new themes; transactional emails; further admin modules (only the switches above added); real payment gateway (sandbox only, as before).
+
+## Deployment
+Nothing from Phases 2–10 is on the live site. Production deploy (functions + rules + hosting) needs the owner's approval.
