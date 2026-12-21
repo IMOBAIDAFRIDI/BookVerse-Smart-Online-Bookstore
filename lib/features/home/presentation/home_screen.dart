@@ -11,6 +11,7 @@ import '../../../core/config/site_config.dart';
 import '../../../core/theme/themes.dart';
 import 'home_layouts.dart';
 import 'space_home.dart';
+import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
 import 'robot_world.dart';
 import '../../../core/animations/space_fx.dart';
 import '../../../core/animations/card_fx.dart';
@@ -1559,8 +1560,20 @@ class _ReadingGoalCard extends ConsumerWidget {
 /// Visitor chose the classic card grid instead of the 3D space explorer (this session).
 final classicHomeProvider = NotifierProvider<_ClassicHome, bool>(_ClassicHome.new);
 
+/// One app-wide Classic / 3D choice: remembered on this device across visits and refreshes, used by
+/// the home page, the navbar and every category page. Until the reader chooses, the admin default
+/// (design.default_mode = 'classic' | '3d') applies.
 class _ClassicHome extends Notifier<bool> {
+  static const _key = 'view_classic_mode';
   @override
-  bool build() => false;
-  void set(bool v) => state = v;
+  bool build() {
+    final saved = ref.read(sharedPrefsProvider).getBool(_key);
+    if (saved != null) return saved;
+    return ref.read(configProvider).design['default_mode'] == 'classic';
+  }
+
+  void set(bool v) {
+    state = v;
+    ref.read(sharedPrefsProvider).setBool(_key, v);
+  }
 }

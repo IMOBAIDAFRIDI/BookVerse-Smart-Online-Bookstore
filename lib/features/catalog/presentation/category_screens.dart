@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/back_aware_app_bar.dart';
-import '../../home/presentation/home_screen.dart' show SectionCard;
+import '../../home/presentation/home_screen.dart' show SectionCard, classicHomeProvider;
 import '../../../core/widgets/book_cover.dart';
 import '../domain/book.dart';
 import 'book_card.dart';
@@ -56,7 +56,7 @@ class CategoryScreen extends ConsumerStatefulWidget {
 class _CategoryScreenState extends ConsumerState<CategoryScreen> {
   String _sort = 'popular';
   String _q = '';
-  bool _grid = false;
+  bool get _grid => ref.watch(classicHomeProvider);
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +107,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                   right: 8,
                   child: SafeArea(
                     child: Row(children: [
-                      IconButton.filledTonal(tooltip: bvT('Show as grid'), onPressed: () => setState(() => _grid = true), icon: const Icon(Icons.grid_view_rounded)),
+                      IconButton.filledTonal(tooltip: bvT('Show as grid'), onPressed: () => ref.read(classicHomeProvider.notifier).set(true), icon: const Icon(Icons.grid_view_rounded)),
                       const SizedBox(width: 6),
                       IconButton.filledTonal(tooltip: bvT('Back'), onPressed: () => context.canPop() ? context.pop() : context.go('/home'), icon: const Icon(Icons.arrow_back_rounded)),
                     ]),
@@ -203,9 +203,9 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                     child: Row(children: [
                       Expanded(child: SpaceText(bvT('All ${list.length} books'), style: Theme.of(context).textTheme.titleLarge)),
                       TextButton.icon(
-                        onPressed: () => setState(() => _grid = !_grid),
+                        onPressed: () => ref.read(classicHomeProvider.notifier).set(!_grid),
                         icon: Icon(_grid ? Icons.public_rounded : Icons.grid_view_rounded),
-                        label: Text(_grid ? 'Back to 3D space' : 'Show as grid'),
+                        label: Text(bvT(_grid ? 'Back to 3D space' : 'Show as grid')),
                       ),
                     ]),
                   ),

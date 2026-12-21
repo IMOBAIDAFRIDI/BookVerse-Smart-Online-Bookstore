@@ -89,10 +89,11 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: 20),
                   Row(
                     children: [
-                      _Stat('🔥 ${stats['streak']}', 'day streak'),
-                      _Stat('${stats['books_completed']}', 'books read'),
-                      _Stat('${stats['points']}', 'points'),
-                      _Stat(Money.pkr(stats['money_saved']).replaceFirst('Rs. ', ''), 'Rs. saved'),
+                      // missing values (guests, new accounts) show 0, never "null"
+                      _Stat('🔥 ${stats['streak'] ?? 0}', 'day streak'),
+                      _Stat('${stats['books_completed'] ?? 0}', 'books read'),
+                      _Stat('${stats['points'] ?? 0}', 'points'),
+                      _Stat(Money.pkr(stats['money_saved'] ?? 0).replaceFirst('Rs. ', ''), 'Rs. saved'),
                     ],
                   ),
                 ],
