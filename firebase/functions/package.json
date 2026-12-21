@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "tsc && node --test lib/test/pricing.test.js lib/test/constraints.test.js lib/test/paymentCore.test.js lib/test/refundPolicy.test.js lib/test/domains.test.js lib/test/world.test.js lib/test/assistant.test.js lib/test/freeRead.test.js",
+    "test": "tsc && node --test lib/test/pricing.test.js lib/test/constraints.test.js lib/test/paymentCore.test.js lib/test/refundPolicy.test.js lib/test/domains.test.js lib/test/world.test.js lib/test/assistant.test.js lib/test/freeRead.test.js lib/test/seo.test.js",
     "deploy": "firebase deploy --only functions",
     "test:integration": "tsc && node --test --test-concurrency=1 lib/test/payments.integration.test.js"
   },

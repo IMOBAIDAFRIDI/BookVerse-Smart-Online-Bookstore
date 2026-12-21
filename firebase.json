@@ -23,6 +23,27 @@
     ],
     "rewrites": [
       {
+        "source": "/book/**",
+        "function": {
+          "functionId": "bookSeo",
+          "region": "asia-south1"
+        }
+      },
+      {
+        "source": "/books/**",
+        "function": {
+          "functionId": "bookSeo",
+          "region": "asia-south1"
+        }
+      },
+      {
+        "source": "/sitemap.xml",
+        "function": {
+          "functionId": "sitemap",
+          "region": "asia-south1"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
