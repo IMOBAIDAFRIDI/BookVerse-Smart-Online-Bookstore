@@ -18,6 +18,7 @@ class Profile {
   String? get avatarUrl => raw['avatar_url'] as String?;
   String? get dateOfBirth => raw['date_of_birth'] as String?;
   bool get marketingOptIn => (raw['marketing_opt_in'] as bool?) ?? false;
+  bool get socialEmails => (raw['email_social'] as bool?) ?? true;
   String get firstName => (fullName?.trim().isNotEmpty ?? false) ? fullName!.trim().split(' ').first : 'Reader';
 }
 

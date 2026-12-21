@@ -182,6 +182,7 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
                   OutlinedButton.icon(onPressed: () => showLibrarian(context, ref), icon: const Icon(Icons.smart_toy_rounded), label: Text(bvT('Help me read a book'))),
+                  OutlinedButton.icon(onPressed: () => context.push('/stores'), icon: const Icon(Icons.storefront_rounded), label: Text(bvT('3D Bookstores'))),
                   if (spaceMode != null && ref.watch(classicHomeProvider))
                     FilledButton.tonalIcon(
                       onPressed: () => ref.read(classicHomeProvider.notifier).set(false),

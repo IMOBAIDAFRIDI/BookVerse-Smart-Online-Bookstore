@@ -6,6 +6,7 @@
 import { onCall } from "firebase-functions/v2/https";
 import { FieldValue } from "firebase-admin/firestore";
 import { audit, db, fail, notify, nowIso, REGION, requireAdmin, uid } from "./lib/core";
+import { queueEmail } from "./lib/email";
 
 const opts = { region: REGION, timeoutSeconds: 30 };
 
@@ -69,6 +70,13 @@ async function isBlocked(a: string, b: string) {
   const [x, y] = await Promise.all([db.doc(`users/${a}/blocks/${b}`).get(), db.doc(`users/${b}/blocks/${a}`).get()]);
   return x.exists || y.exists;
 }
+/** Social emails: on by default, readers can turn them off (users/{uid}.email_social = false). One per kind per pair per day. */
+async function socialEmail(to: string, key: string, dedupe: string, payload: Record<string, unknown>) {
+  const u = (await db.doc(`users/${to}`).get()).data();
+  if (u?.email_social === false) return;
+  await queueEmail(to, key, `${key}_${dedupe}_${nowIso().slice(0, 10)}`, payload).catch(() => null);
+}
+
 async function displayName(u: string) {
   const p = (await db.doc(`publicProfiles/${u}`).get()).data();
   return p?.display_name ?? "A reader";
@@ -136,7 +144,9 @@ export const socialFriendRequest = onCall(opts, async (req) => {
     return { status: "accepted" };
   }
   await ref.set({ users: [u, to].sort(), requested_by: u, status: "pending", created_at: nowIso() });
-  await notify(to, "social", "New friend request", `${await displayName(u)} wants to be friends.`, "/friends");
+  const me = await displayName(u);
+  await notify(to, "social", "New friend request", `${me} wants to be friends.`, "/friends");
+  await socialEmail(to, "friend_request", `${u}_${to}`, { from_name: me });
   return { status: "pending" };
 });
 
@@ -151,7 +161,9 @@ export const socialFriendRespond = onCall(opts, async (req) => {
   if (action === "accept") {
     if (cur.status !== "pending" || cur.requested_by === u) throw fail("BAD_STATE", "Nothing to accept.");
     await ref.update({ status: "accepted", accepted_at: nowIso() });
-    await notify(other, "social", "Friend request accepted", `${await displayName(u)} is now your friend.`, "/friends");
+    const me = await displayName(u);
+    await notify(other, "social", "Friend request accepted", `${me} is now your friend.`, "/friends");
+    await socialEmail(other, "friend_accepted", `${u}_${other}`, { from_name: me });
   } else if (action === "decline" || action === "remove" || action === "cancel") {
     await ref.delete();
   } else throw fail("BAD_ACTION", "Unknown action.", "invalid-argument");
@@ -225,6 +237,7 @@ export const socialJoinClub = onCall(opts, async (req) => {
   await requireSocial("clubs");
   const ref = db.doc(`clubs/${String(req.data?.club_id ?? "")}`);
   const leave = req.data?.leave === true;
+  let joined: any = null;
   await db.runTransaction(async (tx) => {
     const c = await tx.get(ref);
     if (!c.exists || c.data()!.hidden) throw fail("NOT_FOUND", "Club not found.", "not-found");
@@ -237,8 +250,14 @@ export const socialJoinClub = onCall(opts, async (req) => {
       if (m.exists) return;
       if (!c.data()!.is_public) throw fail("PRIVATE", "This club is invite-only.");
       tx.set(m.ref, { role: "member", joined_at: nowIso() }); tx.update(ref, { members_count: FieldValue.increment(1) });
+      joined = c.data()!;
     }
   });
+  if (joined && joined.owner !== u) {
+    const me = await displayName(u);
+    await notify(joined.owner, "social", "New club member", `${me} joined ${joined.name}.`, `/clubs/${ref.id}`);
+    await socialEmail(joined.owner, "club_new_member", `${ref.id}_${u}`, { from_name: me, club_name: joined.name, club_id: ref.id, members: (joined.members_count ?? 1) + 1 });
+  }
   return { ok: true };
 });
 

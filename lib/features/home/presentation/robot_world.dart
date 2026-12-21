@@ -949,6 +949,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
               _HudChip(icon: Icons.sports_esports_rounded, tooltip: 'Game menu (G)', label: null, onTap: _openMenu),
               const SizedBox(width: 6),
               _HudChip(icon: Icons.smart_toy_rounded, tooltip: 'Librarian – help me read a book', label: null, onTap: () => showLibrarian(context, ref)),
+              _HudChip(icon: Icons.storefront_rounded, tooltip: 'Walk into a 3D bookstore', label: null, onTap: () => context.push('/stores')),
             ])),
             Positioned(right: 14, bottom: touch ? 150 : 18, child: IgnorePointer(child: _MiniMap(state: this, repaint: _repaint, color: colors[0]))),
             if (touch)

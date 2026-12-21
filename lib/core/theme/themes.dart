@@ -208,8 +208,92 @@ const baseThemes = <ThemeSpec>[
   ),
 ];
 
-/// The ten themes offered in the Theme Manager.
-const List<ThemeSpec> themePresets = baseThemes;
+/// Ten themes inspired by the 3D bookstores (same layouts and effects, new palettes and type).
+const bookstoreThemes = <ThemeSpec>[
+  ThemeSpec(
+    id: 'oak_ember', number: 11, name: 'Oak & Ember',
+    description: 'Fireside browns and amber glow from the Oak & Ember Bookshop.',
+    primary: Color(0xFF5B3A1E), secondary: Color(0xFFFFA94D), accent: Color(0xFFFF7A1A),
+    lightBackground: Color(0xFFF6ECDF), darkBackground: Color(0xFF1C110A), lightSurface: Color(0xFFFFF8EF), darkSurface: Color(0xFF2A1A10),
+    displayFont: 'Libre Baskerville', bodyFont: 'Lora', radius: 8,
+    nav: NavStyle.masthead, home: HomeLayout.shelves, frame: CardFrame.paper, background: BackgroundStyle.paper,
+  ),
+  ThemeSpec(
+    id: 'orbital', number: 12, name: 'Orbital Station',
+    description: 'Steel blue panels and teal lights from the Orbital Library.',
+    primary: Color(0xFF5EEAD4), secondary: Color(0xFF9AA8C7), accent: Color(0xFF5EEAD4),
+    lightBackground: Color(0xFFEFF3FA), darkBackground: Color(0xFF05060F), lightSurface: _white, darkSurface: Color(0xFF151A28),
+    displayFont: 'Space Grotesk', bodyFont: 'Inter', radius: 14, forced: Brightness.dark,
+    nav: NavStyle.floatingPill, home: HomeLayout.floatingGlass, frame: CardFrame.glass, background: BackgroundStyle.glassMesh,
+  ),
+  ThemeSpec(
+    id: 'coral', number: 13, name: 'Coral Reef',
+    description: 'Sea blues and coral pink from the underwater reading dome.',
+    primary: Color(0xFF1E6F8C), secondary: Color(0xFFFF8FA3), accent: Color(0xFF7FD4F0),
+    lightBackground: Color(0xFFEFF9FC), darkBackground: Color(0xFF032B43), lightSurface: _white, darkSurface: Color(0xFF0A3B55),
+    displayFont: 'Quicksand', bodyFont: 'Nunito', radius: 22,
+    nav: NavStyle.floatingPill, home: HomeLayout.bubbles, frame: CardFrame.pastel, background: BackgroundStyle.pastelBlobs,
+  ),
+  ThemeSpec(
+    id: 'treetop', number: 14, name: 'Treetop Green',
+    description: 'Leaf greens and bark browns from the treehouse store.',
+    primary: Color(0xFF2F5D2A), secondary: Color(0xFF7DB257), accent: Color(0xFFFFE08A),
+    lightBackground: Color(0xFFF3F8EE), darkBackground: Color(0xFF13210F), lightSurface: _white, darkSurface: Color(0xFF1E3318),
+    displayFont: 'Merriweather', bodyFont: 'Nunito', radius: 14,
+    nav: NavStyle.topBar, home: HomeLayout.sectionGrid, frame: CardFrame.soft, background: BackgroundStyle.aurora,
+  ),
+  ThemeSpec(
+    id: 'frost', number: 15, name: 'Frost Archive',
+    description: 'Ice white and glacier blue, crisp and calm.',
+    primary: Color(0xFF0E7490), secondary: Color(0xFF7DD3FC), accent: Color(0xFF38BDF8),
+    lightBackground: Color(0xFFF4FAFD), darkBackground: Color(0xFF0B2236), lightSurface: _white, darkSurface: Color(0xFF12304A),
+    displayFont: 'Montserrat', bodyFont: 'Inter', radius: 18, forced: Brightness.light,
+    nav: NavStyle.topBar, home: HomeLayout.minimalList, frame: CardFrame.flat, background: BackgroundStyle.plain, animationSpeed: 0.9,
+  ),
+  ThemeSpec(
+    id: 'oasis', number: 16, name: 'Desert Oasis',
+    description: 'Sand, terracotta and spring-water turquoise from the book bazaar.',
+    primary: Color(0xFF8A4F23), secondary: Color(0xFF22D3EE), accent: Color(0xFFE5A86A),
+    lightBackground: Color(0xFFFBF3E6), darkBackground: Color(0xFF2A1609), lightSurface: _white, darkSurface: Color(0xFF3B2312),
+    displayFont: 'DM Serif Display', bodyFont: 'Poppins', radius: 12,
+    nav: NavStyle.marketplace, home: HomeLayout.marketplace, frame: CardFrame.market, background: BackgroundStyle.marketplace,
+  ),
+  ThemeSpec(
+    id: 'clockwork', number: 17, name: 'Clockwork Brass',
+    description: 'Brass, copper and dark iron from the steam-powered library.',
+    primary: Color(0xFFB08D57), secondary: Color(0xFFE0B252), accent: Color(0xFFE0B252),
+    lightBackground: Color(0xFFF4EEE4), darkBackground: Color(0xFF14100B), lightSurface: _white, darkSurface: Color(0xFF221B13),
+    displayFont: 'Cormorant Garamond', bodyFont: 'Rajdhani', radius: 4, forced: Brightness.dark,
+    nav: NavStyle.masthead, home: HomeLayout.luxuryHero, frame: CardFrame.gold, background: BackgroundStyle.vignetteGold, letterSpacing: 0.6,
+  ),
+  ThemeSpec(
+    id: 'sakura', number: 18, name: 'Sakura Paper',
+    description: 'Blossom pink on paper white, quiet like a tea house.',
+    primary: Color(0xFF7A3E2E), secondary: Color(0xFFF9A8D4), accent: Color(0xFFEC4899),
+    lightBackground: Color(0xFFFDF8F3), darkBackground: Color(0xFF221420), lightSurface: _white, darkSurface: Color(0xFF2F1D2B),
+    displayFont: 'Playfair Display', bodyFont: 'Lora', radius: 10, forced: Brightness.light,
+    nav: NavStyle.masthead, home: HomeLayout.editorial, frame: CardFrame.editorial, background: BackgroundStyle.editorial,
+  ),
+  ThemeSpec(
+    id: 'neon_stacks', number: 19, name: 'Neon Stacks',
+    description: 'Magenta and cyan rain-soaked neon from the rooftop loft.',
+    primary: Color(0xFFE879F9), secondary: Color(0xFF22D3EE), accent: Color(0xFFE879F9),
+    lightBackground: Color(0xFFFBEFFF), darkBackground: Color(0xFF07040F), lightSurface: _white, darkSurface: Color(0xFF160F24),
+    displayFont: 'Orbitron', bodyFont: 'Rajdhani', radius: 6, forced: Brightness.dark,
+    nav: NavStyle.sideRail, home: HomeLayout.neonGrid, frame: CardFrame.neon, background: BackgroundStyle.neonGrid, animationSpeed: 1.2, uppercaseTitles: true, letterSpacing: 1,
+  ),
+  ThemeSpec(
+    id: 'royal_athenaeum', number: 20, name: 'Royal Athenaeum',
+    description: 'Crimson velvet, marble and gold leaf.',
+    primary: Color(0xFF8C2F39), secondary: Color(0xFFD4AF37), accent: Color(0xFFD4AF37),
+    lightBackground: Color(0xFFFAF6EF), darkBackground: Color(0xFF14080A), lightSurface: _white, darkSurface: Color(0xFF241014),
+    displayFont: 'Cormorant Garamond', bodyFont: 'Montserrat', radius: 6,
+    nav: NavStyle.overlay, home: HomeLayout.cinematicRows, frame: CardFrame.poster, background: BackgroundStyle.cinematic, uppercaseTitles: true, letterSpacing: 0.8,
+  ),
+];
+
+/// All themes offered in the Theme Manager.
+const List<ThemeSpec> themePresets = [...baseThemes, ...bookstoreThemes];
 
 ThemeSpec themeById(String? id) => themePresets.firstWhere((t) => t.id == id, orElse: () => themePresets.firstWhere((t) => t.id == 'aurora'));
 

@@ -19,6 +19,8 @@ import '../../features/library/presentation/library_screen.dart';
 import '../../features/library/presentation/reader_screen.dart' deferred as reader;
 import '../../features/library/presentation/free_reader_screen.dart' deferred as free_reader;
 import '../../features/library/presentation/epub_reader_screen.dart' deferred as epub_reader;
+import '../../features/world/presentation/bookstore_world.dart' deferred as stores;
+import '../../features/world/presentation/universe_library_screen.dart' deferred as universe;
 import '../widgets/deferred.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/orders/presentation/orders_screens.dart';
@@ -194,6 +196,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/goals', builder: (_, _) => const GoalsScreen()),
       GoRoute(path: '/profile/achievements', builder: (_, _) => const AchievementsScreen()),
       GoRoute(path: '/profile/avatar', builder: (_, _) => const AvatarEditorScreen()),
+      GoRoute(
+        path: '/universe/:scene',
+        builder: (_, s) => DeferredScreen(
+          load: universe.loadLibrary,
+          builder: () => universe.UniverseLibraryScreen(scene: s.pathParameters['scene'] == 'dome' ? 'dome' : 'station', panorama: s.uri.queryParameters['view'] == '360'),
+        ),
+      ),
+      GoRoute(path: '/stores', builder: (_, _) => DeferredScreen(load: stores.loadLibrary, builder: () => stores.BookstoresScreen())),
+      GoRoute(path: '/stores/:id', builder: (_, s) => DeferredScreen(load: stores.loadLibrary, builder: () => stores.BookstoreScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!, guided: s.uri.queryParameters['guide'] == '1'))),
       GoRoute(path: '/friends', builder: (_, _) => const FriendsScreen()),
       GoRoute(path: '/chat/:uid', builder: (_, s) => ChatScreen(otherUid: s.pathParameters['uid']!)),
       GoRoute(path: '/clubs', builder: (_, _) => const ClubsScreen()),

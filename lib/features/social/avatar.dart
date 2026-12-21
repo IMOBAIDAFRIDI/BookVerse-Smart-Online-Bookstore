@@ -35,12 +35,12 @@ class AvatarView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
         dimension: size,
-        child: Semantics(label: 'Avatar: ${spec.body}', child: CustomPaint(painter: _AvatarPainter(spec))),
+        child: Semantics(label: 'Avatar: ${spec.body}', child: CustomPaint(painter: AvatarPainter(spec))),
       );
 }
 
-class _AvatarPainter extends CustomPainter {
-  _AvatarPainter(this.s);
+class AvatarPainter extends CustomPainter {
+  AvatarPainter(this.s);
   final AvatarSpec s;
 
   @override
@@ -169,5 +169,5 @@ class _AvatarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_AvatarPainter old) => old.s.toMap().toString() != s.toMap().toString();
+  bool shouldRepaint(AvatarPainter old) => old.s.toMap().toString() != s.toMap().toString();
 }

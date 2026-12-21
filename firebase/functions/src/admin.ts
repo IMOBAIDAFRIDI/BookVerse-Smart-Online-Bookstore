@@ -56,7 +56,17 @@ export const adminSetFiles = onCall(opts, async (req) => {
   if (pdf_path) upd.pdf_path = pdf_path;
   if (epub_path) { if (!/^book-epubs\/[\w.-]+\.epub$/.test(epub_path)) throw fail("BAD_PATH", "EPUB must be uploaded to book-epubs/<file>.epub", "invalid-argument"); upd.epub_path = epub_path; }
   if (sample_path) { upd.sample_path = sample_path; upd.has_sample = true; }
+  const before = (await db.doc(`books/${book_id}`).get()).data();
   await db.doc(`books/${book_id}`).update(upd);
+  // first EPUB for a book: tell the readers who already own the digital edition (no extra charge)
+  if (upd.epub_path && !before?.epub_path) {
+    const owners = await db.collection("digitalPurchases").where("book_id", "==", book_id).limit(500).get();
+    for (const d of owners.docs) {
+      if (d.data().revoked_at) continue;
+      await notify(d.data().user_id, "library", "EPUB edition added", `${before?.title ?? "Your book"} can now also be read as EPUB.`, "/library");
+      await queueEmail(d.data().user_id, "epub_added", `epub_added_${book_id}_${d.data().user_id}`, { title: before?.title ?? "Your book" }).catch(() => null);
+    }
+  }
   return { ok: true };
 });
 

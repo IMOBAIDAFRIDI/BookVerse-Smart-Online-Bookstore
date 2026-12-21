@@ -41,7 +41,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (me() == uid || isAdmin());
       allow update: if signedIn() && me() == uid
-        && onlyChanges(['full_name', 'phone', 'avatar_url', 'date_of_birth', 'marketing_opt_in', 'fcm_token', 'theme_mode', 'cart_coupon', 'cart_updated_at', 'abandoned_reminder_sent'])
+        && onlyChanges(['full_name', 'phone', 'avatar_url', 'date_of_birth', 'marketing_opt_in', 'email_social', 'fcm_token', 'theme_mode', 'cart_coupon', 'cart_updated_at', 'abandoned_reminder_sent'])
         && strLen(request.resource.data.get('full_name', null), 120);
       allow update: if isAdmin() && onlyChanges(['is_active']);
       // normally created by onUserCreated; the app may create it itself, but only as a plain customer

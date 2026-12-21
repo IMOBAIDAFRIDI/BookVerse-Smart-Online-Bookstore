@@ -110,6 +110,7 @@ class ProfileScreen extends ConsumerWidget {
             tile(Icons.face_rounded, 'Avatar & reader profile', '/profile/avatar'),
             tile(Icons.people_alt_rounded, 'Friends & chat', '/friends'),
             tile(Icons.groups_rounded, 'Book clubs', '/clubs'),
+            tile(Icons.storefront_rounded, '3D Bookstores', '/stores'),
             tile(Icons.flag_rounded, 'Reading goals & stats', '/profile/goals'),
             tile(Icons.emoji_events_rounded, 'Achievements & loyalty', '/profile/achievements'),
             tile(Icons.location_on_rounded, 'Saved addresses', '/profile/addresses'),
@@ -474,6 +475,16 @@ class SettingsScreen extends ConsumerWidget {
               value: p.marketingOptIn,
               onChanged: (v) async {
                 await ref.read(profileRepositoryProvider).update({'marketing_opt_in': v});
+                ref.invalidate(profileProvider);
+              },
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: SpaceText(bvT('Friend & book club emails')),
+              subtitle: Text(bvT('Friend requests, new club members and new editions of books you own.')),
+              value: p.socialEmails,
+              onChanged: (v) async {
+                await ref.read(profileRepositoryProvider).update({'email_social': v});
                 ref.invalidate(profileProvider);
               },
             ),
