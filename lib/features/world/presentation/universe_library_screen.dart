@@ -112,9 +112,13 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     }
   }
 
+  bool get _covered => !(ModalRoute.of(context)?.isCurrent ?? true);
+
   void _onMessage(Map<String, dynamic> m) {
     if (!mounted) return;
-    switch (m['type']) {
+    final t = m['type'];
+    if ((t == 'shelf' || t == 'sit' || t == 'librarian') && _covered) return;
+    switch (t) {
       case 'pos':
         _publish(m['x'] as num, m['z'] as num);
       case 'fetched':
@@ -202,7 +206,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF02030A),
       body: Stack(fit: StackFit.expand, children: [
-        UniverseView(path: path, onMessage: _onMessage, onReady: (send) => _send = send),
+        UniverseView(path: path, onMessage: _onMessage, onReady: (send) => _send = send, interactive: !_covered),
         Positioned(
           top: 0,
           left: 0,

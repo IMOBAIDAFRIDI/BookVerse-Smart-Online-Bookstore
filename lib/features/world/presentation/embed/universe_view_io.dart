@@ -8,7 +8,8 @@ import '../../../../core/config/env.dart';
 /// Android / iOS: the same three.js library page from this site, in a WebView.
 /// Only this site's library page is allowed; other links are blocked.
 class UniverseView extends StatefulWidget {
-  const UniverseView({super.key, required this.path, required this.onMessage, this.onReady});
+  const UniverseView({super.key, required this.path, required this.onMessage, this.onReady, this.interactive = true});
+  final bool interactive;
   final String path;
   final void Function(Map<String, dynamic> msg) onMessage;
   final void Function(void Function(Map<String, dynamic> cmd) send)? onReady;
@@ -37,5 +38,5 @@ class _UniverseViewState extends State<UniverseView> {
   }
 
   @override
-  Widget build(BuildContext context) => WebViewWidget(controller: _c);
+  Widget build(BuildContext context) => IgnorePointer(ignoring: !widget.interactive, child: WebViewWidget(controller: _c));
 }

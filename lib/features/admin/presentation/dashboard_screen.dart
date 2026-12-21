@@ -105,6 +105,18 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
+                  // Libraries: the 3D / walk-in library readers enter is chosen here
+                  Card(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    child: ListTile(
+                      leading: const Icon(Icons.local_library_rounded, size: 36),
+                      title: const Text('Libraries', style: TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: const Text('Choose which library readers enter (10 walk-in, Orbital 3D, Glass Dome 3D, 360°), its view, reading environments and sounds'),
+                      trailing: FilledButton.icon(onPressed: () => context.go('/admin/libraries'), icon: const Icon(Icons.arrow_forward_rounded), label: const Text('Open Libraries')),
+                      onTap: () => context.go('/admin/libraries'),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   Wrap(
                     spacing: 12,
                     runSpacing: 12,

@@ -723,15 +723,21 @@ function hover(e) {
   el.style.cursor = h ? 'pointer' : 'grab';
   if (k) { tip.style.display = 'block'; tip.style.left = `${e.clientX + 14}px`; tip.style.top = `${e.clientY + 10}px`; tip.textContent = k.label; } else tip.style.display = 'none';
 }
+let lastTapT = 0;
 function tap(e) {
   if (MODE === 'pano') return panoTap(e);
+  const now = performance.now(); if (now - lastTapT < 600) return; lastTapT = now;
   const h = pick(e);
   if (!h) return;
   const d = h.object.userData;
   if (d.kind === 'floor') { if (player.seated !== null) stand(); walkTo(h.point.x, h.point.z); return; }
   if (player.seated !== null) stand();
   const close = Math.hypot(h.point.x - player.x, h.point.z - player.z) < 2.2;
-  if (d.kind === 'shelf') { const go = () => post({ type: 'shelf', index: d.index, titles: shelfBooks[d.index] || null }); close ? go() : walkTo(h.point.x, h.point.z, go); }
+  if (d.kind === 'shelf') {
+    // open the shelf straight away; the reader's robot turns and steps towards it meanwhile
+    post({ type: 'shelf', index: d.index, titles: shelfBooks[d.index] || null });
+    if (!close) { const s = shelfSpots[d.index]; if (s) walkTo(s.x, s.z); }
+  }
   if (d.kind === 'chair') { const c = chairs[d.index]; walkTo(c.seat.x, c.seat.z, () => sit(d.index)); player.target = { x: c.seat.x, z: c.seat.z, force: true }; }
   if (d.kind === 'librarian') { gesture(librarian, 'Wave'); const go = () => post({ type: 'librarian' }); close ? go() : walkTo(h.point.x, h.point.z, go); }
 }
@@ -889,7 +895,19 @@ function frame() {
   // auto quality (first visit only): drop a level when the frame rate stays low
   if (loaded && !downgraded && MODE === 'walk') {
     frames++; acc += dt;
-    if (acc > 4) { const fps = frames / acc; frames = 0; acc = 0; if (fps < 26 && Q !== 'low') { downgraded = true; hudBtns.find((b) => b.dataset.q === (Q === 'high' ? 'med' : 'low')).click(); } }
+    if (acc > 4) {
+      const fps = frames / acc; frames = 0; acc = 0;
+      if (fps < 26 && Q !== 'low') {
+        // lighten the picture in place – never reload (that would lose the reader's spot)
+        downgraded = true;
+        Q = Q === 'high' ? 'med' : 'low';
+        try { store && store.setItem('bv_lib_q', Q); } catch (_) {}
+        renderer.setPixelRatio(Math.min(devicePixelRatio, Q === 'med' ? 1.0 : 0.75));
+        renderer.setSize(innerWidth, innerHeight);
+        if (Q === 'low') { composer = null; scene.traverse((o) => { if (o.isLight && o.castShadow) o.castShadow = false; }); }
+        markQ();
+      }
+    }
   }
   requestAnimationFrame(frame);
 }
