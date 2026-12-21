@@ -92,6 +92,26 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
     return AdminPage(
       actions: [FilledButton.icon(onPressed: _busy || live == null ? null : _publish, icon: const Icon(Icons.publish_rounded), label: const Text('Save & publish'))],
       children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('What do readers see on the home page?', style: t.titleLarge),
+              const SizedBox(height: 6),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'world', icon: Icon(Icons.public_rounded), label: Text('3D World')),
+                  ButtonSegment(value: 'library', icon: Icon(Icons.local_library_rounded), label: Text('Library')),
+                ],
+                selected: {(d['home_experience'] as String?) ?? 'world'},
+                onSelectionChanged: _busy ? null : (v) => setState(() => d['home_experience'] = v.first),
+              ),
+              const SizedBox(height: 6),
+              const Text('Readers only see the one you choose. A "Classic view" button is always available with both.'),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 16),
         Text('Which library do readers enter?', style: t.titleLarge),
         Text('The librarian and every "3D Bookstores" button take readers to this one library. Only admins see the others.', style: t.bodyMedium),
         const SizedBox(height: 12),

@@ -1,0 +1,36 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/config/site_config.dart';
+import '../../../core/config/texts.dart';
+import '../../home/presentation/home_screen.dart' show classicHomeProvider;
+import 'bookstore_world.dart';
+import 'universe_library_screen.dart';
+
+/// Home page when the admin chose "Library" (Admin → Libraries → Home page shows).
+/// Shows the one library the admin picked, with a Classic view button.
+class LibraryHome extends ConsumerWidget {
+  const LibraryHome({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    var mode = ref.watch(configProvider).design['library_mode'] as String? ?? 'store:oak_ember';
+    if (mode == 'classic') mode = 'store:oak_ember';
+    final Widget library = mode.startsWith('realtime_') || mode.startsWith('panorama_')
+        ? UniverseLibraryScreen(key: ValueKey(mode), scene: mode.split('_').last == 'dome' ? 'dome' : 'station', panorama: mode.startsWith('panorama_'), asHome: true)
+        : BookstoreScreen(key: ValueKey(mode), id: mode.startsWith('store:') ? mode.substring(6) : 'oak_ember', guided: false, asHome: true);
+    return Stack(fit: StackFit.expand, children: [
+      library,
+      Positioned(
+        left: 12,
+        bottom: 12,
+        child: SafeArea(
+          child: FilledButton.tonalIcon(
+            onPressed: () => ref.read(classicHomeProvider.notifier).set(true),
+            icon: const Icon(Icons.grid_view_rounded),
+            label: Text(bvT('Classic view')),
+          ),
+        ),
+      ),
+    ]);
+  }
+}

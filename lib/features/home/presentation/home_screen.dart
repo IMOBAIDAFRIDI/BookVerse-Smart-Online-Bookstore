@@ -14,6 +14,7 @@ import 'space_home.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
 import 'robot_world.dart';
 import 'librarian_flow.dart';
+import '../../world/presentation/library_home.dart';
 import '../../../core/animations/space_fx.dart';
 import '../../../core/animations/card_fx.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +50,10 @@ class HomeScreen extends ConsumerWidget {
     final spaceCfg = ref.watch(configProvider);
     // ?spaceHome=planets lets the admin preview a mode in one tab without publishing
     final spaceMode = spaceModeFrom(Uri.base.queryParameters['spaceHome'] ?? spaceCfg.spaceHome);
-    final robot = (Uri.base.queryParameters['spaceHome'] ?? spaceCfg.spaceHome) == 'robot_world' && !ref.watch(classicHomeProvider);
+    // Admin → Libraries: the home is either the 3D world or the chosen library (classic always available)
+    final libraryHome = (spaceCfg.design['home_experience'] as String? ?? 'world') == 'library';
+    if (libraryHome && !ref.watch(classicHomeProvider)) return const LibraryHome();
+    final robot = !libraryHome && (Uri.base.queryParameters['spaceHome'] ?? spaceCfg.spaceHome) == 'robot_world' && !ref.watch(classicHomeProvider);
     if (robot) {
       Color col(int i) => const [Color(0xFF7C3AED), Color(0xFF0EA5E9), Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFF10B981), Color(0xFF6366F1), Color(0xFF14B8A6), Color(0xFFEF4444)][i % 8];
       SpaceItem dest(int i, String name, String sub, IconData icon, String route, {bool tab = false}) => SpaceItem(
@@ -182,8 +186,13 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
                   OutlinedButton.icon(onPressed: () => showLibrarian(context, ref), icon: const Icon(Icons.smart_toy_rounded), label: Text(bvT('Help me read a book'))),
-                  OutlinedButton.icon(onPressed: () => context.push('/stores'), icon: const Icon(Icons.storefront_rounded), label: Text(bvT('3D Bookstores'))),
-                  if (spaceMode != null && ref.watch(classicHomeProvider))
+                  if (libraryHome && ref.watch(classicHomeProvider))
+                    FilledButton.tonalIcon(
+                      onPressed: () => ref.read(classicHomeProvider.notifier).set(false),
+                      icon: const Icon(Icons.local_library_rounded),
+                      label: Text(bvT('Enter the library')),
+                    ),
+                  if (!libraryHome && spaceMode != null && ref.watch(classicHomeProvider))
                     FilledButton.tonalIcon(
                       onPressed: () => ref.read(classicHomeProvider.notifier).set(false),
                       icon: const Icon(Icons.rocket_launch_rounded),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../../../core/config/site_config.dart';
 import '../../../core/config/texts.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
@@ -667,7 +668,8 @@ class _SceneStepState extends ConsumerState<_SceneStep> with _Voice<_SceneStep> 
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (cam) FilledButton.tonalIcon(onPressed: _camera, icon: const Icon(Icons.photo_camera_front_rounded), label: Text(bvT('AI recommendation (camera)'))),
-              OutlinedButton.icon(onPressed: () => Navigator.pop(context, (scene: null, library: true)), icon: const Icon(Icons.account_balance_rounded), label: Text(bvT('Walk into the library'))),
+              if ((ref.watch(configProvider).design['home_experience'] as String? ?? 'world') == 'library' || ref.watch(isAdminProvider))
+                OutlinedButton.icon(onPressed: () => Navigator.pop(context, (scene: null, library: true)), icon: const Icon(Icons.account_balance_rounded), label: Text(bvT('Walk into the library'))),
               TextButton(onPressed: () => Navigator.pop(context, (scene: null, library: false)), child: Text(bvT('No setting – plain reader'))),
             ]),
             const SizedBox(height: 10),

@@ -21,7 +21,9 @@ import 'library_counter.dart';
 /// The real-time (three.js) and 360° Universe libraries. The 3D page reports taps on shelves,
 /// chairs and the librarian; this screen does the reading / picking-up / counter flows.
 class UniverseLibraryScreen extends ConsumerStatefulWidget {
-  const UniverseLibraryScreen({super.key, required this.scene, required this.panorama});
+  const UniverseLibraryScreen({super.key, required this.scene, required this.panorama, this.asHome = false});
+  /// Shown as the home page (no back button).
+  final bool asHome;
   /// 'station' or 'dome'
   final String scene;
   final bool panorama;
@@ -214,8 +216,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Row(children: [
-                IconButton.filledTonal(tooltip: 'Leave', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded)),
-                const SizedBox(width: 8),
+                if (!widget.asHome) ...[IconButton.filledTonal(tooltip: 'Leave', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded)), const SizedBox(width: 8)],
                 IconButton.filledTonal(tooltip: 'Ask the librarian', onPressed: _desk, icon: const Icon(Icons.smart_toy_rounded)),
               ]),
             ),

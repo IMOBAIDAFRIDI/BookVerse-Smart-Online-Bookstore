@@ -105,8 +105,10 @@ class BookstoresScreen extends ConsumerWidget {
 // One walkable bookstore  (/stores/:id)
 // =====================================================================================
 class BookstoreScreen extends ConsumerStatefulWidget {
-  const BookstoreScreen({super.key, required this.id, this.guided = false});
+  const BookstoreScreen({super.key, required this.id, this.guided = false, this.asHome = false});
   final String id;
+  /// Shown as the home page (no back button).
+  final bool asHome;
 
   /// Arrived with the librarian: walk to a chair, sit and ask what to read.
   final bool guided;
@@ -423,7 +425,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
       case _Near.desk:
         _librarianDesk();
       case _Near.exit:
-        context.pop();
+        if (!widget.asHome) context.pop();
       case _Near.none:
         break;
     }
@@ -663,7 +665,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
                         padding: const EdgeInsets.all(12),
                         child: Row(
                           children: [
-                            IconButton.filledTonal(tooltip: 'Leave', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded)),
+                            if (!widget.asHome) IconButton.filledTonal(tooltip: 'Leave', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded)),
                             const SizedBox(width: 10),
                             Flexible(
                               child: Container(
