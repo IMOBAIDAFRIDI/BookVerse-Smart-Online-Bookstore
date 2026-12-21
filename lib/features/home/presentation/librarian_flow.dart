@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-import '../../../core/config/site_config.dart';
 import '../../../core/config/texts.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
 import '../../../core/widgets/book_cover.dart';
@@ -12,7 +11,9 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/book.dart';
 import '../../library/data/library_repository.dart';
 import '../../library/presentation/reading_scenes.dart';
+import '../../auth/data/auth_repository.dart' show isAdminProvider;
 import '../../world/domain/bookstores.dart';
+import '../../world/presentation/library_target.dart';
 import '../domain/librarian_voice.dart';
 
 /// The robot librarian's reading journey: welcome → reading setting → book → read.
@@ -61,11 +62,9 @@ Future<void> showLibrarian(BuildContext context, WidgetRef ref, {bool firstVisit
   if (how == 'suggested') scene = suggestion;
   if (how == 'none') scene = null;
   if (how == 'pick') {
-    // admin decides which library experience readers get: classic (10 stores) or a Universe library
-    final mode = ref.read(configProvider).design['library_mode'] as String? ?? 'classic';
-    if (mode != 'classic') {
-      final parts = mode.split('_'); // realtime_station, realtime_dome, panorama_station, panorama_dome
-      context.push('/universe/${parts.last}${parts.first == 'panorama' ? '?view=360' : ''}');
+    // the admin decides which library readers get; admins may still pick any library to preview
+    if (!ref.read(isAdminProvider)) {
+      context.push(libraryRoute(ref, guided: true));
       return;
     }
     // the reader chooses one of the ten libraries; the librarian walks them in and seats them

@@ -45,6 +45,7 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("bookverse")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
             signingConfig = signingConfigs.getByName("bookverse")
@@ -64,7 +65,7 @@ flutter {
 
 dependencies {
     // On-device camera mood (reader setting suggestion)
-    implementation("com.google.mediapipe:tasks-vision:1.5.0")
+    implementation("com.google.mediapipe:tasks-vision:0.10.14")
     implementation("androidx.camera:camera-camera2:1.5.3")
     implementation("androidx.camera:camera-lifecycle:1.5.3")
 }

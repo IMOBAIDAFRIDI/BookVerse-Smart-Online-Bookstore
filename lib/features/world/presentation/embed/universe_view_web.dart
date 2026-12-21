@@ -7,9 +7,11 @@ import 'package:web/web.dart' as web;
 
 /// Web: the three.js library runs in a same-origin iframe; messages come back via postMessage.
 class UniverseView extends StatefulWidget {
-  const UniverseView({super.key, required this.path, required this.onMessage});
+  const UniverseView({super.key, required this.path, required this.onMessage, this.onReady});
   final String path;
   final void Function(Map<String, dynamic> msg) onMessage;
+  /// Gives the screen a way to send commands to the 3D page.
+  final void Function(void Function(Map<String, dynamic> cmd) send)? onReady;
   @override
   State<UniverseView> createState() => _UniverseViewState();
 }
@@ -38,6 +40,7 @@ class _UniverseViewState extends State<UniverseView> {
       } catch (_) {}
     }).toJS;
     web.window.addEventListener('message', _listener);
+    widget.onReady?.call((cmd) => _frame.contentWindow?.postMessage(cmd.jsify(), web.window.location.origin.toJS));
   }
 
   @override

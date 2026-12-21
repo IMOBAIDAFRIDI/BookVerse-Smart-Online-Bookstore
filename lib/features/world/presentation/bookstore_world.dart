@@ -16,16 +16,28 @@ import '../../library/presentation/reading_scenes.dart';
 import '../../social/avatar.dart';
 import '../../social/social_screens.dart' show myProfileProvider;
 import '../domain/bookstores.dart';
+import '../../auth/data/auth_repository.dart' show isAdminProvider;
 import 'library_counter.dart';
+import 'library_target.dart';
 import 'real_library.dart';
 
 // =====================================================================================
 // Gallery of the ten bookstores  (/stores)
 // =====================================================================================
-class BookstoresScreen extends StatelessWidget {
+class BookstoresScreen extends ConsumerWidget {
   const BookstoresScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(isAdminProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.replace(libraryRoute(ref));
+      });
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    return _gallery(context);
+  }
+
+  Widget _gallery(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('3D Bookstores'), actions: [
           TextButton.icon(onPressed: () => context.push('/universe/station'), icon: const Icon(Icons.rocket_launch_rounded), label: const Text('Orbital (3D)')),
           TextButton.icon(onPressed: () => context.push('/universe/dome'), icon: const Icon(Icons.public_rounded), label: const Text('Glass Dome (3D)')),
@@ -111,7 +123,17 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
   /// facing north (towards the shelves) at the entrance
   double _yaw = -math.pi / 2;
   late final LibraryScene _scene = LibraryScene(s);
-  ({double x, double y, double yaw, double eye}) _cam() => (x: _x, y: _y, yaw: _yaw, eye: _seated ? 1.12 : 1.62);
+  ({double x, double y, double yaw, double eye}) _cam() {
+    // behind and above the reader's own robot, pulled in if a wall is in the way
+    var back = _seated ? 1.9 : 3.0;
+    var cx = _x - math.cos(_yaw) * back, cy = _y - math.sin(_yaw) * back;
+    while (back > .3 && s.at(cx.floor(), cy.floor()) == '#') {
+      back -= .2;
+      cx = _x - math.cos(_yaw) * back;
+      cy = _y - math.sin(_yaw) * back;
+    }
+    return (x: cx, y: cy, yaw: _yaw, eye: _seated ? 1.9 : 2.3);
+  }
   double? _dragX;
 
   /// shelf tile -> (category label, books)
@@ -125,7 +147,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
       if (mounted) {
         setState(() {
           _gfx = (p.getInt('world_gfx') ?? 2).clamp(0, 3);
-          _fp = p.getBool('library_fp') ?? true;
+          _fp = ref.read(isAdminProvider) ? (p.getBool('library_fp') ?? libraryWalkView(ref)) : libraryWalkView(ref);
         });
       }
     });
@@ -144,10 +166,49 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
 
   bool _guidePending = false;
 
+  // ---- the librarian robot: stands behind the desk, walks to shelves and brings books
+  late double _lx = _libHome.$1 + .5, _ly = _libHome.$2 + .5, _lwalk = 0;
+  List<(int, int)> _lpath = const [];
+  bool _lcarry = false;
+  VoidCallback? _lafter;
+  (int, int) get _libHome {
+    final d = s.tilesOf('D');
+    if (d.isEmpty) return s.start;
+    for (final (dx, dy) in const [(-1, 0), (0, -1), (1, 0), (0, 1)]) {
+      if (s.walkable(d.first.$1 + dx, d.first.$2 + dy)) return (d.first.$1 + dx, d.first.$2 + dy);
+    }
+    return d.first;
+  }
+
+  void _libGo((int, int) target, VoidCallback after) {
+    final p = findPath(s, (_lx.floor(), _ly.floor()), target);
+    _lpath = p ?? const [];
+    _lafter = after;
+    if (p == null || p.isEmpty) {
+      _lafter = null;
+      after();
+    }
+  }
+
+  /// Librarian fetches [b] from its shelf and brings it to the reader, then [then] runs.
+  void _fetchThen(Book b, VoidCallback then) {
+    final shelf = _stock.entries.where((e) => e.value.$2.any((x) => x.id == b.id)).map((e) => e.key).firstOrNull ?? s.shelves.firstOrNull;
+    if (shelf == null) return then();
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The librarian is fetching your book…'), duration: Duration(seconds: 3)));
+    _libGo(shelf, () {
+      _lcarry = true;
+      _libGo((_x.floor(), _y.floor()), () {
+        _lcarry = false;
+        if (mounted) then();
+        _libGo(_libHome, () {});
+      });
+    });
+  }
+
   Future<void> _guideAsk() async {
     _guidePending = false;
     final b = await askLibraryBook(context, storeName: s.name);
-    if (b != null && mounted) _read(b);
+    if (b != null && mounted) _fetchThen(b, () => _read(b));
   }
 
   @override
@@ -255,6 +316,24 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
           mx = dx / d;
           my = dy / d;
         }
+      }
+    }
+    // librarian movement
+    if (_lpath.isNotEmpty) {
+      final t = _lpath.first;
+      final dx = t.$1 + .5 - _lx, dy = t.$2 + .5 - _ly, d = math.sqrt(dx * dx + dy * dy);
+      final near = _lpath.length == 1 && (_x - (t.$1 + .5)).abs() + (_y - (t.$2 + .5)).abs() < .9; // stop beside the reader
+      if (d < .08 || near) {
+        _lpath = _lpath.sublist(1);
+        if (_lpath.isEmpty) {
+          final a = _lafter;
+          _lafter = null;
+          a?.call();
+        }
+      } else {
+        _lx += dx / d * 2.2 * dt;
+        _ly += dy / d * 2.2 * dt;
+        _lwalk += dt * 9;
       }
     }
     final moving = mx != 0 || my != 0;
@@ -389,7 +468,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
       return;
     }
     final b = await askLibraryBook(context, storeName: s.name);
-    if (b != null && mounted) await _read(b);
+    if (b != null && mounted) _fetchThen(b, () => _read(b));
   }
 
   void _walkToDesk() {
@@ -508,7 +587,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
                   child: RepaintBoundary(
                     child: CustomPaint(
                       painter: _fp
-                          ? RealLibraryPainter(scene: _scene, cam: _cam, stock: _stock, highlight: () => _near == _Near.shelf ? _nearTile : null, detail: _gfx.clamp(0, 2), repaint: _repaint)
+                          ? RealLibraryPainter(scene: _scene, cam: _cam, stock: _stock, highlight: () => _near == _Near.shelf ? _nearTile : null, detail: _gfx.clamp(0, 2), robot: () => [(x: _lx, y: _ly, walk: _lwalk, carry: _lcarry, t: _time, color: const Color(0xFFC9D1DA), yaw: 0.0), (x: _x, y: _y, walk: _walk, carry: false, t: _time, color: hexColor(avatar.color), yaw: _yaw)], repaint: _repaint)
                           : _StorePainter(s, this, avatar, _repaint, particles: reduce ? 0 : const [0, 18, 40, 70][_gfx]),
                     ),
                   ),
@@ -533,7 +612,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
                     ),
                   ),
                   const Spacer(),
-                  IconButton.filledTonal(
+                  if (ref.watch(isAdminProvider)) IconButton.filledTonal(
                     tooltip: _fp ? 'Top view' : 'Walk-in view',
                     onPressed: () {
                       setState(() => _fp = !_fp);
@@ -542,7 +621,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
                     icon: Icon(_fp ? Icons.map_rounded : Icons.visibility_rounded),
                   ),
                   const SizedBox(width: 8),
-                  IconButton.filledTonal(tooltip: 'Other bookstores', onPressed: () => context.pushReplacement('/stores'), icon: const Icon(Icons.storefront_rounded)),
+                  if (ref.watch(isAdminProvider)) IconButton.filledTonal(tooltip: 'Other bookstores', onPressed: () => context.pushReplacement('/stores'), icon: const Icon(Icons.storefront_rounded)),
                 ]),
               ),
             ),

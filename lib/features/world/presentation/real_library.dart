@@ -135,8 +135,8 @@ class LibraryScene {
     }
   }
 
-  /// Faces in view, far → near, for the given camera.
-  List<LibFace> visible(double cx, double cy) {
+  /// Faces in view, far → near, for the given camera. [extra] = moving things (the librarian).
+  List<LibFace> visible(double cx, double cy, {List<LibFace> extra = const []}) {
     final out = <LibFace>[];
     void add(LibFace f) {
       var sx = 0.0, sy = 0.0, sz = 0.0;
@@ -164,6 +164,11 @@ class LibraryScene {
     for (final f in _static) {
       add(f);
     }
+    for (final f in extra) {
+      final dx = f.pts[0].x - cx, dy = f.pts[0].y - cy;
+      f.depth = dx * dx + dy * dy;
+      out.add(f);
+    }
     out.sort((a, b) {
       // floor/ceiling first, then everything else far → near
       final fa = a.kind >= 2 || (a.kind == 0 && a.pts.every((p) => p.z >= ceilingH - .02)) ? 0 : 1;
@@ -177,12 +182,15 @@ class LibraryScene {
 
 /// Paints the scene from (cx, cy) at eye height [eye], facing [yaw] (radians, 0 = +x / east).
 class RealLibraryPainter extends CustomPainter {
-  RealLibraryPainter({required this.scene, required this.cam, required this.stock, required this.highlight, this.detail = 2, super.repaint});
+  RealLibraryPainter({required this.scene, required this.cam, required this.stock, required this.highlight, this.detail = 2, this.robot, super.repaint});
+  /// The librarian robot: position, walking phase, carrying a book, time.
+  final List<({double x, double y, double walk, bool carry, double t, Color color, double yaw})> Function()? robot;
   final LibraryScene scene;
   final ({double x, double y, double yaw, double eye}) Function() cam;
   final Map<(int, int), (String, List<Book>)> stock;
   final (int, int)? Function() highlight;
   final int detail;
+  static const horizon = .36;
 
   static const _bookTones = [
     Color(0xFF7B1F2B), Color(0xFF5C1A22), Color(0xFF1F3A5F), Color(0xFF243B2A), Color(0xFF8A6A3B), Color(0xFFD9CBA3),
@@ -206,7 +214,8 @@ class RealLibraryPainter extends CustomPainter {
       return (dx * rx + dy * ry, p.z - c.eye, dx * fx + dy * fy);
     }
 
-    Offset proj((double, double, double) q) => Offset(w / 2 + q.$1 / q.$3 * f, h / 2 - q.$2 / q.$3 * f);
+    // horizon a little above centre = the camera looks slightly down at the reader's robot
+    Offset proj((double, double, double) q) => Offset(w / 2 + q.$1 / q.$3 * f, h * horizon - q.$2 / q.$3 * f);
     const near = .06;
 
     Path? polygon(List<LibPoint> pts) {
@@ -230,14 +239,20 @@ class RealLibraryPainter extends CustomPainter {
 
     // background (in case of gaps)
     canvas.drawRect(Offset.zero & size, Paint()..color = look.ceiling);
-    canvas.drawRect(Rect.fromLTWH(0, h / 2, w, h / 2), Paint()..color = look.floor);
+    canvas.drawRect(Rect.fromLTWH(0, h * horizon, w, h * (1 - horizon)), Paint()..color = look.floor);
 
     final paint = Paint()..isAntiAlias = true;
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
       ..color = look.floorLine;
-    for (final face in scene.visible(c.x, c.y)) {
+    final rbs = robot?.call() ?? const [];
+    final extra = [for (var i = 0; i < rbs.length; i++) LibFace([LibPoint(rbs[i].x, rbs[i].y, 0)], const Color(0xFFFFFFFF), kind: 9, tile: (i, 0))];
+    for (final face in scene.visible(c.x, c.y, extra: extra)) {
+      if (face.kind == 9) {
+        _robot(canvas, rbs[face.tile!.$1], toCam, proj, near, f);
+        continue;
+      }
       final path = polygon(face.pts);
       if (path == null) continue;
       switch (face.kind) {
@@ -328,6 +343,50 @@ class RealLibraryPainter extends CustomPainter {
     }
   }
 
+  void _robot(Canvas canvas, ({double x, double y, double walk, bool carry, double t, Color color, double yaw}) r, (double, double, double) Function(LibPoint) toCam, Offset Function((double, double, double)) proj, double near, double f) {
+    final b = toCam(LibPoint(r.x, r.y, 0)), tp = toCam(LibPoint(r.x, r.y, 1.62));
+    if (b.$3 <= near || tp.$3 <= near) return;
+    final base = proj(b), top = proj(tp);
+    final h = base.dy - top.dy;
+    if (h < 4) return;
+    final w = h * .42, cx = base.dx;
+    final steel = Paint()..shader = LinearGradient(colors: [Color.lerp(r.color, Colors.white, .55)!, r.color, Color.lerp(r.color, Colors.black, .35)!], stops: const [0, .55, 1]).createShader(Rect.fromLTWH(cx - w / 2, top.dy, w, h));
+    final dark = Paint()..color = const Color(0xFF2A303A);
+    final glow = Paint()..color = Color.lerp(const Color(0xFF22D3EE), const Color(0xFF5EEAD4), .5 + .5 * math.sin(r.t * 3))!;
+    // shadow
+    canvas.drawOval(Rect.fromCenter(center: base, width: w * 1.3, height: h * .07), Paint()..color = Colors.black.withValues(alpha: .25));
+    // legs
+    final step = math.sin(r.walk) * h * .05;
+    for (final (dx, ph) in [(-.13, 1.0), (.13, -1.0)]) {
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + dx * w * 2 - w * .09, base.dy - h * .42 + step * ph * .3, w * .18, h * .42 - step * ph * .3), Radius.circular(w * .08)), steel);
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + dx * w * 2 - w * .12, base.dy - h * .05, w * .24, h * .05), Radius.circular(w * .05)), dark);
+    }
+    // torso
+    final torso = RRect.fromRectAndRadius(Rect.fromLTWH(cx - w / 2, top.dy + h * .28, w, h * .34), Radius.circular(w * .3));
+    canvas.drawRRect(torso, steel);
+    canvas.drawCircle(Offset(cx, top.dy + h * .42), w * .1, glow);
+    // arms
+    for (final sd in [-1.0, 1.0]) {
+      final sh = Offset(cx + sd * w * .55, top.dy + h * .32);
+      final swing = r.carry ? -1.1 : math.sin(r.walk + (sd > 0 ? math.pi : 0)) * .45;
+      final hand = sh + Offset(math.sin(swing) * h * .06 * sd, h * .26 * math.cos(swing));
+      canvas.drawLine(sh, hand, Paint()..color = const Color(0xFFC9D1DA)..strokeWidth = w * .16..strokeCap = StrokeCap.round);
+      canvas.drawCircle(hand, w * .09, dark);
+    }
+    // head + visor + eyes
+    final head = Offset(cx, top.dy + h * .14);
+    canvas.drawCircle(Offset(cx, top.dy + h * .255), w * .12, dark);
+    canvas.drawOval(Rect.fromCenter(center: head, width: w * .78, height: h * .22), steel);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: head + Offset(0, h * .01), width: w * .6, height: h * .09), Radius.circular(h * .04)), Paint()..color = const Color(0xFF0B0F1A));
+    for (final e in [-.13, .13]) {
+      canvas.drawCircle(head + Offset(e * w, h * .01), w * .045, glow);
+    }
+    if (r.carry) {
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, top.dy + h * .5), width: w * .5, height: h * .16), Radius.circular(2)), Paint()..color = const Color(0xFF7B1F2B));
+      canvas.drawRect(Rect.fromCenter(center: Offset(cx, top.dy + h * .45), width: w * .46, height: h * .015), Paint()..color = const Color(0xFFD9B45A));
+    }
+  }
+
   @override
   bool shouldRepaint(covariant RealLibraryPainter old) => old.scene != scene || old.detail != detail;
 }
@@ -336,7 +395,7 @@ class RealLibraryPainter extends CustomPainter {
 (int, int)? pickFloor(Offset p, Size size, ({double x, double y, double yaw, double eye}) c) {
   final w = size.width, h = size.height;
   final f = w / 2 / math.tan(35 * math.pi / 180);
-  final sy = p.dy - h / 2;
+  final sy = p.dy - h * RealLibraryPainter.horizon;
   if (sy <= 1) return null;
   final depth = c.eye * f / sy;
   final lat = (p.dx - w / 2) * depth / f;

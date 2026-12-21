@@ -1,8 +1,15 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/services/firebase_providers.dart';
 import '../../../core/widgets/book_cover.dart';
+import '../../auth/data/auth_repository.dart' show isAdminProvider;
+import '../../social/avatar.dart';
+import '../../social/social_screens.dart' show myProfileProvider;
 import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/book.dart';
 import '../../home/presentation/librarian_flow.dart';
@@ -24,6 +31,66 @@ class UniverseLibraryScreen extends ConsumerStatefulWidget {
 
 class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   String get _name => widget.scene == 'dome' ? 'Glass Dome Library' : 'Orbital Station Library';
+  void Function(Map<String, dynamic>)? _send;
+  Completer<void>? _waitFetch, _waitDesk;
+  StreamSubscription? _presence;
+  static final String _device = (math.Random().nextInt(1 << 30) + (1 << 30)).toRadixString(36);
+  String get _presenceScene => 'library-${widget.scene}';
+
+  @override
+  void initState() {
+    super.initState();
+    // other readers in this library (same presence system as the 3D world; signed-in readers only)
+    final u = ref.read(currentUserProvider);
+    if (u != null && !widget.panorama) {
+      _presence = ref.read(firestoreProvider).collection('worldPresence').where('scene', isEqualTo: _presenceScene).limit(25).snapshots().listen((snap) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final peers = [
+          for (final d in snap.docs)
+            if (!d.id.startsWith('${u.uid}_') && ((now - ((d.data()['t'] as num?)?.toInt() ?? 0)).abs() < 10 * 60 * 1000))
+              {'id': d.id, 'x': d.data()['x'], 'z': d.data()['z'], 'color': d.data()['color'], 'name': d.data()['name']},
+        ];
+        _send?.call({'bvPeers': peers});
+      }, onError: (_) {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _presence?.cancel();
+    final u = ref.read(currentUserProvider);
+    if (u != null && !widget.panorama) ref.read(firestoreProvider).doc('worldPresence/${u.uid}_$_device').delete().catchError((_) {});
+    super.dispose();
+  }
+
+  void _publish(num x, num z) {
+    final u = ref.read(currentUserProvider);
+    if (u == null) return;
+    final name = (u.displayName ?? 'Reader').split(' ').first.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), '');
+    ref.read(firestoreProvider).doc('worldPresence/${u.uid}_$_device').set({
+      'x': x.toDouble().clamp(-59.0, 59.0), 'z': z.toDouble().clamp(-59.0, 59.0), 'scene': _presenceScene,
+      'color': _colorIndex, 'emoji': 0, 't': DateTime.now().millisecondsSinceEpoch,
+      'name': (name.isEmpty ? 'Reader' : name).substring(0, math.min(14, name.isEmpty ? 6 : name.length)),
+    }).catchError((_) {});
+  }
+
+  int get _colorIndex {
+    final c = AvatarSpec.fromMap(ref.read(myProfileProvider).value?['avatar'] as Map?).color;
+    final i = AvatarSpec.options['color']!.indexOf(c);
+    return i < 0 ? 0 : i % 8;
+  }
+
+  /// The librarian robot walks to the right shelf, takes the book and brings it to the reader.
+  Future<void> _fetchThen(Book b, Future<void> Function() then) async {
+    final shelves = _shelves(ref.read(allBooksProvider).value ?? const []);
+    final idx = shelves.indexWhere((sh) => sh.$2.any((x) => x.id == b.id));
+    if (_send == null || widget.panorama) return then();
+    _waitFetch = Completer<void>();
+    _send!({'bvFetch': idx < 0 ? 0 : idx, 'color': '#7b1f2b'});
+    await _waitFetch!.future.timeout(const Duration(seconds: 45), onTimeout: () {});
+    _waitFetch = null;
+    if (mounted) await then();
+  }
 
   List<(String, List<Book>)> _shelves(List<Book> all) {
     final byCat = <String, List<Book>>{};
@@ -48,6 +115,12 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   void _onMessage(Map<String, dynamic> m) {
     if (!mounted) return;
     switch (m['type']) {
+      case 'pos':
+        _publish(m['x'] as num, m['z'] as num);
+      case 'fetched':
+        if (_waitFetch?.isCompleted == false) _waitFetch!.complete();
+      case 'atDesk':
+        if (_waitDesk?.isCompleted == false) _waitDesk!.complete();
       case 'shelf':
         final shelves = _shelves(ref.read(allBooksProvider).value ?? const []);
         if (shelves.isEmpty) return;
@@ -56,18 +129,24 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         _desk();
       case 'sit':
         askLibraryBook(context, storeName: _name).then((b) {
-          if (b != null && mounted) _readOrBuy(b);
+          if (b != null && mounted) _fetchThen(b, () => _readOrBuy(b));
         });
     }
   }
 
   Future<void> _desk() async {
     if (ref.read(libraryBasketProvider).isNotEmpty) {
-      await showLibrarianCounter(context, ref, storeName: _name);
+      // the librarian goes back behind the counter to pack the reader's books
+      if (_send != null && !widget.panorama) {
+        _waitDesk = Completer<void>();
+        _send!({'bvPack': true});
+        await _waitDesk!.future.timeout(const Duration(seconds: 30), onTimeout: () {});
+      }
+      if (mounted) await showLibrarianCounter(context, ref, storeName: _name);
       return;
     }
     final b = await askLibraryBook(context, storeName: _name);
-    if (b != null && mounted) await _readOrBuy(b);
+    if (b != null && mounted) await _fetchThen(b, () => _readOrBuy(b));
   }
 
   void _openShelf((String, List<Book>) st) {
@@ -119,11 +198,11 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final basket = ref.watch(libraryBasketProvider);
-    final path = '/universe/index.html?scene=${widget.scene}${widget.panorama ? '&mode=pano' : ''}';
+    final path = '/universe/index.html?scene=${widget.scene}${widget.panorama ? '&mode=pano' : ''}&color=$_colorIndex${ref.watch(isAdminProvider) ? '&admin=1' : ''}';
     return Scaffold(
       backgroundColor: const Color(0xFF02030A),
       body: Stack(fit: StackFit.expand, children: [
-        UniverseView(path: path, onMessage: _onMessage),
+        UniverseView(path: path, onMessage: _onMessage, onReady: (send) => _send = send),
         Positioned(
           top: 0,
           left: 0,

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../data/cms_repository.dart';
+import '../../world/domain/bookstores.dart';
 import 'admin_shell.dart';
 
 final _liveRaw = StreamProvider<Map<String, dynamic>>((ref) =>
@@ -83,16 +84,30 @@ class _AdminCommunityState extends ConsumerState<AdminCommunityScreen> {
               sw('Buy controls on the flipped book card', 'Format choice, Add to cart, Buy now', d['card_purchase_controls'] != false, (x) => d['card_purchase_controls'] = x),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                initialValue: (d['library_mode'] as String?) ?? 'classic',
-                decoration: const InputDecoration(labelText: 'Library experience (where the librarian takes readers)'),
-                items: const [
-                  DropdownMenuItem(value: 'classic', child: Text('Classic – 10 walk-in libraries')),
-                  DropdownMenuItem(value: 'realtime_station', child: Text('Universe real-time 3D – Orbital Station')),
-                  DropdownMenuItem(value: 'realtime_dome', child: Text('Universe real-time 3D – Glass Dome (sci-fi dome)')),
-                  DropdownMenuItem(value: 'panorama_station', child: Text('Universe 360° photo – Orbital Station')),
-                  DropdownMenuItem(value: 'panorama_dome', child: Text('Universe 360° photo – Glass Dome')),
+                initialValue: () {
+                  final v = (d['library_mode'] as String?) ?? 'store:oak_ember';
+                  return v == 'classic' ? 'store:oak_ember' : v;
+                }(),
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Library readers are taken to (only admins see the other options)'),
+                items: [
+                  for (final b in bookstores) DropdownMenuItem(value: 'store:${b.id}', child: Text('Walk-in library – ${b.name}')),
+                  const DropdownMenuItem(value: 'realtime_station', child: Text('Universe real-time 3D – Orbital Station')),
+                  const DropdownMenuItem(value: 'realtime_dome', child: Text('Universe real-time 3D – Glass Dome (sci-fi dome)')),
+                  const DropdownMenuItem(value: 'panorama_station', child: Text('Universe 360° photo – Orbital Station')),
+                  const DropdownMenuItem(value: 'panorama_dome', child: Text('Universe 360° photo – Glass Dome')),
                 ],
                 onChanged: _busy ? null : (v) => setState(() => d['library_mode'] = v),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: (d['library_view'] as String?) ?? 'walk',
+                decoration: const InputDecoration(labelText: 'Walk-in library view'),
+                items: const [
+                  DropdownMenuItem(value: 'walk', child: Text('First-person (real library)')),
+                  DropdownMenuItem(value: 'top', child: Text('Top view (3D overview)')),
+                ],
+                onChanged: _busy ? null : (v) => setState(() => d['library_view'] = v),
               ),
               sw('Camera mood suggestion (experimental, opt-in)',
                   'Readers can let the camera suggest a reading setting. Runs only on their device; nothing is uploaded or stored.',

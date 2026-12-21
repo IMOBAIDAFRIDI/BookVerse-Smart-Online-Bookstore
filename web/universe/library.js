@@ -10,6 +10,12 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+// fully rigged, animated robot (CC0, Quaternius) – falls back to the built-in robot if it can't load
+const robotAsset = MODE_EARLY() === 'capture' ? null : await new GLTFLoader().loadAsync('models/robot.glb').catch(() => null);
+function MODE_EARLY() { return new URLSearchParams(location.search).get('mode'); }
 
 const P = new URLSearchParams(location.search);
 const SCENE = P.get('scene') === 'dome' ? 'dome' : 'station';
@@ -137,6 +143,7 @@ function makePlanet(radius, pos, colA, colB) {
 const colliders = []; // {minX,maxX,minZ,maxZ}
 const clickables = []; // meshes with userData.kind
 let shelfCount = 0;
+const shelfSpots = []; // where the librarian stands to take a book from shelf i
 const shelfBooks = []; // shelfIndex -> titles (optional, from the app)
 const BOOK_TONES = [0x7b1f2b, 0x5c1a22, 0x1f3a5f, 0x243b2a, 0x8a6a3b, 0xd9cba3, 0x3c2a21, 0x6d2e46, 0x2e4057, 0xb08d57, 0x4a5d23, 0xede3c8, 0x13315c, 0x6b4226];
 
@@ -217,6 +224,9 @@ function bookcase(len, height, depth, wood, x, z, rotY, double = false) {
   const hit = new THREE.Mesh(new THREE.BoxGeometry(len, height, depth + .1), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.set(0, height / 2, 0);
   hit.userData = { kind: 'shelf', index, label: 'Browse this shelf' };
+  g.updateMatrixWorld(true);
+  const front = new THREE.Vector3(0, 0, depth / 2 + .7).applyMatrix4(g.matrixWorld);
+  shelfSpots[index] = { x: front.x, z: front.z };
   g.add(hit);
   clickables.push(hit);
   collide(x, z, len, depth + .2, rotY);
@@ -283,10 +293,11 @@ function readingTable(x, z, rotY, wood, fabric, metal, withLamp = true) {
   }
 }
 
-function robotLibrarian(x, z, rotY, accent) {
+function robotLibrarian(x, z, rotY, accent, opts = {}) {
+  const isLib = opts.reader !== true;
   const g = new THREE.Group();
   g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g);
-  const shell = new THREE.MeshStandardMaterial({ color: 0xe8edf2, metalness: .6, roughness: .25 });
+  const shell = new THREE.MeshStandardMaterial({ color: opts.shell ?? 0xe8edf2, metalness: .6, roughness: .25 });
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .5, 8, 24), shell); body.position.y = 1.0; body.castShadow = Q !== 'low'; g.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(.18, 32, 24), shell); head.position.y = 1.62; g.add(head);
   const visor = new THREE.Mesh(new THREE.SphereGeometry(.165, 32, 16, -1, 2, 1.1, .7), new THREE.MeshStandardMaterial({ color: 0x0a0f1e, roughness: .1, metalness: .3 }));
@@ -295,12 +306,147 @@ function robotLibrarian(x, z, rotY, accent) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.025, 12, 8), new THREE.MeshBasicMaterial({ color: accent }));
     eye.position.set(s * .06, 1.64, .16); g.add(eye);
   }
+  const joint = new THREE.MeshStandardMaterial({ color: 0x3a4250, metalness: .8, roughness: .3 });
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(s * .29, 1.3, 0); g.add(pivot);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .32, 6, 12), shell); upper.position.y = -.2; pivot.add(upper);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(.06, 16, 12), joint); hand.position.y = -.42; pivot.add(hand);
+    arms.push(pivot);
+  }
+  const chest = new THREE.Mesh(new THREE.CircleGeometry(.07, 24), new THREE.MeshBasicMaterial({ color: accent }));
+  chest.position.set(0, 1.12, .225); g.add(chest);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, .1, 16), joint); neck.position.y = 1.43; g.add(neck);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.24, .02, 8, 48), new THREE.MeshBasicMaterial({ color: accent }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = .32; g.add(ring);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .18, depthWrite: false }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = .01; g.add(glow);
+  g.userData.arms = arms; g.userData.chest = chest;
+  animated.push((t) => {
+    const walking = isLib ? job.path.length > 0 : !!g.userData.walking;
+    if (g.userData.rig) {
+      const r = g.userData.rig;
+      const busy = r.current === 'ThumbsUp' || r.current === 'Wave' || r.current === 'Yes';
+      if (g.userData.seated) play(g, 'Sitting');
+      else if (walking) play(g, 'Walking');
+      else if (!busy) play(g, 'Idle');
+      return;
+    }
+    arms.forEach((a, i) => { a.rotation.x = walking ? Math.sin(t * 8 + i * Math.PI) * .5 : (g.userData.book.visible ? -1.1 : Math.sin(t * 1.5 + i) * .06); });
+    chest.material.color.setHSL(.47, .8, .45 + .15 * Math.sin(t * 3));
+    ring.position.y = .32 + Math.sin(t * 2) * .03;
+  });
   const hit = new THREE.Mesh(new THREE.BoxGeometry(.8, 1.9, .8), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.y = .95; hit.userData = { kind: 'librarian', label: 'Ask the librarian' };
-  g.add(hit); clickables.push(hit);
-  collide(x, z, .7, .7);
+  if (isLib) { g.add(hit); clickables.push(hit); }
   g.userData.head = head;
+  const book = new THREE.Mesh(new THREE.BoxGeometry(.16, .24, .05), new THREE.MeshStandardMaterial({ color: 0x7b1f2b, roughness: .7 }));
+  book.position.set(0, 1.12, .34); book.visible = false; g.add(book);
+  g.userData.book = book;
+  if (robotAsset) attachRig(g, opts.shell ?? 0xe8edf2, isLib ? 1.62 : 1.5);
+  if (isLib) librarian = g;
   return g;
+}
+const mixers = [];
+function attachRig(g, shellColor, height) {
+  // hide the simple built-in body, keep the click volume and the carried book
+  g.children.forEach((c) => { if (c !== g.userData.book && !(c.userData && c.userData.kind)) c.visible = false; });
+  const model = SkeletonUtils.clone(robotAsset.scene);
+  model.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(model, true); const h = bb.max.y - bb.min.y || 1;
+  model.scale.setScalar(height / h);
+  window.__rigH = h;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = Q !== 'low'; o.receiveShadow = false; o.frustumCulled = false;
+    const name = (o.material && o.material.name) || '';
+    const m = new THREE.MeshStandardMaterial({ envMapIntensity: 1.3 });
+    if (name === 'Main') { m.color.set(shellColor); m.metalness = .72; m.roughness = .24; }
+    else if (name === 'Grey') { m.color.set(0x9aa3ad); m.metalness = .92; m.roughness = .28; }
+    else { m.color.set(0x0c0e13); m.metalness = .35; m.roughness = .14; }
+    if (o.morphTargetInfluences) m.morphTargets = true;
+    o.material = m;
+  });
+  g.add(model);
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = {};
+  for (const clip of robotAsset.animations) actions[clip.name] = mixer.clipAction(clip);
+  for (const k of ['Sitting', 'ThumbsUp', 'Wave', 'Yes']) if (actions[k]) { actions[k].clampWhenFinished = true; actions[k].loop = k === 'Sitting' ? THREE.LoopRepeat : THREE.LoopOnce; }
+  g.userData.rig = { mixer, actions, current: null };
+  mixers.push(mixer);
+  play(g, 'Idle');
+  g.userData.book.position.set(0, 1.0, .32);
+}
+function play(g, name, fade = .3) {
+  const r = g.userData.rig; if (!r || !r.actions[name] || r.current === name) return;
+  const next = r.actions[name]; next.reset().fadeIn(fade).play();
+  if (r.current && r.actions[r.current]) r.actions[r.current].fadeOut(fade);
+  r.current = name;
+}
+/** One-shot gesture, then back to idle. */
+function gesture(g, name) {
+  const r = g.userData.rig; if (!r || !r.actions[name]) return;
+  play(g, name, .2);
+  const done = (e) => { if (e.action === r.actions[name]) { r.mixer.removeEventListener('finished', done); r.current = null; play(g, 'Idle'); } };
+  r.mixer.addEventListener('finished', done);
+}
+let lastMixT = 0;
+let librarian = null;
+// ---------------------------------------------------------------- the librarian walks, fetches and delivers
+const job = { path: [], after: null, speed: 1.5 };
+function robotRoute(tx, tz) {
+  const p = librarian.position;
+  if (SCENE === 'dome') {
+    const r = 7.4, a0 = Math.atan2(p.x, p.z), a1 = Math.atan2(tx, tz);
+    let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    const pts = [];
+    for (let i = 0; i <= 12; i++) { const a = a0 + da * i / 12; pts.push({ x: Math.sin(a) * r, z: Math.cos(a) * r }); }
+    return [...pts, { x: tx, z: tz }];
+  }
+  // station: cross the hall in the clear gap between the two rows of aisle cases (z = -0.8),
+  // use free columns to go up and down, keep clear of the centre tables (|x| < 1.4)
+  const clearX = (x) => (Math.abs(x) < 1.4 ? (x < 0 ? -1.4 : 1.4) : x);
+  const ax = clearX(p.x), bx = clearX(tx);
+  return [{ x: ax, z: p.z }, { x: ax, z: -0.8 }, { x: bx, z: -0.8 }, { x: bx, z: tz }, { x: tx, z: tz }];
+}
+function robotGo(points, after) { job.path = points.slice(); job.after = after; }
+/** The reader asked for a book from shelf i: walk there, take it, bring it to the reader. */
+function fetchBook(i, colorHex) {
+  if (!librarian) return;
+  const spot = shelfSpots[i % Math.max(1, shelfSpots.length)] || { x: 0, z: 0 };
+  if (colorHex) librarian.userData.book.material.color.set(colorHex);
+  showLine('The librarian is fetching your book…');
+  robotGo(robotRoute(spot.x, spot.z), () => {
+    librarian.userData.book.visible = true;
+    setTimeout(() => {
+      const fx = player.x - Math.sin(player.yaw) * 1.1, fz = player.z - Math.cos(player.yaw) * 1.1;
+      robotGo(robotRoute(fx, fz), () => {
+        showLine('Here is your book!');
+        gesture(librarian, 'ThumbsUp');
+        post({ type: 'fetched', index: i });
+        setTimeout(() => { librarian.userData.book.visible = false; robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; }); }, 1600);
+      });
+    }, 700);
+  });
+}
+/** Walk the reader's books to the counter and pack them (the app shows the parcel). */
+function packAtDesk() {
+  if (!librarian) return;
+  showLine('Bring them here – I will pack them for you.');
+  robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; gesture(librarian, 'Yes'); post({ type: 'atDesk' }); });
+}
+const home = { x: 0, z: 0, yaw: 0 };
+function showLine(text) { const h = document.getElementById('hint'); h.textContent = text; clearTimeout(showLine.t); showLine.t = setTimeout(() => (h.textContent = 'Drag to look · tap the floor to walk · tap a shelf to browse · tap a chair to sit'), 4000); }
+let lastRobotT = 0;
+function robotTick(t) {
+  const dt = Math.min(.1, Math.max(0, t - lastRobotT)); lastRobotT = t;
+  if (!librarian || !job.path.length) return;
+  const p = librarian.position, q = job.path[0];
+  const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+  if (d < .08) { job.path.shift(); if (!job.path.length && job.after) { const a = job.after; job.after = null; a(); } return; }
+  p.x += dx / d * Math.min(d, job.speed * dt); p.z += dz / d * Math.min(d, job.speed * dt);
+  librarian.rotation.y = Math.atan2(dx, dz);
+  librarian.position.y = Math.abs(Math.sin(t * 9)) * .03;
 }
 
 let animated = []; // functions(t)
@@ -359,19 +505,20 @@ function buildStation() {
   // reading area: centre aisle tables
   for (const z of [-5.2, -1.6, 2, 5.6]) readingTable(0, z, 0, oak, fabric, metal);
   // librarian desk near the entrance
-  const desk = box(3.2, 1.05, .9, new THREE.MeshStandardMaterial({ color: 0xdfe5ec, metalness: .4, roughness: .3 }), 4, .525, 8);
-  void desk; collide(4, 8, 3.3, 1);
+  const desk = box(2.2, 1.05, .8, new THREE.MeshStandardMaterial({ color: 0xdfe5ec, metalness: .4, roughness: .3 }), 3.4, .525, 6.3);
+  void desk; collide(3.4, 6.3, 2.3, .9);
   const holo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .65), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: .55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-  holo.position.set(4, 1.55, 8.1); scene.add(holo);
+  holo.position.set(3.4, 1.55, 6.4); scene.add(holo);
   animated.push((t) => { holo.material.opacity = .45 + .15 * Math.sin(t * 3); });
-  const bot = robotLibrarian(4, 8.9, Math.PI, 0x5eead4);
-  animated.push((t) => { bot.userData.head.rotation.y = Math.sin(t * .6) * .5; });
+  const bot = robotLibrarian(3.2, 5.5, 0, 0x5eead4);
+  Object.assign(home, { x: 3.2, z: 5.5, yaw: 0 });
+  animated.push((t) => { if (!job.path.length) bot.userData.head.rotation.y = Math.sin(t * .6) * .5; });
 
   // outside: big planet + moon
   const planet = makePlanet(34, new THREE.Vector3(18, -6, -120), 0x1a4d8f, 0x3f7d3a);
   const moon = makePlanet(6, new THREE.Vector3(-40, 22, -160), 0x777777, 0x999999);
   animated.push((t) => { planet.userData.mat.uniforms.uTime.value = t; moon.userData.mat.uniforms.uTime.value = t * .5; });
-  start = { x: 0, z: 8.4, yaw: 0 };
+  start = { x: .6, z: 8.6, yaw: -.32 };
   views = [{ x: 0, z: 8.2, yaw: 0 }, { x: -3, z: -2.5, yaw: .6 }, { x: 3, z: -7.5, yaw: -.3 }];
 }
 
@@ -449,7 +596,8 @@ function buildDome() {
   const core = new THREE.Mesh(new THREE.SphereGeometry(.06, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe2b0 })); core.position.y = 1.9; scene.add(core);
   animated.push((t) => { galaxy.rotation.y = t * .15; });
   const bot = robotLibrarian(0, 2.2, 0, 0x67e8f9);
-  animated.push((t) => { bot.userData.head.rotation.y = Math.sin(t * .5) * .6; });
+  Object.assign(home, { x: 0, z: 2.2, yaw: 0 });
+  animated.push((t) => { if (!job.path.length) bot.userData.head.rotation.y = Math.sin(t * .5) * .6; });
   const ringed = makePlanet(14, new THREE.Vector3(-90, 55, -130), 0x9c7a4a, 0xbfa77c);
   const rings = new THREE.Mesh(new THREE.RingGeometry(18, 28, 128), new THREE.MeshBasicMaterial({ color: 0x9c8e74, transparent: true, opacity: .35, side: THREE.DoubleSide }));
   rings.position.copy(ringed.position); rings.rotation.set(1.2, .3, 0); scene.add(rings);
@@ -460,6 +608,7 @@ function buildDome() {
 
 (SCENE === 'dome' ? buildDome : buildStation)();
 finishBooks();
+animated.push(robotTick);
 // floating dust in the light
 if (Q !== 'low') {
   const m = 900, p = new Float32Array(m * 3);
@@ -485,6 +634,39 @@ setupComposer();
 // ---------------------------------------------------------------- player / camera
 const player = { x: start.x, z: start.z, yaw: start.yaw, pitch: -0.04, eye: 1.62, seated: null, target: null, after: null };
 const keys = new Set();
+// ---- the reader's own robot (third-person) and other readers in this library
+const PALETTE = [0x6c4cf5, 0xe53935, 0x43a047, 0xfb8c00, 0x00acc1, 0x8d6e63, 0xf5f5f5, 0xd81b60];
+const myColor = PALETTE[Math.max(0, Math.min(7, parseInt(P.get('color') || '0', 10) || 0))];
+const me = MODE === 'walk' ? robotLibrarian(player.x, player.z, player.yaw + Math.PI, 0x5eead4, { reader: true, shell: myColor }) : null;
+if (me) me.scale.setScalar(.92);
+function nameTag(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(11,16,34,.75)'; g.beginPath(); g.roundRect(8, 10, 240, 44, 22); g.fill();
+  g.fillStyle = '#e2e8f0'; g.font = '600 26px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text.slice(0, 14), 128, 33);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: true, transparent: true })); sp.scale.set(.9, .225, 1); sp.position.y = 2.05; return sp;
+}
+const peers = new Map(); // id -> {g, tx, tz}
+function setPeers(list) {
+  const seen = new Set();
+  for (const p of list || []) {
+    if (!p || !p.id) continue;
+    seen.add(p.id);
+    let e = peers.get(p.id);
+    if (!e) { const g = robotLibrarian(p.x, p.z, 0, 0x5eead4, { reader: true, shell: PALETTE[(p.color | 0) % 8] }); g.scale.setScalar(.92); g.add(nameTag(p.name || 'Reader')); e = { g, tx: p.x, tz: p.z }; peers.set(p.id, e); }
+    e.tx = p.x; e.tz = p.z;
+  }
+  for (const [id, e] of peers) if (!seen.has(id)) { scene.remove(e.g); peers.delete(id); }
+}
+let lastPos = { x: 1e9, z: 1e9, t: 0 };
+animated.push((t) => {
+  for (const e of peers.values()) {
+    const p = e.g.position, dx = e.tx - p.x, dz = e.tz - p.z, d = Math.hypot(dx, dz);
+    e.g.userData.walking = d > .05;
+    if (d > .05) { p.x += dx * .06; p.z += dz * .06; e.g.rotation.y = Math.atan2(dx, dz); }
+  }
+  if (MODE === 'walk' && t - lastPos.t > 1.5 && Math.hypot(player.x - lastPos.x, player.z - lastPos.z) > .3) { lastPos = { x: player.x, z: player.z, t }; post({ type: 'pos', x: +player.x.toFixed(1), z: +player.z.toFixed(1) }); }
+});
 function free(x, z) {
   if (!bounds(x, z)) return false;
   for (const c of colliders) if (x > c.minX - .28 && x < c.maxX + .28 && z > c.minZ - .28 && z < c.maxZ + .28) return false;
@@ -551,7 +733,7 @@ function tap(e) {
   const close = Math.hypot(h.point.x - player.x, h.point.z - player.z) < 2.2;
   if (d.kind === 'shelf') { const go = () => post({ type: 'shelf', index: d.index, titles: shelfBooks[d.index] || null }); close ? go() : walkTo(h.point.x, h.point.z, go); }
   if (d.kind === 'chair') { const c = chairs[d.index]; walkTo(c.seat.x, c.seat.z, () => sit(d.index)); player.target = { x: c.seat.x, z: c.seat.z, force: true }; }
-  if (d.kind === 'librarian') { const go = () => post({ type: 'librarian' }); close ? go() : walkTo(h.point.x, h.point.z, go); }
+  if (d.kind === 'librarian') { gesture(librarian, 'Wave'); const go = () => post({ type: 'librarian' }); close ? go() : walkTo(h.point.x, h.point.z, go); }
 }
 
 // ---------------------------------------------------------------- quality switch + auto
@@ -559,7 +741,7 @@ const hudBtns = [...document.querySelectorAll('#hud button')];
 const markQ = () => hudBtns.forEach((b) => b.classList.toggle('on', b.dataset.q === Q));
 markQ();
 hudBtns.forEach((b) => (b.onclick = () => { try { store && store.setItem('bv_lib_q', b.dataset.q); } catch (_) {} post({ type: 'quality', quality: b.dataset.q }); const u = new URL(location.href); u.searchParams.set('q', b.dataset.q); location.replace(u); }));
-if (MODE !== 'walk') { document.getElementById('hud').style.display = 'none'; }
+if (MODE !== 'walk' || P.get('admin') !== '1') { document.getElementById('hud').style.display = 'none'; }
 let frames = 0, acc = 0, downgraded = !!P.get('q');
 
 addEventListener('resize', () => {
@@ -636,7 +818,20 @@ function panoTap(e) {
 
 // ---------------------------------------------------------------- app → page messages
 function setBooks(list) { if (Array.isArray(list)) list.forEach((t, i) => { shelfBooks[i] = t; }); }
-addEventListener('message', (e) => { if (e.data && e.data.bvBooks) setBooks(e.data.bvBooks); if (e.data && e.data.bvStand) stand(); });
+function handleApp(d) {
+  d = d || {};
+  if (d.bvBooks) setBooks(d.bvBooks);
+  if (d.bvStand) stand();
+  if (d.bvFetch !== undefined) fetchBook(d.bvFetch, d.color);
+  if (d.bvPack) packAtDesk();
+  if (d.bvPeers) setPeers(d.bvPeers);
+}
+addEventListener('message', (e) => { if (e.origin === location.origin) handleApp(e.data); });
+window.bvApply = handleApp;
+window.bvFetch = (i, color) => fetchBook(i, color);
+window.bvPack = () => packAtDesk();
+window.bvSetPeers = (json) => { try { setPeers(JSON.parse(json)); } catch (_) {} };
+window.bvRobotAt = () => librarian ? [+librarian.position.x.toFixed(2), +librarian.position.z.toFixed(2), librarian.userData.book.visible] : null;
 window.bvSetBooks = (json) => { try { setBooks(JSON.parse(json)); } catch (_) {} };
 window.bvStand = stand;
 window.bvShelfCount = () => shelfCount;
@@ -648,6 +843,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   skyMat.uniforms.uTime.value = t;
   animated.forEach((f) => f(t));
+  for (const m of mixers) m.update(dt);
   if (MODE === 'walk' && player.seated === null) {
     let fx = 0, fz = 0;
     const fw = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
@@ -672,9 +868,23 @@ function frame() {
       player.bob = (player.bob || 0) + sp * 5.5;
     }
   }
-  const eye = MODE === 'pano' ? 0 : player.seated !== null ? 1.18 : 1.62 + Math.sin(player.bob || 0) * .018;
-  camera.position.set(player.x, eye, player.z);
-  camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch;
+  if (me) {
+    const moving = !!(player.target || keys.size);
+    me.userData.walking = moving && player.seated === null;
+    me.userData.seated = player.seated !== null;
+    me.position.set(player.x, 0, player.z);
+    me.rotation.y = player.yaw + Math.PI;
+    // camera behind and above the reader's robot, never inside a wall
+    const back = player.seated !== null ? 2.2 : 4.0, up = player.seated !== null ? 2.0 : 2.7;
+    let cx = player.x + Math.sin(player.yaw) * back, cz = player.z + Math.cos(player.yaw) * back;
+    for (let i = 0; i < 12 && !bounds(cx, cz); i++) { cx += (player.x - cx) * .2; cz += (player.z - cz) * .2; }
+    camera.position.set(cx, up, cz);
+    camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch - .22;
+  } else {
+    const eye = MODE === 'pano' ? 0 : player.seated !== null ? 1.18 : 1.62 + Math.sin(player.bob || 0) * .018;
+    camera.position.set(player.x, eye, player.z);
+    camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch;
+  }
   if (composer) composer.render(); else renderer.render(scene, camera);
   // auto quality (first visit only): drop a level when the frame rate stays low
   if (loaded && !downgraded && MODE === 'walk') {
