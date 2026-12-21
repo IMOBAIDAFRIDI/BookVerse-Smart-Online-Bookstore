@@ -29,6 +29,7 @@ class Book {
     this.isDemo = false,
     this.isFeatured = false,
     this.aiSummaryAllowed = false,
+    this.freeRead = false,
     this.priceSource,
     this.popularity = 0,
     this.createdAt = '',
@@ -59,6 +60,8 @@ class Book {
   final bool isDemo;
   final bool isFeatured;
   final bool aiSummaryAllowed;
+  /// The edition grants complete free online reading (server re-checks on every page).
+  final bool freeRead;
   final String? priceSource;
   final int popularity;
   final String createdAt;
@@ -108,6 +111,7 @@ class Book {
       isDemo: (j['is_demo'] as bool?) ?? false,
       isFeatured: (j['is_featured'] as bool?) ?? false,
       aiSummaryAllowed: (j['ai_summary_allowed'] as bool?) ?? false,
+      freeRead: (j['rights'] as Map?)?['free_full_read'] == true,
       priceSource: j['original_price_source'] as String?,
       popularity: (j['popularity'] as num?)?.toInt() ?? 0,
       createdAt: (j['created_at'] as String?) ?? '',

@@ -874,6 +874,15 @@ class _BuyPanelState extends ConsumerState<_BuyPanel> {
         else
           Row(children: [for (final (i, f) in _formats.indexed) ...[if (i > 0) const SizedBox(width: 10), option(f)]]),
         const SizedBox(height: 10),
+        if (b.freeRead)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/read-free/${b.id}'),
+              icon: const Icon(Icons.auto_stories_rounded),
+              label: Text(bvT('Read for Free – online, no purchase needed')),
+            ),
+          ),
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton.icon(
             onPressed: _busy || _format == null ? null : () => _add(buyNow: false),

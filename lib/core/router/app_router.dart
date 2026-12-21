@@ -17,6 +17,7 @@ import '../../features/checkout/presentation/payment_screens.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
 import '../../features/library/presentation/reader_screen.dart' deferred as reader;
+import '../../features/library/presentation/free_reader_screen.dart' deferred as free_reader;
 import '../widgets/deferred.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/orders/presentation/orders_screens.dart';
@@ -168,6 +169,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/reader/:bookId',
         builder: (_, s) => DeferredScreen(load: reader.loadLibrary, builder: () => reader.ReaderScreen(bookId: s.pathParameters['bookId']!)),
+      ),
+      GoRoute(
+        path: '/read-free/:bookId',
+        builder: (_, s) => DeferredScreen(load: free_reader.loadLibrary, builder: () => free_reader.FreeReaderScreen(bookId: s.pathParameters['bookId']!)),
       ),
       GoRoute(
         path: '/sample/:bookId',

@@ -13,3 +13,4 @@ export { requestRefund, quoteRefundRequest, adminResolveRefund } from "./refunds
 export { adminPublishConfig, adminRollbackConfig } from "./cms";
 export { adminDomainOverview, adminDomainCheck, adminDomainStart, adminDomainStatus, adminDomainActivate, adminDomainCancel, adminDomainFromTitle, domainAutoActivate } from "./domains";
 export { worldProfile, worldEvent, redeemPoints, worldSetLeaderboard, adminResetPlayer } from "./world";
+export { freeReadStart, freeReadRenew, freeReadEnd, freeReadPage } from "./freeRead";

@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import 'reading_scenes.dart';
+
 import '../../../core/animations/motion.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -334,6 +336,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       backgroundColor: bg,
       body: Stack(
         children: [
+          // reading setting: painted behind the pages, outside the document's lifecycle
+          if (ref.watch(readingSceneProvider) case final scene?) Positioned.fill(child: ReadingSceneView(scene: scene)),
           PdfDocumentViewBuilder.uri(
             _uri!,
             loadingBuilder: (_) => const Center(child: CircularProgressIndicator()),
@@ -361,6 +365,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       maxScale: 4,
                       child: Center(child: page),
                     );
+                    if (ref.watch(readingSceneProvider) != null) page = Padding(padding: const EdgeInsets.fromLTRB(24, 56, 24, 70), child: page);
                     if (Motion.reduced(context)) return page;
                     return Transform(
                       alignment: Alignment.centerLeft,
@@ -427,6 +432,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     ),
                     IconButton(tooltip: bvT('Contents & bookmarks'), onPressed: _toc, icon: const Icon(Icons.toc_rounded)),
                     IconButton(tooltip: bvT('Search'), onPressed: _search, icon: const Icon(Icons.search_rounded)),
+                    IconButton(
+                      tooltip: bvT('Reading setting'),
+                      icon: const Icon(Icons.landscape_rounded),
+                      onPressed: () async {
+                        final r = await pickReadingScene(context, current: ref.read(readingSceneProvider));
+                        if (r != null) ref.read(readingSceneProvider.notifier).set(r.scene);
+                      },
+                    ),
                     if (!widget.sample)
                       IconButton(
                         tooltip: bvT('Download PDF'),

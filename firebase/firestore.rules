@@ -87,6 +87,7 @@ service cloud.firestore {
     match /refundRequests/{id} { allow read: if signedIn() && (resource.data.user_id == me() || isAdmin()); allow write: if false; }
     match /couponUsage/{id} { allow read: if isAdmin(); allow write: if false; }
     match /pdfTokens/{id} { allow read, write: if false; }
+    match /freeSessions/{id} { allow read, write: if false; }
     match /counters/{id} { allow read, write: if false; }
 
     // ---------- Reviews ----------

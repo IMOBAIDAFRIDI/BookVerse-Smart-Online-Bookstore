@@ -216,6 +216,15 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
             ),
           if (!wide) const SizedBox(height: 8) else ...[const SizedBox(height: 16), _actions(b, owns, f)],
           const SizedBox(height: 18),
+          if (b.freeRead && !owns)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: FilledButton.tonalIcon(
+                onPressed: () => context.push('/read-free/${b.id}'),
+                icon: const Icon(Icons.auto_stories_rounded),
+                label: Text(bvT('Read for Free – complete book online')),
+              ),
+            ),
           Row(
             children: [
               if (b.hasSample)

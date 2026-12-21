@@ -206,6 +206,8 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
   String _rights = 'none';
   bool _featured = false;
   bool _aiSummary = false;
+  bool _freeRead = false, _freeGuests = false;
+  Map<String, dynamic> _rightsMap = const {};
   bool _archived = false;
   final _cats = <String>{};
   bool _loading = true;
@@ -264,6 +266,9 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
       _rights = pdf?['rights'] ?? 'none';
       _featured = b['is_featured'] == true;
       _aiSummary = b['ai_summary_allowed'] == true;
+      _rightsMap = Map<String, dynamic>.from((b['rights'] as Map?) ?? const {});
+      _freeRead = (b['rights'] as Map?)?['free_full_read'] == true;
+      _freeGuests = (b['rights'] as Map?)?['free_guests'] == true;
       _archived = b['is_archived'] == true;
       _cats.addAll(((b['book_categories'] as List?) ?? const []).map((x) => x['category_id'] as String));
       _pdfPath =
@@ -320,6 +325,7 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
         'low_stock_threshold': int.tryParse(c['low']!.text) ?? 5,
         'is_featured': _featured,
         'ai_summary_allowed': _aiSummary,
+        'rights': {..._rightsMap, 'free_full_read': _freeRead, 'free_guests': _freeRead && _freeGuests},
         'is_archived': _archived,
       });
       _id = id;
@@ -444,6 +450,11 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
                 children: [
                   FilterChip(label: const Text('Featured on homepage'), selected: _featured, onSelected: (v) => setState(() => _featured = v)),
                   FilterChip(label: const Text('Allow AI summary'), selected: _aiSummary, onSelected: (v) => setState(() => _aiSummary = v)),
+                  Tooltip(
+                    message: 'Only switch on when you hold the rights to let everyone read the complete book online for free. Pages are streamed one at a time; nothing is downloadable.',
+                    child: FilterChip(label: const Text('Read for Free (complete, online)'), selected: _freeRead, onSelected: (v) => setState(() => _freeRead = v)),
+                  ),
+                  if (_freeRead) FilterChip(label: const Text('…also for guests (no account)'), selected: _freeGuests, onSelected: (v) => setState(() => _freeGuests = v)),
                   FilterChip(label: const Text('Archived (hidden from store)'), selected: _archived, onSelected: (v) => setState(() => _archived = v)),
                 ],
               ),

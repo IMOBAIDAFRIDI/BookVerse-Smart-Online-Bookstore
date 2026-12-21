@@ -39,6 +39,8 @@ export const adminUpsertBook = onCall(opts, async (req) => {
     hard_available: p.hard_available !== false, pdf_available: !!p.pdf_available, pdf_rights: p.pdf_rights ?? "none",
     stock: Math.max(0, Number(p.stock ?? 0)), low_stock_threshold: Number(p.low_stock_threshold ?? 5),
     is_featured: !!p.is_featured, ai_summary_allowed: !!p.ai_summary_allowed, is_archived: !!p.is_archived,
+    // per-edition rights; new grants only when explicitly ticked (booleans only)
+    rights: { ...(before?.rights ?? {}), free_full_read: p.rights?.free_full_read === true, free_guests: p.rights?.free_full_read === true && p.rights?.free_guests === true },
     slug: before?.slug ?? `${slugify(title)}-${ref.id.slice(0, 6)}`, updated_at: nowIso(),
     ...(before ? {} : { created_at: nowIso(), popularity: 0, rating: 0, review_count: 0, is_demo: false, has_sample: false }),
   }, { merge: true });
