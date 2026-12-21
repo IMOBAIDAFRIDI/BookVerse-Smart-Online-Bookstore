@@ -71,12 +71,14 @@ class _FreeReaderScreenState extends ConsumerState<FreeReaderScreen> {
     ref.read(sharedPrefsProvider).setInt(_posKey, n); // position only – nothing else is stored
   }
 
+  late final _fns = ref.read(functionsProvider);
+
   @override
   void dispose() {
     _renew?.cancel();
     _focus.dispose();
     final s = _session;
-    if (s != null) callFn(ref.read(functionsProvider), 'freeReadEnd', {'session': s}).catchError((_) => null);
+    if (s != null) callFn(_fns, 'freeReadEnd', {'session': s}).catchError((_) => null);
     super.dispose();
   }
 
@@ -92,6 +94,7 @@ class _FreeReaderScreenState extends ConsumerState<FreeReaderScreen> {
   Widget build(BuildContext context) => AmbienceScope(child: _build(context));
 
   Widget _build(BuildContext context) {
+    _fns;
     final scene = ref.watch(readingSceneProvider);
     final t = Theme.of(context).textTheme;
     return KeyboardListener(

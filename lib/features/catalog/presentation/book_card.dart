@@ -864,7 +864,10 @@ class _BuyPanelState extends ConsumerState<_BuyPanel> {
       );
     }
 
-    return Padding(
+    // own background + a divider line so the scrolling description above never looks overlapped
+    return DecoratedBox(
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: .28), border: Border(top: BorderSide(color: Colors.white.withValues(alpha: .14)))),
+      child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(bvT('Choose a format'), style: t.titleSmall),
@@ -909,6 +912,7 @@ class _BuyPanelState extends ConsumerState<_BuyPanel> {
           ),
         ]),
       ]),
+    ),
     );
   }
 }

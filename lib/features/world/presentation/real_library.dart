@@ -166,7 +166,8 @@ class LibraryScene {
     }
     for (final f in extra) {
       final dx = f.pts[0].x - cx, dy = f.pts[0].y - cy;
-      f.depth = dx * dx + dy * dy;
+      final d = math.max(0.0, math.sqrt(dx * dx + dy * dy) - .55); // a robot stands in front of the furniture behind it
+      f.depth = d * d;
       out.add(f);
     }
     out.sort((a, b) {

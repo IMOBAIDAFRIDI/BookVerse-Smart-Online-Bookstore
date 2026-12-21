@@ -803,14 +803,17 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
     return KeyEventResult.ignored;
   }
 
+  // saved while mounted so dispose() never touches ref
+  String? _disposeUid;
+  dynamic _disposeFs;
+
   @override
   void dispose() {
     _ticker.dispose();
     _speech.stop();
     _tts.stop();
     _presenceSub?.cancel();
-    final u = ref.read(currentUserProvider);
-    if (u != null && _presenceSub != null) ref.read(firestoreProvider).doc('worldPresence/${u.uid}_$_device').delete().catchError((_) {});
+    if (_disposeUid != null && _presenceSub != null) _disposeFs?.doc('worldPresence/${_disposeUid}_$_device').delete().catchError((_) {});
     _focus.dispose();
     _repaint.dispose();
     super.dispose();
@@ -818,6 +821,8 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    _disposeUid = ref.read(currentUserProvider)?.uid;
+    _disposeFs ??= ref.read(firestoreProvider);
     final touch = MediaQuery.sizeOf(context).width < 900;
     final cfg = ref.watch(configProvider);
     _uni = cfg.universe;

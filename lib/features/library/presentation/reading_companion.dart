@@ -83,15 +83,17 @@ class AmbienceScope extends ConsumerStatefulWidget {
 }
 
 class _AmbienceScopeState extends ConsumerState<AmbienceScope> {
+  late final Ambience _amb = ref.read(ambienceProvider);
   @override
   void initState() {
     super.initState();
+    _amb;
     WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(ambienceProvider).play(widget.scene ?? ref.read(readingSceneProvider)));
   }
 
   @override
   void dispose() {
-    ref.read(ambienceProvider).stop();
+    _amb.stop();
     super.dispose();
   }
 

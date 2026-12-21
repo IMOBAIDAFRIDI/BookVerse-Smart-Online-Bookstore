@@ -39,9 +39,15 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   static final String _device = (math.Random().nextInt(1 << 30) + (1 << 30)).toRadixString(36);
   String get _presenceScene => 'library-${widget.scene}';
 
+  // saved here so dispose() never touches ref (unsafe after unmount)
+  late final _fs = ref.read(firestoreProvider);
+  late final String? _uid = ref.read(currentUserProvider)?.uid;
+
   @override
   void initState() {
     super.initState();
+    _fs;
+    _uid;
     // other readers in this library (same presence system as the 3D world; signed-in readers only)
     final u = ref.read(currentUserProvider);
     if (u != null && !widget.panorama) {
@@ -60,8 +66,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   @override
   void dispose() {
     _presence?.cancel();
-    final u = ref.read(currentUserProvider);
-    if (u != null && !widget.panorama) ref.read(firestoreProvider).doc('worldPresence/${u.uid}_$_device').delete().catchError((_) {});
+    if (_uid != null && !widget.panorama) _fs.doc('worldPresence/${_uid}_$_device').delete().catchError((_) {});
     super.dispose();
   }
 
@@ -128,9 +133,11 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
       case 'atDesk':
         if (_waitDesk?.isCompleted == false) _waitDesk!.complete();
       case 'shelf':
-        final shelves = _shelves(ref.read(allBooksProvider).value ?? const []);
-        if (shelves.isEmpty) return;
-        _openShelf(shelves[((m['index'] as num?)?.toInt() ?? 0) % shelves.length]);
+        ref.read(allBooksProvider.future).then((all) {
+          final shelves = _shelves(all);
+          if (shelves.isEmpty || !mounted || _covered) return;
+          _openShelf(shelves[((m['index'] as num?)?.toInt() ?? 0) % shelves.length]);
+        });
       case 'librarian':
         _desk();
       case 'sit':
@@ -203,6 +210,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(allBooksProvider); // shelves are stocked from the catalogue – keep it loaded
     final basket = ref.watch(libraryBasketProvider);
     final path = '/universe/index.html?scene=${widget.scene}${widget.panorama ? '&mode=pano' : ''}&color=$_colorIndex${ref.watch(isAdminProvider) ? '&admin=1' : ''}';
     return Scaffold(

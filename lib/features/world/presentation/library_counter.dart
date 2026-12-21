@@ -65,6 +65,7 @@ class _CounterState extends ConsumerState<_Counter> {
       await showDialog<void>(context: context, barrierDismissible: false, builder: (_) => _PackingAnimation(books: books.length, hard: hard, storeName: widget.storeName));
       ref.read(libraryBasketProvider.notifier).clear();
       if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
         Navigator.pop(context);
         context.push('/checkout');
       }
