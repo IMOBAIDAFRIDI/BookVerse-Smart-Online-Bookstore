@@ -1,3 +1,5 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +25,12 @@ Future<void> main() async {
   // Firebase and local preferences start in parallel to shorten start-up.
   final prefsFuture = SharedPreferences.getInstance();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // test builds only (flutter build web --dart-define=EMULATORS=true): local Firebase emulators
+  if (const bool.fromEnvironment('EMULATORS')) {
+    FirebaseFirestore.instance.useFirestoreEmulator('127.0.0.1', 8080);
+    await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', 9099);
+    FirebaseFunctions.instanceFor(region: 'asia-south1').useFunctionsEmulator('127.0.0.1', 5001);
+  }
   // offline cache: catalogue, cart and library stay readable without internet
   // (Android/iOS). On the web the IndexedDB cache took ~3 s to open on every
   // visit, so the web uses memory caching plus the instant local copies in

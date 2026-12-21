@@ -27,4 +27,18 @@ void main() {
     expect(c.paid, 2700);
     expect(c.refund, 2025);
   });
+
+  test('format-specific coupon: the hard copy keeps its full price (regression Rs 1,530)', () {
+    final items = [
+      {'book_id': 'othello', 'format': 'hard', 'line_total': 2040, 'title_snapshot': 'Othello', 'coupon_share': 0},
+      {'book_id': 'html5', 'format': 'pdf', 'line_total': 1020, 'title_snapshot': 'HTML5 Notes', 'coupon_share': 204},
+    ];
+    final c = calculateRefund(subtotal: 3060, deliveryFee: 250, grandTotal: 3106, items: items, keys: {'othello_hard'}, pdfPercent: 10, hardPercent: 25);
+    expect(c.paid, 2040);
+    expect(c.refund, 1530);
+    // older order without saved shares, PDF-only coupon
+    final legacy = [for (final i in items) Map<String, dynamic>.from(i)..remove('coupon_share')];
+    final l = calculateRefund(subtotal: 3060, deliveryFee: 250, grandTotal: 3106, items: legacy, keys: {'othello_hard'}, pdfPercent: 10, hardPercent: 25, couponDiscount: 204, couponAppliesTo: 'pdf');
+    expect(l.refund, 1530);
+  });
 }

@@ -29,7 +29,7 @@ export const quoteRefundRequest = onCall(opts, async (req) => {
   const o = (await db.doc(`orders/${req.data?.order_id}`).get()).data();
   if (!o || o.user_id !== userId) throw fail("ORDER_NOT_FOUND", "Order not found", "not-found");
   const policy = await refundPolicy();
-  const q = quoteRefund(o as any, (req.data?.items ?? []) as string[], policy);
+  const q = quoteRefund(o as any, (req.data?.items ?? []) as string[], policy, false, await legacyCouponScope(o));
   return { ...q, paid: R(q.paid_paisa), deduction: R(q.deduction_paisa), refund: R(q.refund_paisa), policy };
 });
 
@@ -52,13 +52,14 @@ export const requestRefund = onCall(opts, async (req) => {
   if (!items.length) throw fail("NO_ITEMS", "Select at least one item", "invalid-argument");
   if (reason === "other" && details.length < 10) throw fail("DETAILS_REQUIRED", "Please describe the problem (at least 10 characters)", "invalid-argument");
   const policy = await refundPolicy();
-  const paidAt = (o.payments as any[])?.find((p) => p.paid_at)?.paid_at ?? o.updated_at;
+  // the original payment time – never the last time the order document was touched
+  const paidAt = (o.payments as any[])?.map((p) => p.paid_at).filter(Boolean).sort()[0] ?? o.paid_at ?? o.created_at;
   const ctx = { status: o.status, delivered_at: o.shipments?.delivered_at ?? null, paid_at: paidAt, created_at: o.created_at };
   for (const i of items) {
     const code = lineEligibility(i, ctx, reason, evidence.length, policy);
     if (code) throw fail(code, `${i.title_snapshot ?? i.title ?? "Item"}: ${MESSAGES[code] ?? code}`, "failed-precondition");
   }
-  const q = quoteRefund(o as any, keys, policy);
+  const q = quoteRefund(o as any, keys, policy, false, await legacyCouponScope(o));
   const now = nowIso();
   const kind = items.some((i) => i.format === "hard") ? (items.some((i) => i.format === "pdf") ? "mixed" : "return") : "digital";
   const r = await db.collection("refundRequests").add({
@@ -157,11 +158,11 @@ export const adminResolveRefund = onCall(opts, async (req) => {
     let r2 = r;
     const o = (await db.doc(`orders/${r.order_id}`).get()).data()!;
     if (!r.items) {
-      const q = quoteRefund(o as any, (o.order_items as any[]).map(itemKey), null, true);
+      const q = quoteRefund(o as any, (o.order_items as any[]).map(itemKey), null, true, await legacyCouponScope(o));
       q.refund_paisa = Math.round(Number(o.grand_total) * 100); // full refund incl. delivery when the shop cancels
       r2 = { ...r, items: q.lines, paid_amount: o.grand_total, deduction_amount: 0, refund_amount: o.grand_total };
     } else if (waive) {
-      const q = quoteRefund(o as any, keys, r.policy, true);
+      const q = quoteRefund(o as any, keys, r.policy, true, await legacyCouponScope(o));
       r2 = { ...r, items: q.lines, deduction_amount: 0, refund_amount: R(q.refund_paisa) };
     }
     const hasHard = (r2.items as any[]).some((l) => l.format === "hard") && o.status === "delivered";
@@ -192,3 +193,12 @@ export const adminResolveRefund = onCall(opts, async (req) => {
   }
   throw fail("BAD_ACTION", "Unknown action", "invalid-argument");
 });
+
+/** Orders placed before per-line coupon shares were saved: which format did their coupon cover? */
+async function legacyCouponScope(o: any): Promise<string | null> {
+  if ((o.order_items ?? []).every((i: any) => typeof i.coupon_share === "number")) return null;
+  if (o.coupon_applies_to) return o.coupon_applies_to;
+  if (!o.coupon_code) return "all";
+  const c = await db.doc(`coupons/${String(o.coupon_code).toUpperCase()}`).get();
+  return (c.data()?.applies_to as string) ?? "all";
+}

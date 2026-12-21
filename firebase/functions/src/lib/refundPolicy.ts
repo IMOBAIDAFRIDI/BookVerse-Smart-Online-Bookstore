@@ -1,3 +1,4 @@
+import { allocateCoupon } from "./pricing";
 // Refund & Return Policy – pure calculation (no Firestore), shared by the request and approval functions.
 //
 // Digital (PDF): non-refundable except for missing pages / incomplete content / a corrupted file, with
@@ -44,7 +45,7 @@ export function policyFrom(raw: Partial<RefundPolicyConfig> | null | undefined):
   };
 }
 
-export type RefundItemIn = { book_id: string; format: "hard" | "pdf"; title?: string; title_snapshot?: string; quantity: number; line_total: number };
+export type RefundItemIn = { book_id: string; format: "hard" | "pdf"; title?: string; title_snapshot?: string; quantity: number; line_total: number; coupon_share?: number };
 export type RefundLine = {
   key: string; book_id: string; format: "hard" | "pdf"; title: string; quantity: number;
   paid_paisa: number; deduction_percent: number; deduction_paisa: number; refund_paisa: number;
@@ -55,30 +56,42 @@ export const itemKey = (i: { book_id: string; format: string }) => `${i.book_id}
 const paisa = (rupees: number) => Math.round(Number(rupees) * 100);
 
 /**
- * What the customer actually paid for each selected line: coupon discounts are spread over the goods in
- * proportion to their line totals; the delivery charge is not part of an item refund.
+ * What the customer actually paid for each selected line = line total − the coupon discount that was
+ * allocated to that line when the order was placed (saved as `coupon_share`). Older orders have no saved
+ * share: their coupon discount is re-allocated only over the lines of the format the coupon covered
+ * (`couponAppliesTo`, looked up from the coupon) – never over items the coupon did not touch.
+ * Delivery charges are never part of an item refund.
  */
 export function quoteRefund(
-  order: { subtotal: number; delivery_fee: number; grand_total: number; order_items: RefundItemIn[] },
+  order: { subtotal: number; delivery_fee: number; grand_total: number; coupon_discount?: number | null; coupon_applies_to?: string | null; order_items: RefundItemIn[] },
   keys: string[],
   policy: PolicyInput,
   waiveDeduction = false,
+  couponAppliesTo?: string | null,
 ): RefundQuote {
   const cfg = policyFrom(policy as RefundPolicyConfig);
-  const goodsPaid = Math.max(0, paisa(order.grand_total) - paisa(order.delivery_fee ?? 0));
-  const subtotal = paisa(order.subtotal);
-  const ratio = subtotal > 0 ? Math.min(1, goodsPaid / subtotal) : 0;
+  const items = order.order_items;
+  const totals = items.map((i) => paisa(i.line_total));
+  let shares: number[];
+  if (items.length && items.every((i) => typeof i.coupon_share === "number")) {
+    shares = items.map((i) => paisa(i.coupon_share!));
+  } else {
+    const discount = order.coupon_discount != null
+      ? paisa(order.coupon_discount)
+      : Math.max(0, paisa(order.subtotal) + paisa(order.delivery_fee ?? 0) - paisa(order.grand_total));
+    shares = allocateCoupon(items.map((i, n) => ({ format: i.format, total: totals[n] })), couponAppliesTo ?? order.coupon_applies_to ?? "all", discount);
+  }
   const wanted = new Set(keys);
   const lines: RefundLine[] = [];
-  for (const i of order.order_items) {
+  items.forEach((i, n) => {
     const key = itemKey(i);
-    if (!wanted.has(key)) continue;
-    const paid = Math.round(paisa(i.line_total) * ratio);
+    if (!wanted.has(key)) return;
+    const paid = Math.max(0, totals[n] - shares[n]);
     const pct = waiveDeduction ? 0 : i.format === "pdf" ? cfg.pdf_deduction_percent : cfg.hard_deduction_percent;
     const deduction = Math.round((paid * pct) / 100);
     lines.push({ key, book_id: i.book_id, format: i.format, title: i.title ?? i.title_snapshot ?? "", quantity: i.quantity, paid_paisa: paid,
       deduction_percent: pct, deduction_paisa: deduction, refund_paisa: paid - deduction });
-  }
+  });
   const sum = (f: (l: RefundLine) => number) => lines.reduce((a, l) => a + f(l), 0);
   return { lines, paid_paisa: sum((l) => l.paid_paisa), deduction_paisa: sum((l) => l.deduction_paisa), refund_paisa: sum((l) => l.refund_paisa) };
 }

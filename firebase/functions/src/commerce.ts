@@ -50,8 +50,10 @@ export async function buildQuote(userId: string, couponCode?: string | null) {
   return {
     lines, coupon: couponError ? null : coupon, cfg,
     quote: {
-      items: lines.map((l) => ({ book_id: l.bookId, title: l.title, cover_url: l.cover, format: l.format, quantity: l.quantity,
-        unit_price: R(l.unit), unit_original_price: R(l.original), discount_percent: l.discountPercent, line_total: R(l.unit * l.quantity) })),
+      items: lines.map((l, n) => ({ book_id: l.bookId, title: l.title, cover_url: l.cover, format: l.format, quantity: l.quantity,
+        unit_price: R(l.unit), unit_original_price: R(l.original), discount_percent: l.discountPercent, line_total: R(l.unit * l.quantity),
+        coupon_share: R(t.coupon_shares[n] ?? 0) })),
+      coupon_applies_to: t.coupon_applies_to,
       errors, has_physical: t.has_physical, has_digital: t.has_digital,
       subtotal_original: R(t.subtotal_original), subtotal: R(t.subtotal), product_savings: R(t.product_savings),
       coupon_code: code && !couponError && t.coupon_discount > 0 ? code : null, coupon_error: couponError,
@@ -103,6 +105,7 @@ export const placeOrder = onCall(opts, async (req) => {
   const now = nowIso();
   const items = quote.items.map((i: any, n: number) => ({ id: `${orderRef.id}_${n}`, book_id: i.book_id, format: i.format, quantity: i.quantity,
     unit_price: i.unit_price, unit_original_price: i.unit_original_price, line_total: i.line_total, discount_percent: i.discount_percent,
+    coupon_share: i.coupon_share ?? 0,
     title_snapshot: i.title, cover_snapshot: i.cover_url, digital_status: i.format === "pdf" ? "payment_pending" : null }));
   const status = quote.has_physical ? (method === "cod" ? "confirmed" : "pending") : null;
   const est = quote.has_physical ? new Date(Date.now() + cfg.estimated_delivery_days * 864e5).toISOString().slice(0, 10) : null;
@@ -123,7 +126,7 @@ export const placeOrder = onCall(opts, async (req) => {
     const doc = {
       order_number: number, user_id: userId, has_physical: quote.has_physical, has_digital: quote.has_digital, status,
       payment_status: "pending", payment_method: method, subtotal_original: quote.subtotal_original, subtotal: quote.subtotal,
-      product_savings: quote.product_savings, coupon_code: quote.coupon_code, coupon_discount: quote.coupon_discount,
+      product_savings: quote.product_savings, coupon_code: quote.coupon_code, coupon_discount: quote.coupon_discount, coupon_applies_to: quote.coupon_applies_to ?? null,
       delivery_fee: quote.delivery_fee, grand_total: quote.grand_total, shipping_address: address, estimated_delivery: est,
       reservation_status: method === "cod" ? "finalized" : "held",
       reservation_expires_at: method === "cod" ? null : new Date(Date.now() + 30 * 60e3).toISOString(),

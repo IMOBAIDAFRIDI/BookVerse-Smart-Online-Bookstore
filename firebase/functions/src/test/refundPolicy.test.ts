@@ -1,3 +1,5 @@
+import { describe, it } from "node:test";
+import { allocateCoupon, computeTotals } from "../lib/pricing";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_REFUND_POLICY as P, lineEligibility, policyFrom, quoteRefund } from "../lib/refundPolicy";
@@ -49,4 +51,38 @@ test("Eligibility: PDF needs a defect reason + evidence; hard copy needs deliver
   assert.equal(lineEligibility({ format: "hard" }, o, "changed_mind", 0, P, now), null);
   assert.equal(lineEligibility({ format: "hard" }, o, "changed_mind", 0, P, Date.parse("2026-12-20T00:00:00Z")), "WINDOW_CLOSED");
   assert.equal(lineEligibility({ format: "hard", refund_status: "requested" }, o, "changed_mind", 0, P, now), "ALREADY_REQUESTED");
+});
+
+describe("refund with a format-specific coupon (regression)", () => {
+  // Othello hard copy Rs 2,040 + HTML5 Notes PDF Rs 1,020, PDF-only coupon 20 % = Rs 204, delivery Rs 250, total Rs 3,106
+  const items = [
+    { book_id: "othello", format: "hard" as const, quantity: 1, line_total: 2040 },
+    { book_id: "html5", format: "pdf" as const, quantity: 1, line_total: 1020 },
+  ];
+  const base = { subtotal: 3060, delivery_fee: 250, grand_total: 3106, coupon_discount: 204 };
+  it("uses the saved per-line coupon share: hard copy return refunds Rs 1,530", () => {
+    const o = { ...base, order_items: [{ ...items[0], coupon_share: 0 }, { ...items[1], coupon_share: 204 }] };
+    const q = quoteRefund(o, ["othello_hard"], null);
+    assert.equal(q.paid_paisa, 204000);
+    assert.equal(q.refund_paisa, 153000);
+  });
+  it("old orders without saved shares: re-allocates only over the coupon's format", () => {
+    const q = quoteRefund({ ...base, order_items: items }, ["othello_hard"], null, false, "pdf");
+    assert.equal(q.refund_paisa, 153000);
+    const pdf = quoteRefund({ ...base, order_items: items }, ["html5_pdf"], null, false, "pdf");
+    assert.equal(pdf.paid_paisa, 81600);
+  });
+  it("allocateCoupon gives exact paisa to eligible lines only", () => {
+    assert.deepEqual(allocateCoupon([{ format: "hard", total: 204000 }, { format: "pdf", total: 102000 }], "pdf", 20400), [0, 20400]);
+    const a = allocateCoupon([{ format: "hard", total: 100 }, { format: "hard", total: 100 }, { format: "hard", total: 100 }], "all", 100);
+    assert.equal(a.reduce((x, y) => x + y, 0), 100);
+  });
+  it("computeTotals saves the coupon allocation per line", () => {
+    const t = computeTotals(
+      [{ bookId: "othello", title: "", cover: null, format: "hard", quantity: 1, unit: 204000, original: 204000, discountPercent: 0 },
+       { bookId: "html5", title: "", cover: null, format: "pdf", quantity: 1, unit: 102000, original: 102000, discountPercent: 0 }],
+      { deliveryFee: 25000, freeThreshold: 1e12, coupon: { code: "PDF20", discount_type: "percent", value: 20, min_order: 0, max_discount: null, applies_to: "pdf", is_active: true } as any });
+    assert.equal(t.grand_total, 310600);
+    assert.deepEqual(t.coupon_shares, [0, 20400]);
+  });
 });

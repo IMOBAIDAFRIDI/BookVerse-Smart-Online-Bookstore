@@ -272,6 +272,8 @@ class _RefundRequestScreenState extends ConsumerState<RefundRequestScreen> {
             keys: _selected,
             pdfPercent: cfg.pdfDeduction,
             hardPercent: cfg.hardDeduction,
+            couponDiscount: o.couponDiscount.toDouble(),
+            couponAppliesTo: o.raw['coupon_applies_to'] as String?,
           );
           final needsEvidence = hasPdf;
           final canSubmit = _selected.isNotEmpty && _reason != null && (!needsEvidence || _evidence.isNotEmpty) && (_reason != 'other' || _details.text.trim().length >= 10) && _agreed && !_uploading && !_sending;

@@ -79,7 +79,7 @@ export const adminUpdateOrderStatus = onCall(opts, async (req) => {
   const now = nowIso();
   const upd: Record<string, any> = { status, updated_at: now, order_status_history: [...o.order_status_history, { status, note: note || null, created_at: now }] };
   if (status === "shipped") upd.shipments = { tracking_number: tracking || `BVX${order_id.slice(0, 10).toUpperCase()}`, shipped_at: now, current_location: location || null, courier: "BookVerse Express" };
-  if (["out_for_delivery", "delivered"].includes(status)) upd.shipments = { ...(o.shipments ?? {}), current_location: location || o.shipments?.current_location || null, ...(status === "delivered" ? { delivered_at: now } : {}) };
+  if (["out_for_delivery", "delivered"].includes(status)) upd.shipments = { ...(o.shipments ?? {}), current_location: location || o.shipments?.current_location || null, ...(status === "delivered" ? { delivered_at: o.shipments?.delivered_at ?? now } : {}) };
   if (status === "cancelled") {
     upd.cancelled_at = now;
     if (o.reservation_status === "held") upd.reservation_status = "released";

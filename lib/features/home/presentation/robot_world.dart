@@ -122,6 +122,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
   /// one presence doc per device, so the same account on phone + laptop shows twice
   static final String _device = (math.Random().nextInt(1 << 30) + (1 << 30)).toRadixString(36);
   bool _gameStarted = false;
+  String? _presenceError;
   String get _presenceId => '${ref.read(currentUserProvider)!.uid}_$_device';
   String _event = 'auto';
   /// planets floating above every district: (label, x, z, colour, ringed)
@@ -154,6 +155,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
   Future<void> _startGame() async {
     if (!mounted || !_signedIn || _gameStarted) return;
     _gameStarted = true;
+    _listenPresence();
     final fns = ref.read(functionsProvider);
     try {
       if (_uni['quests'] != false) {
@@ -191,7 +193,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
       for (final d in snap.docs) {
         if (d.id == me) continue;
         final m = d.data();
-        if (now - ((m['t'] as num?)?.toInt() ?? 0) > 60000) continue;
+        if ((now - ((m['t'] as num?)?.toInt() ?? 0)).abs() > 600000) continue;
         seen.add(d.id);
         final g = _ghosts.putIfAbsent(d.id, () => _Ghost((m['x'] as num).toDouble(), (m['z'] as num).toDouble()));
         g
@@ -204,7 +206,9 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
       }
       _ghosts.removeWhere((k, _) => !seen.contains(k));
       if (mounted) setState(() {});
-    }, onError: (_) {});
+    }, onError: (Object e) {
+      if (mounted) setState(() => _presenceError = '$e'.split(']').last.trim());
+    });
   }
 
   void _writePresence(double dt) {
@@ -228,7 +232,11 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
       'emoji': _emoji,
       't': DateTime.now().millisecondsSinceEpoch,
       'name': (name.isEmpty ? 'Reader' : name).substring(0, math.min(14, name.isEmpty ? 6 : name.length)),
-    }).catchError((_) {});
+    }).then((_) {
+      if (_presenceError != null && mounted) setState(() => _presenceError = null);
+    }).catchError((Object e) {
+      if (mounted) setState(() => _presenceError = '$e'.split(']').last.trim());
+    });
   }
 
   void _sendEmoji(int i) {
@@ -850,7 +858,7 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
-                        _presenceSub == null ? '👥 Sign in to see other readers' : '👥 ${_ghosts.length + 1} online here',
+                        _presenceError != null ? '⚠ Multiplayer: $_presenceError' : _presenceSub == null ? '👥 Sign in to see other readers' : '👥 ${_ghosts.length + 1} online on this page',
                         style: const TextStyle(color: Color(0xFF7DD3FC), fontWeight: FontWeight.w800, fontSize: 12, shadows: [Shadow(color: Colors.black, blurRadius: 4)]),
                       ),
                     ),

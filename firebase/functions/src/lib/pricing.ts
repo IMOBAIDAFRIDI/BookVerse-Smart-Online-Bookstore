@@ -70,6 +70,22 @@ export interface Coupon {
 export interface QuoteLine { bookId: string; title: string; cover: string | null; format: Format; quantity: number; unit: number; original: number; discountPercent: number }
 
 /** Cart totals in paisa: delivery only for hard copies, coupon rules, savings. */
+/**
+ * Splits a coupon discount over the lines it actually applies to (largest-remainder, paisa).
+ * Lines of a format the coupon does not cover get 0.
+ */
+export function allocateCoupon(lineTotals: { format: Format | string; total: number }[], appliesTo: string | null | undefined, discount: number): number[] {
+  const eligible = lineTotals.map((l) => (appliesTo === "hard" || appliesTo === "pdf" ? l.format === appliesTo : true));
+  const base = lineTotals.reduce((a, l, i) => a + (eligible[i] ? l.total : 0), 0);
+  if (discount <= 0 || base <= 0) return lineTotals.map(() => 0);
+  const exact = lineTotals.map((l, i) => (eligible[i] ? (discount * l.total) / base : 0));
+  const out = exact.map(Math.floor);
+  let left = discount - out.reduce((a, b) => a + b, 0);
+  const order = exact.map((v, i) => [v - Math.floor(v), i] as const).filter(([, i]) => eligible[i]).sort((a, b) => b[0] - a[0]);
+  for (let k = 0; left > 0 && order.length; k = (k + 1) % order.length, left--) out[order[k][1]]++;
+  return out;
+}
+
 export function computeTotals(lines: QuoteLine[], opts: { deliveryFee: number; freeThreshold: number; coupon?: Coupon | null; couponUsesByUser?: number; now?: Date }) {
   let sub = 0, subOrig = 0, hardSub = 0, pdfSub = 0, hasHard = false, hasPdf = false;
   for (const l of lines) {
@@ -101,6 +117,8 @@ export function computeTotals(lines: QuoteLine[], opts: { deliveryFee: number; f
   return {
     subtotal_original: subOrig, subtotal: sub, product_savings: subOrig - sub, delivery_fee: delivery, coupon_discount: couponDiscount,
     coupon_error: couponError, grand_total: sub - couponDiscount + delivery, total_savings: subOrig - sub + couponDiscount,
+    coupon_applies_to: c && !couponError ? c.applies_to : null,
+    coupon_shares: allocateCoupon(lines.map((l) => ({ format: l.format, total: l.unit * (l.format === "pdf" ? 1 : l.quantity) })), c && !couponError ? c.applies_to : null, couponDiscount),
     has_physical: hasHard, has_digital: hasPdf, cod_allowed: hasHard && !hasPdf,
   };
 }
