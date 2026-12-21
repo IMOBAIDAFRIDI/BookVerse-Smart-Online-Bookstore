@@ -41,6 +41,26 @@ After Phase 2: `flutter test` 65 passed · functions 51 passed · analyze clean.
 | 9 SEO / share links | `/book/<id>` and `/books/<slug>` server pages with title, description, canonical, Open Graph, JSON-LD Book+Product+Breadcrumb, then into the app; real 404; `sitemap.xml`; `robots.txt` – fixes bug #27 | 4 unit tests + hosting emulator: 200/200/404/sitemap | Needs production deploy to take effect |
 | 10 Verification | analyze clean · Flutter 66 · functions 60 · ML 4 · web release + APK built | this run | – |
 
+## Follow-up work (2026-12-21/22) – live on bookverse-books.web.app
+| Area | Delivered | Evidence |
+|---|---|---|
+| Social | Reader profiles + avatar editor, friends, 1-to-1 chat (friends only), book clubs, block/report, admin moderation, social emails with opt-out | emulator E2E (non-members denied, direct writes denied), 66 server tests |
+| EPUB | Private EPUB upload, same purchase/token checks as PDF, in-memory EPUB reader | analyze + build |
+| Camera mood (custom model) | LAION EmoNet-Face Binary (CC BY 4.0, synthetic faces) → MediaPipe blendshapes → logistic model; test macro-F1 0.425 vs rules 0.281 (passed gate); runs only on device; admin switch, opt-in each time | ml/face/artifacts/metrics.json, Dart parity test, browser test: no external requests |
+| Libraries | 10 walk-in libraries (first-person "real library" view, third-person own robot), librarian robot fetches books, pick-up → librarian counter → packing animation → sandbox checkout | screenshots, A* tests |
+| Universe libraries | three.js real-time Orbital Station + Glass Dome (CC0 Poly Haven PBR textures, shadows, bloom), 360° panoramas rendered from the same scenes, rigged CC0 robots (librarian + every reader, live presence) | screenshots |
+| Librarian journey | Welcome → environment step with animated previews (admin-enabled environments), camera / voice-mood / history suggestions, "Suggest another" → books by category, "Recommend something for me" (catalogue-grounded assistant) → cinematic entry → reader with ambient sound → reading menu (read myself, AI read aloud, explain in Urdu, summary, change environment, buy PDF / hard copy) | analyze, 73 Flutter tests |
+| Admin | Community & reading page: social switches, moderation, library experience, view, environments, featured environment, sounds, camera mood, model status | – |
+| Themes | 20 themes (10 new) | – |
+
+## Still not done / limits
+- `bookstore.com.pk` is not registered (DNS NXDOMAIN): it must be bought at PKNIC/registrar, then the DNS records from Admin → Website address added.
+- Real payment gateway: sandbox only, by the owner's decision.
+- Camera mood: 6 moods only; trained on synthetic faces; real-webcam accuracy not measured.
+- Intent and recommender models did not pass their gates (not used).
+- Robots are CC0 stylised robots with metallic materials, not photoreal humans (paid assets would need approval).
+- Reading preferences are remembered per device, not yet synced to the account.
+
 ## Spec items not done (honest list)
 10 new 3D bookstore worlds with navmesh; avatar editor; friends / chat / clubs; EPUB; new themes; transactional emails; further admin modules (only the switches above added); real payment gateway (sandbox only, as before).
 
