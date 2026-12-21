@@ -74,6 +74,9 @@ final List<RouteBase> adminRoutes = [
         path: '/admin/space',
         pageBuilder: (_, _) => NoTransitionPage(child: _lazy(() => admin.AdminSpaceScreen()))),
       GoRoute(
+        path: '/admin/libraries',
+        pageBuilder: (_, _) => NoTransitionPage(child: _lazy(() => admin.AdminLibrariesScreen()))),
+      GoRoute(
         path: '/admin/community',
         pageBuilder: (_, _) => NoTransitionPage(child: _lazy(() => admin.AdminCommunityScreen()))),
       GoRoute(

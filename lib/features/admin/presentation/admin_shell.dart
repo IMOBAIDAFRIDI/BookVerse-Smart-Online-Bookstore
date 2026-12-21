@@ -30,6 +30,7 @@ const adminNav = [
   AdminNavItem('Coupons', Icons.local_offer_rounded, '/admin/coupons'),
   AdminNavItem('Banners & flash sales', Icons.campaign_rounded, '/admin/promotions'),
   AdminNavItem('Reviews', Icons.reviews_rounded, '/admin/reviews'),
+  AdminNavItem('Libraries', Icons.local_library_rounded, '/admin/libraries'),
   AdminNavItem('Community & reading', Icons.diversity_3_rounded, '/admin/community'),
   AdminNavItem('Complaints', Icons.support_agent_rounded, '/admin/complaints'),
   AdminNavItem('Emails', Icons.mark_email_read_rounded, '/admin/emails'),

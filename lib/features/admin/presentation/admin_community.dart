@@ -2,13 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../data/cms_repository.dart';
-import '../../library/presentation/reading_scenes.dart';
-import '../../world/domain/bookstores.dart';
 import 'admin_shell.dart';
 
 final _liveRaw = StreamProvider<Map<String, dynamic>>((ref) =>
@@ -84,56 +83,14 @@ class _AdminCommunityState extends ConsumerState<AdminCommunityScreen> {
               Text('Reading & store', style: t.titleLarge),
               sw('Buy controls on the flipped book card', 'Format choice, Add to cart, Buy now', d['card_purchase_controls'] != false, (x) => d['card_purchase_controls'] = x),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: () {
-                  final v = (d['library_mode'] as String?) ?? 'store:oak_ember';
-                  return v == 'classic' ? 'store:oak_ember' : v;
-                }(),
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Library readers are taken to (only admins see the other options)'),
-                items: [
-                  for (final b in bookstores) DropdownMenuItem(value: 'store:${b.id}', child: Text('Walk-in library – ${b.name}')),
-                  const DropdownMenuItem(value: 'realtime_station', child: Text('Universe real-time 3D – Orbital Station')),
-                  const DropdownMenuItem(value: 'realtime_dome', child: Text('Universe real-time 3D – Glass Dome (sci-fi dome)')),
-                  const DropdownMenuItem(value: 'panorama_station', child: Text('Universe 360° photo – Orbital Station')),
-                  const DropdownMenuItem(value: 'panorama_dome', child: Text('Universe 360° photo – Glass Dome')),
-                ],
-                onChanged: _busy ? null : (v) => setState(() => d['library_mode'] = v),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.local_library_rounded),
+                title: const Text('Libraries, reading environments and sounds'),
+                subtitle: const Text('Managed on the Libraries page'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.go('/admin/libraries'),
               ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: (d['library_view'] as String?) ?? 'walk',
-                decoration: const InputDecoration(labelText: 'Walk-in library view'),
-                items: const [
-                  DropdownMenuItem(value: 'walk', child: Text('First-person (real library)')),
-                  DropdownMenuItem(value: 'top', child: Text('Top view (3D overview)')),
-                ],
-                onChanged: _busy ? null : (v) => setState(() => d['library_view'] = v),
-              ),
-              const SizedBox(height: 12),
-              Text('Reading environments readers can choose', style: t.titleMedium),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final sc in ReadingScene.values)
-                  FilterChip(
-                    label: Text(sc.label),
-                    selected: ((d['reading_scenes'] as List?)?.cast<String>() ?? ReadingScene.values.map((e) => e.id).toList()).contains(sc.id),
-                    onSelected: _busy
-                        ? null
-                        : (v) => setState(() {
-                              final cur = ((d['reading_scenes'] as List?)?.cast<String>() ?? ReadingScene.values.map((e) => e.id).toList()).toList();
-                              v ? cur.add(sc.id) : cur.remove(sc.id);
-                              if (cur.isNotEmpty) d['reading_scenes'] = cur;
-                            }),
-                  ),
-              ]),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: d['default_scene'] as String?,
-                decoration: const InputDecoration(labelText: 'Featured environment (librarian suggests it to new readers)'),
-                items: [const DropdownMenuItem<String>(value: null, child: Text('None')), for (final sc in ReadingScene.values) DropdownMenuItem(value: sc.id, child: Text(sc.label))],
-                onChanged: _busy ? null : (v) => setState(() => d['default_scene'] = v),
-              ),
-              sw('Environment sounds', 'Rain, birds, waves, fire… play quietly while reading (readers can mute)', d['ambient_sounds'] != false, (x) => d['ambient_sounds'] = x),
               sw('Camera mood suggestion (experimental, opt-in)',
                   'Readers can let the camera suggest a reading setting. Runs only on their device; nothing is uploaded or stored.',
                   d['camera_mood'] == true, (x) => d['camera_mood'] = x),
