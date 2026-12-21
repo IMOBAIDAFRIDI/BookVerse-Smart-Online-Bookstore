@@ -109,7 +109,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                     spacing: 12,
                     runSpacing: 12,
                     children: [
-                      kpi('Total revenue', Money.pkr(s['total_revenue']), Icons.account_balance_wallet_rounded, AppColors.success),
+                      kpi('Gross sales', Money.pkr(s['gross_sales'] ?? s['total_revenue']), Icons.point_of_sale_rounded, AppColors.secondary),
+                      kpi('Refunded', Money.pkr(s['refunded_total'] ?? 0), Icons.currency_exchange_rounded, AppColors.discount),
+                      kpi('Net revenue', Money.pkr(s['net_revenue'] ?? s['total_revenue']), Icons.account_balance_wallet_rounded, AppColors.success),
                       kpi('Total orders', '${s['total_orders']}', Icons.receipt_long_rounded, AppColors.secondary),
                       kpi('Customers', '${s['total_customers']}', Icons.people_alt_rounded, const Color(0xFF0EA5E9)),
                       kpi('Hard copy sales', Money.pkr(s['physical_sales']), Icons.menu_book_rounded, const Color(0xFFB45309)),

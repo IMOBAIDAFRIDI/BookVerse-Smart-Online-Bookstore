@@ -45,6 +45,7 @@ export async function buildQuote(userId: string, couponCode?: string | null) {
       uses = (await db.collection("couponUsage").where("coupon_id", "==", c.id).where("user_id", "==", userId).count().get()).data().count;
     }
   }
+  const gw = await gatewaySettings();
   const t = computeTotals(lines, { deliveryFee: toPaisa(cfg.delivery_fee), freeThreshold: toPaisa(cfg.free_delivery_threshold), coupon, couponUsesByUser: uses });
   const couponError = code ? (coupon ? t.coupon_error : "Invalid coupon code") : null;
   return {
@@ -58,7 +59,9 @@ export async function buildQuote(userId: string, couponCode?: string | null) {
       subtotal_original: R(t.subtotal_original), subtotal: R(t.subtotal), product_savings: R(t.product_savings),
       coupon_code: code && !couponError && t.coupon_discount > 0 ? code : null, coupon_error: couponError,
       coupon_discount: R(t.coupon_discount), delivery_fee: R(t.delivery_fee), free_delivery_threshold: cfg.free_delivery_threshold,
-      grand_total: R(t.grand_total), total_savings: R(t.total_savings), requires_address: t.has_physical, cod_allowed: t.cod_allowed,
+      grand_total: R(t.grand_total), total_savings: R(t.total_savings), requires_address: t.has_physical, cod_allowed: t.cod_allowed && gw.enabled.cod !== false,
+      // one authoritative list for every screen: admin switches + sandbox only outside production
+      enabled_methods: Object.fromEntries(Object.entries(gw.enabled).map(([k, v]) => [k, v === true && !(k === "sandbox" && gw.mode === "production")])),
     },
   };
 }
@@ -93,6 +96,7 @@ export const placeOrder = onCall(opts, async (req) => {
   if (!lines.length) throw fail("CART_EMPTY", "Your cart is empty");
   if (quote.errors.length) throw fail("CART_INVALID", quote.errors[0].message);
   if (coupon && quote.coupon_error) throw fail("COUPON_INVALID", quote.coupon_error);
+  if (quote.enabled_methods && quote.enabled_methods[method] === false) throw fail("METHOD_DISABLED", "This payment method is currently unavailable");
   if (method === "cod" && quote.has_digital) throw fail("COD_NOT_ALLOWED", "Cash on Delivery is only available for physical books. PDFs need online payment.");
   let address: any = null;
   if (quote.has_physical) {

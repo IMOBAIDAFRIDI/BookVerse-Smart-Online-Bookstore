@@ -168,8 +168,17 @@ export const adminDashboard = onCall(opts, async (req) => {
     db.collection("refundRequests").get(), db.collectionGroup("recentlyViewed").get(), db.collection("complaints").where("status", "==", "open").count().get(),
   ]);
   const o = orders.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
-  const paid = o.filter((x) => ["paid", "verified", "partially_refunded"].includes(x.payment_status));
   const sum = (a: any[], f: (x: any) => number) => Math.round(a.reduce((s, x) => s + (f(x) || 0), 0) * 100) / 100;
+  // Gross = everything that was paid (including orders refunded later); net = gross − money given back.
+  const refundedByOrder = new Map<string, number>();
+  for (const r of allRefunds.docs.map((d) => d.data() as any)) {
+    if (r.status === "refunded" && r.order_id) refundedByOrder.set(r.order_id, (refundedByOrder.get(r.order_id) ?? 0) + Number(r.refund_amount ?? 0));
+  }
+  const grossOrders = o.filter((x) => ["paid", "verified", "partially_refunded", "refunded"].includes(x.payment_status));
+  const refundedOf = (x: any) => Math.min(Number(x.grand_total ?? 0), refundedByOrder.get(x.id) ?? (x.payment_status === "refunded" ? Number(x.grand_total ?? 0) : 0));
+  const netOf = (x: any) => Math.round((Number(x.grand_total ?? 0) - refundedOf(x)) * 100) / 100;
+  const paid = grossOrders.map((x) => ({ ...x, grand_total: netOf(x), gross_total: x.grand_total }));
+  const grossSales = sum(grossOrders, (x) => x.grand_total), refundedTotal = sum(grossOrders, refundedOf);
   const daily = Array.from({ length: days }, (_, i) => {
     const d = new Date(Date.now() - (days - 1 - i) * 864e5).toISOString().slice(0, 10);
     return { day: d, revenue: sum(paid.filter((x) => x.created_at.startsWith(d)), (x) => x.grand_total), orders: o.filter((x) => x.created_at.startsWith(d)).length };
@@ -185,7 +194,8 @@ export const adminDashboard = onCall(opts, async (req) => {
   const items = paid.flatMap((x) => x.order_items as any[]);
   const customers = users.docs.filter((u) => (u.data().roles ?? []).includes("customer"));
   return {
-    total_revenue: sum(paid, (x) => x.grand_total), total_customers: customers.length, total_orders: o.length,
+    total_revenue: sum(paid, (x) => x.grand_total), // net of refunds
+    gross_sales: grossSales, refunded_total: refundedTotal, net_revenue: Math.round((grossSales - refundedTotal) * 100) / 100, total_customers: customers.length, total_orders: o.length,
     physical_sales: sum(items.filter((i) => i.format === "hard"), (i) => i.line_total), pdf_sales: sum(items.filter((i) => i.format === "pdf"), (i) => i.line_total),
     physical_units: o.filter((x) => !x.cancelled_at).flatMap((x) => x.order_items as any[]).filter((i) => i.format === "hard").reduce((s, i) => s + i.quantity, 0),
     pdf_units: dps.docs.filter((d) => !d.data().revoked_at).length,

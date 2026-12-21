@@ -95,7 +95,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           final physical = q.hasPhysical;
           final labels = _labels(physical);
           final kind = labels[_step];
-          if (_method == PayMethod.cod && !q.codAllowed) _method = null;
+          if ((_method == PayMethod.cod && !q.codAllowed) || (_method != null && !q.methodEnabled(_method!.code))) _method = null;
           final content = switch (kind) {
             'Review' => _ReviewStep(state: s),
             'Delivery' => _DeliveryStep(selected: _addressId, onSelect: (id) => setState(() => _addressId = id)),
@@ -390,7 +390,7 @@ class _PaymentStep extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sandbox = (ref.watch(paymentModeProvider).value ?? 'sandbox') == 'sandbox';
-    final methods = PayMethod.values.where((m) => sandbox || m != PayMethod.sandbox).toList();
+    final methods = PayMethod.values.where((m) => (sandbox || m != PayMethod.sandbox) && quote.methodEnabled(m.code)).toList();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [

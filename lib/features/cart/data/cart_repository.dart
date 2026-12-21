@@ -39,6 +39,8 @@ class Quote {
   bool get hasPhysical => raw['has_physical'] == true;
   bool get hasDigital => raw['has_digital'] == true;
   bool get codAllowed => raw['cod_allowed'] == true;
+  /// Payment methods the admin has switched on (from the server quote). Missing list = all on.
+  bool methodEnabled(String code) => (raw['enabled_methods'] as Map?)?[code] != false;
   String? get couponCode => raw['coupon_code'] as String?;
   String? get couponError => raw['coupon_error'] as String?;
   List<Map<String, dynamic>> get errors => ((raw['errors'] as List?) ?? const []).cast<Map<String, dynamic>>();
