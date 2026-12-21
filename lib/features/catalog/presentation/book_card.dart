@@ -22,6 +22,9 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/fly_to_cart.dart';
 import '../../cart/data/cart_repository.dart';
 import '../../wishlist/data/wishlist_repository.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/config/env.dart';
+import 'package:share_plus/share_plus.dart';
 import '../domain/book.dart';
 
 // ---------------------------------------------------------------- theme card styles
@@ -569,8 +572,8 @@ class _Ribbon extends StatelessWidget {
   }
 }
 
-/// Back of the card: full details and reviews only (no prices or buying –
-/// those stay on the book page).
+/// Back of the card: full details and reviews, plus the purchase panel (format choice, prices,
+/// Add to cart, Buy now, wishlist, share). Admins can hide the panel (design.card_purchase_controls).
 class _Back extends ConsumerWidget {
   const _Back({required this.book, required this.onFlipBack, required this.onDetails, this.reveal = 1});
   final Book book;
@@ -721,6 +724,7 @@ class _Back extends ConsumerWidget {
             ],
           ),
         ),
+        if (ref.watch(configProvider).design['card_purchase_controls'] != false) _BuyPanel(book: b, onDetails: onDetails),
         InkWell(
           onTap: onDetails,
           child: Container(
@@ -766,6 +770,136 @@ class BookShelf extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+
+/// Purchase controls inside the expanded card. The reader must pick a format when both exist –
+/// nothing is pre-selected silently – and a second tap while adding is ignored.
+class _BuyPanel extends ConsumerStatefulWidget {
+  const _BuyPanel({required this.book, required this.onDetails});
+  final Book book;
+  final VoidCallback onDetails;
+  @override
+  ConsumerState<_BuyPanel> createState() => _BuyPanelState();
+}
+
+class _BuyPanelState extends ConsumerState<_BuyPanel> {
+  BookFormat? _format;
+  bool _busy = false;
+
+  Book get b => widget.book;
+  List<BookFormat> get _formats => [if (b.inStock) BookFormat.hard, if (b.pdfAvailable) BookFormat.pdf];
+
+  @override
+  void initState() {
+    super.initState();
+    if (_formats.length == 1) _format = _formats.first; // only one option: nothing to choose
+  }
+
+  Future<void> _add({required bool buyNow}) async {
+    if (_busy || _format == null) return;
+    if (!await requireSignIn(context, ref, reason: 'add books to your cart')) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(cartProvider.notifier).add(b.id, _format!);
+      if (!mounted) return;
+      if (buyNow) {
+        context.push('/checkout');
+      } else {
+        showAppSnack(context, '${_format!.label} added to cart', actionLabel: bvT('View'), onAction: () => context.push('/cart'));
+      }
+    } catch (e) {
+      if (mounted) showAppSnack(context, AppException.from(e).message, error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final wished = ref.watch(isWishlistedProvider(b.id));
+    Widget option(BookFormat f) {
+      final p = f == BookFormat.hard ? b.hard : b.pdf;
+      final sel = _format == f;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: sel,
+          label: '${f.label}, ${Money.pkr(p.selling)}',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => _format = f),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: sel ? AppColors.secondary : AppColors.border, width: sel ? 2 : 1),
+                color: sel ? AppColors.secondary.withValues(alpha: 0.08) : null,
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Icon(f == BookFormat.hard ? Icons.menu_book_rounded : Icons.picture_as_pdf_rounded, size: 16, color: AppColors.secondary),
+                  const SizedBox(width: 6),
+                  Text(bvT(f.label), style: t.labelLarge),
+                  const Spacer(),
+                  if (sel) Icon(Icons.check_circle_rounded, size: 16, color: AppColors.secondary),
+                ]),
+                const SizedBox(height: 4),
+                Text(Money.pkr(p.selling), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                if (p.hasDiscount)
+                  Text('${Money.pkr(p.original!)} · ${bvT('save')} ${Money.pkr(p.savings)} (${p.discountPercentRounded}%)',
+                      style: t.bodySmall?.copyWith(color: AppColors.success)),
+                Text(
+                  f == BookFormat.hard ? (b.lowStock ? bvT('Only a few left') : bvT('In stock · delivered')) : bvT('Instant access in My Library'),
+                  style: t.bodySmall?.copyWith(color: AppColors.muted),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(bvT('Choose a format'), style: t.titleSmall),
+        const SizedBox(height: 8),
+        if (_formats.isEmpty)
+          Text(bvT('Currently unavailable – add it to your wishlist to hear when it is back.'), style: t.bodySmall?.copyWith(color: AppColors.muted))
+        else
+          Row(children: [for (final (i, f) in _formats.indexed) ...[if (i > 0) const SizedBox(width: 10), option(f)]]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          FilledButton.icon(
+            onPressed: _busy || _format == null ? null : () => _add(buyNow: false),
+            icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_shopping_cart_rounded, size: 18),
+            label: Text(_format == null && _formats.length > 1 ? bvT('Select a format') : bvT('Add to cart')),
+          ),
+          FilledButton.tonalIcon(
+            onPressed: _busy || _format == null ? null : () => _add(buyNow: true),
+            icon: const Icon(Icons.bolt_rounded, size: 18),
+            label: Text(bvT('Buy now')),
+          ),
+          IconButton.outlined(
+            tooltip: wished ? bvT('Remove from wishlist') : bvT('Add to wishlist'),
+            onPressed: () async {
+              if (!await requireSignIn(context, ref, reason: 'save books to your wishlist')) return;
+              await ref.read(wishlistProvider.notifier).toggle(b);
+            },
+            icon: Icon(wished ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: wished ? AppColors.discount : null),
+          ),
+          IconButton.outlined(
+            tooltip: bvT('Share book'),
+            onPressed: () => SharePlus.instance.share(ShareParams(text: '${b.title} by ${b.authorLine} – ${Env.liveUrl}/book/${b.id}')),
+            icon: const Icon(Icons.share_rounded),
+          ),
+        ]),
+      ]),
     );
   }
 }

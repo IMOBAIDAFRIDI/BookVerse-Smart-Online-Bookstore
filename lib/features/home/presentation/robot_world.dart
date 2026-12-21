@@ -99,7 +99,10 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
   double _happyT = 0, _sadT = 0;
   String get mood => _happyT > 0 ? 'happy' : _sadT > 0 ? 'sad' : _idle > 20 ? 'sleep' : 'normal';
   // performance
-  bool _lowQ = false, _battery = false, _qualityLocked = false;
+  /// Graphics preset: 0 Low, 1 Medium, 2 High, 3 Ultra (auto-detected, user can override).
+  int _gfx = 2;
+  bool _battery = false, _qualityLocked = false;
+  bool get _lowQ => _gfx <= 1;
   double _sampleT = 0, _paintAcc = 0;
   int _sampleN = 0;
   // camera: 0 chase, 1 overhead, 2 cinematic
@@ -138,8 +141,8 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
       setState(() {
         _armour = p.getInt('world_armour') ?? 0;
         _battery = p.getBool('world_battery') ?? false;
-        if (p.containsKey('world_lowq')) {
-          _lowQ = p.getBool('world_lowq')!;
+        if (p.containsKey('world_gfx')) {
+          _gfx = p.getInt('world_gfx')!.clamp(0, 3);
           _qualityLocked = true;
         }
         _urdu = p.getBool('world_urdu') ?? false;
@@ -324,10 +327,11 @@ class _RobotWorldState extends ConsumerState<RobotWorld> with SingleTickerProvid
       if (_sampleT > 4) {
         _qualityLocked = true;
         final fps = _sampleN / _sampleT;
-        if (fps < 40) {
+        final auto = fps < 30 ? 0 : fps < 45 ? 1 : fps >= 58 ? 3 : 2;
+        if (auto != _gfx) {
           setState(() {
-            _lowQ = true;
-            _battery = true;
+            _gfx = auto;
+            _battery = auto == 0;
           });
         }
       }
@@ -1013,7 +1017,7 @@ class _WorldPainter extends CustomPainter {
     final gc = Offset(size.width * 0.28 - w._camX * 0.8, horizon * 0.42);
     final gr = size.height * 0.22;
     final dot = Paint();
-    for (final st in lowQ ? _galaxy.take(70) : _galaxy) {
+    for (final st in w._gfx == 0 ? _galaxy.take(50) : w._gfx == 1 ? _galaxy.take(120) : _galaxy) {
       final ang = st.$1 + t * 0.05;
       final rr = st.$2 * gr;
       final pp = gc + Offset(math.cos(ang) * rr, math.sin(ang) * rr * 0.38);
@@ -1023,7 +1027,7 @@ class _WorldPainter extends CustomPainter {
     canvas.drawCircle(gc, gr * 0.09, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFF7E0), const Color(0x00FFF7E0)]).createShader(Rect.fromCircle(center: gc, radius: gr * 0.2)));
     // stars – three parallax layers, twinkling
     final star = Paint();
-    for (final s0 in lowQ ? _stars.take(50) : _stars) {
+    for (final s0 in w._gfx == 0 ? _stars.take(40) : w._gfx == 1 ? _stars.take(80) : w._gfx == 3 ? [..._stars, ..._stars.map((e) => ((e.$1 + 0.5) % 1, (e.$2 + 0.37) % 1, e.$3 * 0.6, e.$4 + 1, e.$5))] : _stars) {
       final par = s0.$5;
       final x = ((s0.$1 - w._camX * 0.004 * par) % 1) * size.width;
       final y = ((s0.$2 + w._camZ * 0.002 * par) % 1) * size.height;
@@ -2004,17 +2008,22 @@ class _GameMenuState extends ConsumerState<_GameMenu> {
             setState(() {});
           },
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: w._lowQ,
-          title: const Text('Lite effects (fewer stars & particles)', style: white),
-          subtitle: const Text('Turned on automatically on slower phones', style: TextStyle(color: Colors.white54)),
-          onChanged: (v) {
+        const Padding(padding: EdgeInsets.only(top: 6, bottom: 6), child: Text('Graphics quality (set automatically – change any time)', style: TextStyle(color: Colors.white70))),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 0, label: Text('Low')),
+            ButtonSegment(value: 1, label: Text('Medium')),
+            ButtonSegment(value: 2, label: Text('High')),
+            ButtonSegment(value: 3, label: Text('Ultra')),
+          ],
+          selected: {w._gfx},
+          onSelectionChanged: (v) {
             w.setState(() {
-              w._lowQ = v;
+              w._gfx = v.first;
               w._qualityLocked = true;
+              if (w._gfx == 0) w._battery = true;
             });
-            w._savePref('world_lowq', v);
+            w._savePref('world_gfx', v.first);
             setState(() {});
           },
         ),

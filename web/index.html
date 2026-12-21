@@ -250,11 +250,15 @@
           var sp = cfg.splash || {}, br = cfg.branding || {};
           if (typeof sp.duration_ms === 'number') ms = Math.min(10000, Math.max(1000, sp.duration_ms));
           if (sp.enabled === false) enabled = false;
+          // returning visitors get a short intro (or none when the admin chose first-visit-only)
+          if (localStorage.getItem('bv_intro_seen')) { if (sp.first_visit_only === true) enabled = false; else ms = Math.min(ms, 1500); }
           if (br.app_name) name = String(br.app_name);
           if (br.tagline) tag = String(br.tagline);
         }
       } catch (e) {}
       if (q.get('nosplash') === '1') enabled = false;
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ms = Math.min(ms, 800);
+      try { localStorage.setItem('bv_intro_seen', '1'); } catch (e) {}
       window.__bvSplashShown = enabled;
       var el = document.getElementById('bv-splash');
       if (!enabled) { el.remove(); return; }
@@ -319,14 +323,30 @@
         }
         requestAnimationFrame(frame);
       })();
-      var ready = false, timeUp = false;
+      var ready = false, timeUp = false, skipped = false;
+      // Skip Intro: hides the intro at once (the app keeps loading underneath)
+      var skip = document.createElement('button');
+      skip.textContent = 'Skip intro'; skip.setAttribute('aria-label', 'Skip the intro animation');
+      skip.style.cssText = 'position:absolute;right:18px;bottom:18px;z-index:3;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer';
+      skip.onclick = function () { skipped = true; timeUp = true; if (ready) done(); else skip.textContent = 'Loading…'; };
+      el.appendChild(skip);
+      // loading recovery: if the app has not started after 20 s, offer Retry instead of waiting forever
+      setTimeout(function () {
+        if (ready || !document.body.contains(el)) return;
+        var box = document.createElement('div');
+        box.setAttribute('role', 'alert');
+        box.style.cssText = 'position:absolute;left:50%;bottom:70px;transform:translateX(-50%);z-index:3;text-align:center;color:#fff;font:15px system-ui,sans-serif';
+        box.innerHTML = 'This is taking longer than usual.<br><button style="margin-top:10px;padding:10px 22px;border-radius:999px;border:0;background:#fbbf24;color:#111;font-weight:700;cursor:pointer">Retry</button>';
+        box.querySelector('button').onclick = function () { location.reload(); };
+        el.appendChild(box);
+      }, 20000);
       function done() {
         if (!(ready && timeUp)) return;
         el.classList.add('out');
         setTimeout(function () { el.remove(); }, 900);
       }
       setTimeout(function () { timeUp = true; done(); }, Math.max(0, ms - (performance.now() - t0)));
-      window.addEventListener('flutter-first-frame', function () { ready = true; done(); });
+      window.addEventListener('flutter-first-frame', function () { ready = true; if (skipped) timeUp = true; done(); });
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>

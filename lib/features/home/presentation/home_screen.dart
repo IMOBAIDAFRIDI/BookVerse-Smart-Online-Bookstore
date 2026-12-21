@@ -1569,6 +1569,8 @@ class _ClassicHome extends Notifier<bool> {
   bool build() {
     final saved = ref.read(sharedPrefsProvider).getBool(_key);
     if (saved != null) return saved;
+    // reduced-motion users start in the calm Classic view (they can still switch to 3D)
+    if (WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations) return true;
     return ref.read(configProvider).design['default_mode'] == 'classic';
   }
 
