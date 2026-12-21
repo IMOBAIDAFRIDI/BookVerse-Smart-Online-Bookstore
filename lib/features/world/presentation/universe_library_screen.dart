@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../core/web/splash.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../../core/services/firebase_providers.dart';
@@ -122,11 +123,26 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
 
   bool get _covered => !(ModalRoute.of(context)?.isCurrent ?? true);
 
+  bool _alive = true;
+  @override
+  void deactivate() {
+    _alive = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _alive = true;
+  }
+
   void _onMessage(Map<String, dynamic> m) {
-    if (!mounted) return;
+    if (!mounted || !_alive) return;
     final t = m['type'];
     if ((t == 'shelf' || t == 'sit' || t == 'librarian') && _covered) return;
     switch (t) {
+      case 'ready':
+        releaseSplash();
       case 'pos':
         _publish(m['x'] as num, m['z'] as num);
       case 'fetched':

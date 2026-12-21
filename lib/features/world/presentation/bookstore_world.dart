@@ -1,3 +1,4 @@
+import '../../../core/web/splash.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
@@ -587,6 +588,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => releaseSplash());
     final books = ref.watch(allBooksProvider).value ?? const <Book>[];
     _stockShelves(books);
     final avatar = AvatarSpec.fromMap(ref.watch(myProfileProvider).value?['avatar'] as Map?);

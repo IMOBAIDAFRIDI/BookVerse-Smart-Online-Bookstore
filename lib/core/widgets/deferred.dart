@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:bookverse/core/config/texts.dart';
+import 'package:bookverse/core/web/splash.dart';
 
 /// Shows [builder]'s widget once a deferred library has been downloaded.
 ///
@@ -31,6 +32,8 @@ class _DeferredScreenState extends State<DeferredScreen> {
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.done && !snap.hasError) return widget.builder();
         if (snap.hasError) {
+          // most often a new version was deployed while this tab was open: load it once
+          if (reloadOnce('deferred')) return const Scaffold(body: Center(child: CircularProgressIndicator()));
           return Scaffold(
             body: Center(
               child: Column(

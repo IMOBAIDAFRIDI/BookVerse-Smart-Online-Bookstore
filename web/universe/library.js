@@ -444,7 +444,7 @@ function fetchBook(i, colorHex) {
   if (player.seated === null && chairs.length) {
     const ci = nearestChair(), c = chairs[ci];
     walkTo(c.seat.x, c.seat.z, () => sit(ci, true));
-    player.target = { x: c.seat.x, z: c.seat.z, force: true };
+    player.target = { x: c.seat.x, z: c.seat.z, force: true, ghost: true }; // glide straight to the chair, never get stuck
   }
   const spot = shelfSpots[i % Math.max(1, shelfSpots.length)] || { x: 0, z: 0 };
   if (colorHex) librarian.userData.book.material.color.set(colorHex);
@@ -923,7 +923,7 @@ function frame() {
     if (fx || fz) {
       const sp = (keys.has('ShiftLeft') ? 3.4 : 1.9) * dt, l = Math.hypot(fx, fz);
       const nx = player.x + fx / l * sp, nz = player.z + fz / l * sp;
-      const force = player.target && player.target.force && Math.hypot(player.target.x - player.x, player.target.z - player.z) < 1.2;
+      const force = player.target && player.target.force && (player.target.ghost || Math.hypot(player.target.x - player.x, player.target.z - player.z) < 1.2);
       if (force || free(nx, player.z)) player.x = nx;
       if (force || free(player.x, nz)) player.z = nz;
       player.bob = (player.bob || 0) + sp * 5.5;

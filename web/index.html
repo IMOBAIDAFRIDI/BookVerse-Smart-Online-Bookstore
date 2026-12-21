@@ -324,11 +324,18 @@
         requestAnimationFrame(frame);
       })();
       var ready = false, timeUp = false, skipped = false;
+      // On the home / library routes the splash stays until the library itself has loaded
+      // (the app calls bvReleaseSplash), so the reader never sees a half-built library.
+      var libRoute = function () { return /^(#\/?(home)?\/?)?$|^#\/(universe|stores|library)/.test(location.hash.split('?')[0]); };
+      var libReady = !libRoute();
+      window.bvReleaseSplash = function () { libReady = true; done(); };
+      var libPoll = setInterval(function () { if (!libRoute()) { libReady = true; done(); } if (libReady) clearInterval(libPoll); }, 300);
+      setTimeout(function () { libReady = true; done(); }, 25000);
       // Skip Intro: hides the intro at once (the app keeps loading underneath)
       var skip = document.createElement('button');
       skip.textContent = 'Skip intro'; skip.setAttribute('aria-label', 'Skip the intro animation');
       skip.style.cssText = 'position:absolute;right:18px;bottom:18px;z-index:3;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer';
-      skip.onclick = function () { skipped = true; timeUp = true; if (ready) done(); else skip.textContent = 'Loading…'; };
+      skip.onclick = function () { skipped = true; timeUp = true; libReady = true; if (ready) done(); else skip.textContent = 'Loading…'; };
       el.appendChild(skip);
       // loading recovery: if the app has not started after 20 s, offer Retry instead of waiting forever
       setTimeout(function () {
@@ -341,7 +348,7 @@
         el.appendChild(box);
       }, 20000);
       function done() {
-        if (!(ready && timeUp)) return;
+        if (!(ready && timeUp && libReady)) return;
         el.classList.add('out');
         setTimeout(function () { el.remove(); }, 900);
       }

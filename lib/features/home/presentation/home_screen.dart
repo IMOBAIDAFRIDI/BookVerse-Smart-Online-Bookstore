@@ -1,5 +1,6 @@
 // Older home widgets are kept for reuse elsewhere.
 // ignore_for_file: unused_element
+import '../../../core/web/splash.dart';
 import 'dart:async';
 import 'package:bookverse/core/config/texts.dart';
 import 'dart:math' as math;
@@ -53,6 +54,7 @@ class HomeScreen extends ConsumerWidget {
     // Admin → Libraries: the home is either the 3D world or the chosen library (classic always available)
     final libraryHome = (spaceCfg.design['home_experience'] as String? ?? 'library') == 'library';
     if (libraryHome && !ref.watch(classicHomeProvider)) return const LibraryHome();
+    WidgetsBinding.instance.addPostFrameCallback((_) => releaseSplash());
     final robot = !libraryHome && (Uri.base.queryParameters['spaceHome'] ?? spaceCfg.spaceHome) == 'robot_world' && !ref.watch(classicHomeProvider);
     if (robot) {
       Color col(int i) => const [Color(0xFF7C3AED), Color(0xFF0EA5E9), Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFF10B981), Color(0xFF6366F1), Color(0xFF14B8A6), Color(0xFFEF4444)][i % 8];

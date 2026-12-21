@@ -13,3 +13,6 @@ echo "cache-busted build $V"
 sed -i "s#</head>#  <link rel=\"preload\" href=\"main.$V.dart.js\" as=\"script\">\n</head>#" index.html
 # never register Flutter's (deprecated) service worker – it only delays start-up
 sed -i 's#serviceWorkerSettings: {#serviceWorkerSettings: null \&\& {#' "flutter_bootstrap.$V.js"
+# deferred parts get the build id too, so an old main file can never load a newer part (or 404 on it)
+for f in main.dart.js_*.part.js; do [ -f "$f" ] && cp "$f" "main.$V.dart.js_${f#main.dart.js_}"; done
+sed -i "s#main\.dart\.js_#main.$V.dart.js_#g" "main.$V.dart.js"

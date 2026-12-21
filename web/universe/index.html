@@ -8,7 +8,15 @@
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #02030a; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
     canvas { display: block; outline: none; }
-    #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #cfe8ff; background: radial-gradient(circle at 50% 40%, #13204a, #02030a 70%); transition: opacity .6s; z-index: 5; }
+    #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: radial-gradient(ellipse at 50% 45%, #1e1b4b 0%, #05060f 70%); transition: opacity .6s; z-index: 5; overflow: hidden; }
+    #load.embedded { display: none; }
+    #load .logo { width: 84px; height: 84px; border-radius: 22px; background: linear-gradient(135deg, #7c3aed, #f59e0b); display: grid; place-items: center; box-shadow: 0 0 60px #7c3aed88; animation: bvPulse 1.6s ease-in-out infinite; }
+    #load .logo svg { width: 46px; height: 46px; }
+    #load .word { margin-top: 18px; font: 800 34px/1 Georgia, 'Playfair Display', serif; letter-spacing: .5px; }
+    #load .word span { color: #fbbf24; }
+    #load .star { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; opacity: .7; animation: bvTw 3s ease-in-out infinite; }
+    @keyframes bvPulse { 50% { transform: scale(1.07); box-shadow: 0 0 90px #a78bfaaa; } }
+    @keyframes bvTw { 50% { opacity: .15; } }
     #load .bar { width: min(320px, 70vw); height: 4px; background: #ffffff22; border-radius: 4px; margin-top: 16px; overflow: hidden; }
     #load .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #5eead4, #a78bfa); transition: width .2s; }
     #hud { position: fixed; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 3; }
@@ -23,13 +31,25 @@
   </script>
 </head>
 <body>
-  <div id="load"><div id="loadText">Opening the library…</div><div class="bar"><i id="loadBar"></i></div></div>
+  <div id="load" aria-label="BookVerse is opening the library">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 5.5C10.2 4.3 7.6 3.8 5 4v13c2.6-.2 5.2.3 7 1.5 1.8-1.2 4.4-1.7 7-1.5V4c-2.6-.2-5.2.3-7 1.5zm0 1.8V17c-1.7-.8-3.7-1.1-5.5-1.1V5.6c1.9 0 3.9.4 5.5 1.7z"/></svg></div>
+    <div class="word">Book<span>Verse</span></div>
+    <div class="bar"><i id="loadBar"></i></div>
+  </div>
+  <script>
+    // stars, and hide this screen entirely while the site splash is still covering the page
+    (function () {
+      var l = document.getElementById('load');
+      for (var i = 0; i < 50; i++) { var s = document.createElement('i'); s.className = 'star'; s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%'; s.style.animationDelay = Math.random() * 3 + 's'; l.appendChild(s); }
+      try { if (window.parent !== window && window.parent.document.getElementById('bv-splash')) l.classList.add('embedded'); } catch (e) {}
+    })();
+  </script>
   <div id="hud" role="toolbar" aria-label="Graphics quality">
     <button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button>
   </div>
   <div id="hint">Drag to look · tap the floor to walk · tap a shelf to browse · tap a chair to sit</div>
   <div id="tip"></div>
   <button id="stand">Stand up</button>
-  <script type="module" src="./library.js?v=202612220132"></script>
+  <script type="module" src="./library.js?v=202612220148"></script>
 </body>
 </html>
