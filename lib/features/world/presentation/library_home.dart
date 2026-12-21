@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../../core/config/site_config.dart';
 import '../../../core/config/texts.dart';
@@ -24,11 +25,12 @@ class LibraryHome extends ConsumerWidget {
         left: 12,
         bottom: 12,
         child: SafeArea(
-          child: FilledButton.tonalIcon(
+          // keeps the click on this button instead of the 3D page underneath (web)
+          child: PointerInterceptor(child: FilledButton.tonalIcon(
             onPressed: () => ref.read(classicHomeProvider.notifier).set(true),
             icon: const Icon(Icons.grid_view_rounded),
             label: Text(bvT('Classic view')),
-          ),
+          )),
         ),
       ),
     ]);

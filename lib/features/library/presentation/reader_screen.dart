@@ -452,7 +452,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   children: [
                     IconButton(tooltip: bvT('Close'), onPressed: () => context.pop(), icon: const Icon(Icons.close_rounded)),
                     Expanded(
-                      child: Text(widget.sample ? 'Free sample' : 'Page $_page of $_total', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      child: Text(widget.sample ? 'Free sample' : (_total > 0 ? 'Page $_page of $_total' : 'Page $_page'), style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
                     IconButton(tooltip: bvT('Librarian'), onPressed: _menu, icon: const Icon(Icons.smart_toy_rounded)),
                     IconButton(tooltip: bvT('Contents & bookmarks'), onPressed: _toc, icon: const Icon(Icons.toc_rounded)),

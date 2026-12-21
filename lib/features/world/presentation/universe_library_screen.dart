@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../../core/services/firebase_providers.dart';
 import '../../../core/widgets/book_cover.dart';
@@ -221,13 +222,13 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
           top: 0,
           left: 0,
           child: SafeArea(
-            child: Padding(
+            child: PointerInterceptor(child: Padding(
               padding: const EdgeInsets.all(10),
-              child: Row(children: [
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (!widget.asHome) ...[IconButton.filledTonal(tooltip: 'Leave', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded)), const SizedBox(width: 8)],
                 IconButton.filledTonal(tooltip: 'Ask the librarian', onPressed: _desk, icon: const Icon(Icons.smart_toy_rounded)),
               ]),
-            ),
+            )),
           ),
         ),
         if (basket.isNotEmpty)
@@ -235,11 +236,11 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
             top: 64,
             left: 10,
             child: SafeArea(
-              child: FilledButton.icon(
+              child: PointerInterceptor(child: FilledButton.icon(
                 onPressed: () => showLibrarianCounter(context, ref, storeName: _name),
                 icon: const Icon(Icons.menu_book_rounded),
                 label: Text('${basket.length} in hand · take to librarian'),
-              ),
+              )),
             ),
           ),
       ]),
