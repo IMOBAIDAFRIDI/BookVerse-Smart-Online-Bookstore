@@ -668,7 +668,7 @@ class _SceneStepState extends ConsumerState<_SceneStep> with _Voice<_SceneStep> 
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (cam) FilledButton.tonalIcon(onPressed: _camera, icon: const Icon(Icons.photo_camera_front_rounded), label: Text(bvT('AI recommendation (camera)'))),
-              if ((ref.watch(configProvider).design['home_experience'] as String? ?? 'world') == 'library' || ref.watch(isAdminProvider))
+              if ((ref.watch(configProvider).design['home_experience'] as String? ?? 'library') == 'library' || ref.watch(isAdminProvider))
                 OutlinedButton.icon(onPressed: () => Navigator.pop(context, (scene: null, library: true)), icon: const Icon(Icons.account_balance_rounded), label: Text(bvT('Walk into the library'))),
               TextButton(onPressed: () => Navigator.pop(context, (scene: null, library: false)), child: Text(bvT('No setting – plain reader'))),
             ]),

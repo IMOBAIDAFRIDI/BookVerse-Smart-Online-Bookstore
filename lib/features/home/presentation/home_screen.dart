@@ -51,7 +51,7 @@ class HomeScreen extends ConsumerWidget {
     // ?spaceHome=planets lets the admin preview a mode in one tab without publishing
     final spaceMode = spaceModeFrom(Uri.base.queryParameters['spaceHome'] ?? spaceCfg.spaceHome);
     // Admin → Libraries: the home is either the 3D world or the chosen library (classic always available)
-    final libraryHome = (spaceCfg.design['home_experience'] as String? ?? 'world') == 'library';
+    final libraryHome = (spaceCfg.design['home_experience'] as String? ?? 'library') == 'library';
     if (libraryHome && !ref.watch(classicHomeProvider)) return const LibraryHome();
     final robot = !libraryHome && (Uri.base.queryParameters['spaceHome'] ?? spaceCfg.spaceHome) == 'robot_world' && !ref.watch(classicHomeProvider);
     if (robot) {
@@ -1583,6 +1583,9 @@ class _ClassicHome extends Notifier<bool> {
   static const _key = 'view_classic_mode';
   @override
   bool build() {
+    // Library home (the default): every visit opens straight into the library; "Classic view"
+    // lasts for this visit only.
+    if ((ref.read(configProvider).design['home_experience'] as String? ?? 'library') == 'library') return false;
     final saved = ref.read(sharedPrefsProvider).getBool(_key);
     if (saved != null) return saved;
     // reduced-motion users start in the calm Classic view (they can still switch to 3D)

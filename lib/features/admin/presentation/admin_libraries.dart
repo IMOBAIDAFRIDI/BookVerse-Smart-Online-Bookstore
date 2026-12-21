@@ -103,7 +103,7 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
                   ButtonSegment(value: 'world', icon: Icon(Icons.public_rounded), label: Text('3D World')),
                   ButtonSegment(value: 'library', icon: Icon(Icons.local_library_rounded), label: Text('Library')),
                 ],
-                selected: {(d['home_experience'] as String?) ?? 'world'},
+                selected: {(d['home_experience'] as String?) ?? 'library'},
                 onSelectionChanged: _busy ? null : (v) => setState(() => d['home_experience'] = v.first),
               ),
               const SizedBox(height: 6),

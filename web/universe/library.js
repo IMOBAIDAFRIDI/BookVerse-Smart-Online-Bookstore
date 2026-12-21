@@ -288,7 +288,7 @@ function readingTable(x, z, rotY, wood, fabric, metal, withLamp = true) {
     const face = new THREE.Vector3(); g.getWorldPosition(face);
     const yaw = Math.atan2(-(face.x - seat.x), -(face.z - seat.z));
     hit.userData = { kind: 'chair', index: chairs.length, label: 'Sit and read' };
-    chairs.push({ seat, yaw });
+    chairs.push({ seat, yaw, table: face.clone() });
     clickables.push(hit);
   }
 }
@@ -410,21 +410,75 @@ function robotRoute(tx, tz) {
   return [{ x: ax, z: p.z }, { x: ax, z: -0.8 }, { x: bx, z: -0.8 }, { x: bx, z: tz }, { x: tx, z: tz }];
 }
 function robotGo(points, after) { job.path = points.slice(); job.after = after; }
-/** The reader asked for a book from shelf i: walk there, take it, bring it to the reader. */
+/** The book the librarian leaves on the reader's table. */
+let tableBook = null;
+function placeTableBook(c, colorHex) {
+  if (!tableBook) {
+    const g = new THREE.Group();
+    const cover = new THREE.MeshStandardMaterial({ color: 0x7b1f2b, roughness: .55 });
+    const pages = new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: .9 });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(.2, .045, .27), cover); g.add(b);
+    const pg = new THREE.Mesh(new THREE.BoxGeometry(.185, .035, .255), pages); pg.position.x = .01; g.add(pg);
+    g.userData.cover = cover;
+    scene.add(g); tableBook = g;
+  }
+  if (colorHex) tableBook.userData.cover.color.set(colorHex);
+  const dx = c.seat.x - c.table.x, dz = c.seat.z - c.table.z, d = Math.hypot(dx, dz) || 1;
+  // on the table, right in front of the reader's chair
+  tableBook.position.set(c.table.x + dx / d * .3, .8, c.table.z + dz / d * .3);
+  tableBook.rotation.y = Math.atan2(dx, dz) + .25;
+  tableBook.visible = true;
+}
+/** Nearest chair to the reader (for seating them before the book arrives). */
+function nearestChair() {
+  let best = -1, bd = 1e9;
+  chairs.forEach((c, i) => { const d = Math.hypot(c.seat.x - player.x, c.seat.z - player.z); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+/** The reader asked for a book from shelf i: seat the reader, walk to the shelf, take the book
+ *  and lay it on the reader's table. */
 function fetchBook(i, colorHex) {
   if (!librarian) return;
+  if (tableBook) tableBook.visible = false;
+  // seat the reader at the nearest table first (quietly – they have already chosen a book)
+  if (player.seated === null && chairs.length) {
+    const ci = nearestChair(), c = chairs[ci];
+    walkTo(c.seat.x, c.seat.z, () => sit(ci, true));
+    player.target = { x: c.seat.x, z: c.seat.z, force: true };
+  }
   const spot = shelfSpots[i % Math.max(1, shelfSpots.length)] || { x: 0, z: 0 };
   if (colorHex) librarian.userData.book.material.color.set(colorHex);
-  showLine('The librarian is fetching your book…');
+  showLine('Please have a seat – the librarian is fetching your book…');
   robotGo(robotRoute(spot.x, spot.z), () => {
     librarian.userData.book.visible = true;
+    gesture(librarian, 'Yes');
     setTimeout(() => {
-      const fx = player.x - Math.sin(player.yaw) * 1.1, fz = player.z - Math.cos(player.yaw) * 1.1;
+      const c = player.seated !== null ? chairs[player.seated] : null;
+      let fx, fz;
+      if (c) {
+        // stand at the end of the reader's table, beside them
+        const dx = c.table.x - c.seat.x, dz = c.table.z - c.seat.z, d = Math.hypot(dx, dz) || 1;
+        const px = dz / d, pz = -dx / d;
+        fx = c.seat.x + dx / d * .45 + px * .85; fz = c.seat.z + dz / d * .45 + pz * .85;
+      } else {
+        fx = player.x - Math.sin(player.yaw) * 1.1; fz = player.z - Math.cos(player.yaw) * 1.1;
+      }
       robotGo(robotRoute(fx, fz), () => {
-        showLine('Here is your book!');
+        const c2 = player.seated !== null ? chairs[player.seated] : null;
+        if (c2) {
+          librarian.rotation.y = Math.atan2(c2.table.x - librarian.position.x, c2.table.z - librarian.position.z);
+          librarian.userData.book.visible = false;
+          placeTableBook(c2, colorHex);
+          showLine('Here is your book on your table – happy reading!');
+        } else {
+          showLine('Here is your book!');
+        }
         gesture(librarian, 'ThumbsUp');
-        post({ type: 'fetched', index: i });
-        setTimeout(() => { librarian.userData.book.visible = false; robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; }); }, 1600);
+        setTimeout(() => {
+          librarian.userData.book.visible = false;
+          post({ type: 'fetched', index: i });
+          robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; });
+        }, 1800);
       });
     }, 700);
   });
@@ -678,17 +732,18 @@ function walkTo(x, z, after) {
   for (let i = 0; i < 40 && !free(tx, tz); i++) { tx += (player.x - tx) * .08; tz += (player.z - tz) * .08; }
   player.target = { x: tx, z: tz }; player.after = after || null;
 }
-function sit(i) {
+function sit(i, quiet) {
   const c = chairs[i];
   player.seated = i; player.target = null;
   player.x = c.seat.x; player.z = c.seat.z; player.yaw = c.yaw; player.pitch = -.32;
   document.getElementById('stand').style.display = 'block';
-  post({ type: 'sit', chair: i });
+  if (!quiet) post({ type: 'sit', chair: i });
 }
 function stand() {
   if (player.seated === null) return;
   const c = chairs[player.seated];
   player.seated = null; player.pitch = -.04;
+  if (tableBook) tableBook.visible = false;
   player.x = c.seat.x + Math.sin(c.yaw) * .7; player.z = c.seat.z + Math.cos(c.yaw) * .7;
   document.getElementById('stand').style.display = 'none';
   post({ type: 'stand' });
