@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../data/cms_repository.dart';
+import '../../library/presentation/reading_scenes.dart';
 import '../../world/domain/bookstores.dart';
 import 'admin_shell.dart';
 
@@ -109,6 +110,30 @@ class _AdminCommunityState extends ConsumerState<AdminCommunityScreen> {
                 ],
                 onChanged: _busy ? null : (v) => setState(() => d['library_view'] = v),
               ),
+              const SizedBox(height: 12),
+              Text('Reading environments readers can choose', style: t.titleMedium),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final sc in ReadingScene.values)
+                  FilterChip(
+                    label: Text(sc.label),
+                    selected: ((d['reading_scenes'] as List?)?.cast<String>() ?? ReadingScene.values.map((e) => e.id).toList()).contains(sc.id),
+                    onSelected: _busy
+                        ? null
+                        : (v) => setState(() {
+                              final cur = ((d['reading_scenes'] as List?)?.cast<String>() ?? ReadingScene.values.map((e) => e.id).toList()).toList();
+                              v ? cur.add(sc.id) : cur.remove(sc.id);
+                              if (cur.isNotEmpty) d['reading_scenes'] = cur;
+                            }),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: d['default_scene'] as String?,
+                decoration: const InputDecoration(labelText: 'Featured environment (librarian suggests it to new readers)'),
+                items: [const DropdownMenuItem<String>(value: null, child: Text('None')), for (final sc in ReadingScene.values) DropdownMenuItem(value: sc.id, child: Text(sc.label))],
+                onChanged: _busy ? null : (v) => setState(() => d['default_scene'] = v),
+              ),
+              sw('Environment sounds', 'Rain, birds, waves, fire… play quietly while reading (readers can mute)', d['ambient_sounds'] != false, (x) => d['ambient_sounds'] = x),
               sw('Camera mood suggestion (experimental, opt-in)',
                   'Readers can let the camera suggest a reading setting. Runs only on their device; nothing is uploaded or stored.',
                   d['camera_mood'] == true, (x) => d['camera_mood'] = x),

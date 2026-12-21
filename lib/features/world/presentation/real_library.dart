@@ -404,3 +404,22 @@ class RealLibraryPainter extends CustomPainter {
   final wx = c.x + fx * depth + rx * lat, wy = c.y + fy * depth + ry * lat;
   return (wx.floor(), wy.floor());
 }
+
+/// What the reader tapped: marches the view ray over the tile grid and returns the first object it
+/// hits (shelf, table, desk, chair, plant, wall) or the floor tile under it.
+(int, int)? pickTile(Offset p, Size size, ({double x, double y, double yaw, double eye}) c, Bookstore store) {
+  final w = size.width, h = size.height;
+  final f = w / 2 / math.tan(35 * math.pi / 180);
+  final lat = (p.dx - w / 2) / f, drop = (p.dy - h * RealLibraryPainter.horizon) / f;
+  final fx = math.cos(c.yaw), fy = math.sin(c.yaw), rx = -math.sin(c.yaw), ry = math.cos(c.yaw);
+  const heights = {'#': 3.0, 'S': 2.3, 'T': .78, 'D': 1.0, 'C': .95, 'P': 1.6, 'F': 1.5};
+  for (var d = .2; d < 26; d += .04) {
+    final z = c.eye - drop * d;
+    final wx = c.x + fx * d + rx * lat * d, wy = c.y + fy * d + ry * lat * d;
+    final tx = wx.floor(), ty = wy.floor();
+    if (z <= 0) return (tx, ty);
+    final ht = heights[store.at(tx, ty)];
+    if (ht != null && z <= ht) return (tx, ty);
+  }
+  return null;
+}

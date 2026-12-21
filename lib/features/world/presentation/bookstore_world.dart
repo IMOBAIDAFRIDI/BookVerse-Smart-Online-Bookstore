@@ -17,6 +17,7 @@ import '../../social/avatar.dart';
 import '../../social/social_screens.dart' show myProfileProvider;
 import '../domain/bookstores.dart';
 import '../../auth/data/auth_repository.dart' show isAdminProvider;
+import '../../library/presentation/reading_companion.dart' show AmbienceScope;
 import 'library_counter.dart';
 import 'library_target.dart';
 import 'real_library.dart';
@@ -38,27 +39,33 @@ class BookstoresScreen extends ConsumerWidget {
   }
 
   Widget _gallery(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('3D Bookstores'), actions: [
-          TextButton.icon(onPressed: () => context.push('/universe/station'), icon: const Icon(Icons.rocket_launch_rounded), label: const Text('Orbital (3D)')),
-          TextButton.icon(onPressed: () => context.push('/universe/dome'), icon: const Icon(Icons.public_rounded), label: const Text('Glass Dome (3D)')),
-          TextButton.icon(onPressed: () => context.push('/universe/station?view=360'), icon: const Icon(Icons.panorama_photosphere_rounded), label: const Text('360°')),
-        ]),
-        body: LayoutBuilder(builder: (context, box) {
-          final cols = (box.maxWidth / 320).floor().clamp(1, 4);
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 16, crossAxisSpacing: 16, childAspectRatio: 1.05),
-            itemCount: bookstores.length,
-            itemBuilder: (context, i) {
-              final s = bookstores[i];
-              return Semantics(
-                button: true,
-                label: '${s.name}. ${s.tagline}',
-                child: Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => context.push('/stores/${s.id}'),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    appBar: AppBar(
+      title: const Text('3D Bookstores'),
+      actions: [
+        TextButton.icon(onPressed: () => context.push('/universe/station'), icon: const Icon(Icons.rocket_launch_rounded), label: const Text('Orbital (3D)')),
+        TextButton.icon(onPressed: () => context.push('/universe/dome'), icon: const Icon(Icons.public_rounded), label: const Text('Glass Dome (3D)')),
+        TextButton.icon(onPressed: () => context.push('/universe/station?view=360'), icon: const Icon(Icons.panorama_photosphere_rounded), label: const Text('360°')),
+      ],
+    ),
+    body: LayoutBuilder(
+      builder: (context, box) {
+        final cols = (box.maxWidth / 320).floor().clamp(1, 4);
+        return GridView.builder(
+          padding: const EdgeInsets.all(16),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 16, crossAxisSpacing: 16, childAspectRatio: 1.05),
+          itemCount: bookstores.length,
+          itemBuilder: (context, i) {
+            final s = bookstores[i];
+            return Semantics(
+              button: true,
+              label: '${s.name}. ${s.tagline}',
+              child: Card(
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => context.push('/stores/${s.id}'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Expanded(
                         child: RepaintBoundary(
                           child: CustomPaint(
@@ -74,19 +81,24 @@ class BookstoresScreen extends ConsumerWidget {
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(s.name, style: Theme.of(context).textTheme.titleMedium),
-                          Text(s.tagline, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
-                        ]),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(s.name, style: Theme.of(context).textTheme.titleMedium),
+                            Text(s.tagline, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                        ),
                       ),
-                    ]),
+                    ],
                   ),
                 ),
-              );
-            },
-          );
-        }),
-      );
+              ),
+            );
+          },
+        );
+      },
+    ),
+  );
 }
 
 // =====================================================================================
@@ -95,6 +107,7 @@ class BookstoresScreen extends ConsumerWidget {
 class BookstoreScreen extends ConsumerStatefulWidget {
   const BookstoreScreen({super.key, required this.id, this.guided = false});
   final String id;
+
   /// Arrived with the librarian: walk to a chair, sit and ask what to read.
   final bool guided;
   @override
@@ -118,8 +131,10 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
   (int, int)? _nearTile;
   int _gfx = 2;
   Size _size = Size.zero;
+
   /// First-person "real library" view (default) or the isometric overview.
   bool _fp = true;
+
   /// facing north (towards the shelves) at the entrance
   double _yaw = -math.pi / 2;
   late final LibraryScene _scene = LibraryScene(s);
@@ -134,6 +149,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
     }
     return (x: cx, y: cy, yaw: _yaw, eye: _seated ? 1.9 : 2.3);
   }
+
   double? _dragX;
 
   /// shelf tile -> (category label, books)
@@ -271,7 +287,9 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
     _time += dt;
     var mx = 0.0, my = 0.0;
     if (_fp && !_seated) {
-      final fwd = (_keys.contains(LogicalKeyboardKey.arrowUp) || _keys.contains(LogicalKeyboardKey.keyW) ? 1 : 0) - (_keys.contains(LogicalKeyboardKey.arrowDown) || _keys.contains(LogicalKeyboardKey.keyS) ? 1 : 0);
+      final fwd =
+          (_keys.contains(LogicalKeyboardKey.arrowUp) || _keys.contains(LogicalKeyboardKey.keyW) ? 1 : 0) -
+          (_keys.contains(LogicalKeyboardKey.arrowDown) || _keys.contains(LogicalKeyboardKey.keyS) ? 1 : 0);
       final strafe = (_keys.contains(LogicalKeyboardKey.keyD) ? 1 : 0) - (_keys.contains(LogicalKeyboardKey.keyA) ? 1 : 0);
       final turn = (_keys.contains(LogicalKeyboardKey.arrowRight) ? 1 : 0) - (_keys.contains(LogicalKeyboardKey.arrowLeft) ? 1 : 0);
       _yaw += turn * 2.2 * dt;
@@ -424,7 +442,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
 
   void _tapAt(Offset p) {
     _focus.requestFocus();
-    final t = _fp ? (pickFloor(p, _size, _cam()) ?? (-1, -1)) : _screenToTile(p);
+    final t = _fp ? (pickTile(p, _size, _cam(), s) ?? (-1, -1)) : _screenToTile(p);
     final c = s.at(t.$1, t.$2);
     final from = (_x.floor(), _y.floor());
     final path = findPath(s, from, t);
@@ -439,7 +457,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
         await Future<void>.delayed(const Duration(milliseconds: 120));
         if (!mounted) return false;
         if (_path.isNotEmpty) return true;
-        if (c == 'S' && (_x.floor() - t.$1).abs() + (_y.floor() - t.$2).abs() == 1) _openShelf(t);
+        if (c == 'S' && (_x.floor() - t.$1).abs() <= 1 && (_y.floor() - t.$2).abs() <= 1) _openShelf(t);
         if (c == 'D') _librarianDesk();
         return false;
       });
@@ -491,19 +509,26 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
 
   void _openShelf((int, int) t) {
     final st = _stock[t];
-    if (st == null) return;
+    if (st == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The shelves are still being stocked – try again in a moment.')));
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: .6,
-        builder: (ctx, sc) => ListView(controller: sc, padding: const EdgeInsets.all(16), children: [
-          Text('${st.$1} shelf', style: Theme.of(ctx).textTheme.titleLarge),
-          Text('${s.name} · ${st.$2.length} books', style: Theme.of(ctx).textTheme.bodySmall),
-          const SizedBox(height: 8),
-          for (final b in st.$2) _bookTile(ctx, b),
-        ]),
+        builder: (ctx, sc) => ListView(
+          controller: sc,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('${st.$1} shelf', style: Theme.of(ctx).textTheme.titleLarge),
+            Text('${s.name} · ${st.$2.length} books', style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            for (final b in st.$2) _bookTile(ctx, b),
+          ],
+        ),
       ),
     );
   }
@@ -512,30 +537,49 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
     final owns = ref.read(ownsPdfProvider(b.id));
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: SizedBox(width: 40, height: 58, child: BookCover(url: b.coverUrl, title: b.title, radius: 4)),
+      leading: SizedBox(
+        width: 40,
+        height: 58,
+        child: BookCover(url: b.coverUrl, title: b.title, radius: 4),
+      ),
       title: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(b.authorLine, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: Wrap(spacing: 4, children: [
-        if (owns || b.freeRead)
-          FilledButton.tonal(onPressed: () {
-            Navigator.pop(ctx);
-            _read(b);
-          }, child: Text(owns ? 'Read here' : 'Read free')),
-        if (!owns)
+      trailing: Wrap(
+        spacing: 4,
+        children: [
+          if (owns || b.freeRead)
+            FilledButton.tonal(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _read(b);
+              },
+              child: Text(owns ? 'Read here' : 'Read free'),
+            ),
+          if (!owns)
+            TextButton.icon(
+              onPressed: () {
+                ref.read(libraryBasketProvider.notifier).pick(b);
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('You picked up "${b.title}". Take it to the librarian to buy.'),
+                    action: SnackBarAction(label: 'Go', onPressed: _walkToDesk),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.back_hand_rounded),
+              label: const Text('Pick up'),
+            ),
           IconButton(
-            tooltip: 'Pick up – take it to the librarian',
+            tooltip: 'Details',
             onPressed: () {
-              ref.read(libraryBasketProvider.notifier).pick(b);
               Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('You picked up "${b.title}". Take it to the librarian to buy.'), action: SnackBarAction(label: 'Go', onPressed: _walkToDesk)));
+              context.push('/book/${b.id}');
             },
-            icon: const Icon(Icons.back_hand_rounded),
+            icon: const Icon(Icons.info_outline_rounded),
           ),
-        IconButton(tooltip: 'Details', onPressed: () {
-          Navigator.pop(ctx);
-          context.push('/book/${b.id}');
-        }, icon: const Icon(Icons.info_outline_rounded)),
-      ]),
+        ],
+      ),
     );
   }
 
@@ -552,115 +596,147 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
       _Near.exit => 'Leave the store',
       _Near.none => null,
     };
-    return Scaffold(
-      body: Focus(
-        focusNode: _focus,
-        autofocus: true,
-        onKeyEvent: (_, e) {
-          if (e is KeyDownEvent && (e.logicalKey == LogicalKeyboardKey.keyE || e.logicalKey == LogicalKeyboardKey.enter || e.logicalKey == LogicalKeyboardKey.space)) {
-            _interact();
-            return KeyEventResult.handled;
-          }
-          if (e.logicalKey == LogicalKeyboardKey.escape && e is KeyDownEvent) {
-            context.pop();
-            return KeyEventResult.handled;
-          }
-          if (e is KeyDownEvent) _keys.add(e.logicalKey);
-          if (e is KeyUpEvent) _keys.remove(e.logicalKey);
-          return KeyEventResult.ignored;
-        },
-        child: LayoutBuilder(builder: (context, box) {
-          _size = box.biggest;
-          return Stack(fit: StackFit.expand, children: [
-            Positioned.fill(
-              child: Semantics(
-                label: '${s.name}. ${s.tagline} Use the arrow keys or tap the floor to walk. Press E near a shelf, chair or the desk.',
-                child: GestureDetector(
-                  onTapUp: (d) => _tapAt(d.localPosition),
-                  onHorizontalDragStart: _fp ? (d) => _dragX = d.localPosition.dx : null,
-                  onHorizontalDragUpdate: _fp
-                      ? (d) {
-                          _yaw += (d.localPosition.dx - (_dragX ?? d.localPosition.dx)) * .006;
-                          _dragX = d.localPosition.dx;
-                        }
-                      : null,
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: _fp
-                          ? RealLibraryPainter(scene: _scene, cam: _cam, stock: _stock, highlight: () => _near == _Near.shelf ? _nearTile : null, detail: _gfx.clamp(0, 2), robot: () => [(x: _lx, y: _ly, walk: _lwalk, carry: _lcarry, t: _time, color: const Color(0xFFC9D1DA), yaw: 0.0), (x: _x, y: _y, walk: _walk, carry: false, t: _time, color: hexColor(avatar.color), yaw: _yaw)], repaint: _repaint)
-                          : _StorePainter(s, this, avatar, _repaint, particles: reduce ? 0 : const [0, 18, 40, 70][_gfx]),
+    return AmbienceScope(
+      scene: ReadingScene.byId(s.scene),
+      child: Scaffold(
+        body: Focus(
+          focusNode: _focus,
+          autofocus: true,
+          onKeyEvent: (_, e) {
+            if (e is KeyDownEvent && (e.logicalKey == LogicalKeyboardKey.keyE || e.logicalKey == LogicalKeyboardKey.enter || e.logicalKey == LogicalKeyboardKey.space)) {
+              _interact();
+              return KeyEventResult.handled;
+            }
+            if (e.logicalKey == LogicalKeyboardKey.escape && e is KeyDownEvent) {
+              context.pop();
+              return KeyEventResult.handled;
+            }
+            if (e is KeyDownEvent) _keys.add(e.logicalKey);
+            if (e is KeyUpEvent) _keys.remove(e.logicalKey);
+            return KeyEventResult.ignored;
+          },
+          child: LayoutBuilder(
+            builder: (context, box) {
+              _size = box.biggest;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fill(
+                    child: Semantics(
+                      label: '${s.name}. ${s.tagline} Use the arrow keys or tap the floor to walk. Press E near a shelf, chair or the desk.',
+                      child: GestureDetector(
+                        onTapUp: (d) => _tapAt(d.localPosition),
+                        onHorizontalDragStart: _fp ? (d) => _dragX = d.localPosition.dx : null,
+                        onHorizontalDragUpdate: _fp
+                            ? (d) {
+                                _yaw += (d.localPosition.dx - (_dragX ?? d.localPosition.dx)) * .006;
+                                _dragX = d.localPosition.dx;
+                              }
+                            : null,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _fp
+                                ? RealLibraryPainter(
+                                    scene: _scene,
+                                    cam: _cam,
+                                    stock: _stock,
+                                    highlight: () => _near == _Near.shelf ? _nearTile : null,
+                                    detail: _gfx.clamp(0, 2),
+                                    robot: () => [
+                                      (x: _lx, y: _ly, walk: _lwalk, carry: _lcarry, t: _time, color: const Color(0xFFC9D1DA), yaw: 0.0),
+                                      (x: _x, y: _y, walk: _walk, carry: false, t: _time, color: hexColor(avatar.color), yaw: _yaw),
+                                    ],
+                                    repaint: _repaint,
+                                  )
+                                : _StorePainter(s, this, avatar, _repaint, particles: reduce ? 0 : const [0, 18, 40, 70][_gfx]),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(children: [
-                  IconButton.filledTonal(tooltip: 'Leave', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded)),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
-                      child: Text(s.name, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            IconButton.filledTonal(tooltip: 'Leave', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded)),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
+                                child: Text(
+                                  s.name,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                            const Spacer(),
+                            if (ref.watch(isAdminProvider))
+                              IconButton.filledTonal(
+                                tooltip: _fp ? 'Top view' : 'Walk-in view',
+                                onPressed: () {
+                                  setState(() => _fp = !_fp);
+                                  SharedPreferences.getInstance().then((p) => p.setBool('library_fp', _fp));
+                                },
+                                icon: Icon(_fp ? Icons.map_rounded : Icons.visibility_rounded),
+                              ),
+                            const SizedBox(width: 8),
+                            if (ref.watch(isAdminProvider))
+                              IconButton.filledTonal(tooltip: 'Other bookstores', onPressed: () => context.pushReplacement('/stores'), icon: const Icon(Icons.storefront_rounded)),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  if (ref.watch(isAdminProvider)) IconButton.filledTonal(
-                    tooltip: _fp ? 'Top view' : 'Walk-in view',
-                    onPressed: () {
-                      setState(() => _fp = !_fp);
-                      SharedPreferences.getInstance().then((p) => p.setBool('library_fp', _fp));
-                    },
-                    icon: Icon(_fp ? Icons.map_rounded : Icons.visibility_rounded),
-                  ),
-                  const SizedBox(width: 8),
-                  if (ref.watch(isAdminProvider)) IconButton.filledTonal(tooltip: 'Other bookstores', onPressed: () => context.pushReplacement('/stores'), icon: const Icon(Icons.storefront_rounded)),
-                ]),
-              ),
-            ),
-            ),
-            if (ref.watch(libraryBasketProvider).isNotEmpty)
-              Positioned(
-                top: 70,
-                right: 12,
-                child: SafeArea(
-                  child: FilledButton.icon(
-                    onPressed: _walkToDesk,
-                    icon: const Icon(Icons.menu_book_rounded),
-                    label: Text('${ref.watch(libraryBasketProvider).length} in hand · take to librarian'),
-                  ),
-                ),
-              ),
-            if (label != null || _seated)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 24,
-                child: SafeArea(
-                  child: Center(
-                    child: Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
-                      if (label != null) FilledButton.icon(onPressed: _interact, icon: const Icon(Icons.touch_app_rounded), label: Text('$label  (E)')),
-                      if (_seated) FilledButton.tonalIcon(onPressed: _guideAsk, icon: const Icon(Icons.auto_stories_rounded), label: const Text('Choose a book to read')),
-                    ]),
-                  ),
-                ),
-              )
-            else
-              const Positioned(
-                left: 0,
-                right: 0,
-                bottom: 24,
-                child: IgnorePointer(child: Center(child: _Hint())),
-              ),
-          ]);
-        }),
+                  if (ref.watch(libraryBasketProvider).isNotEmpty)
+                    Positioned(
+                      top: 70,
+                      right: 12,
+                      child: SafeArea(
+                        child: FilledButton.icon(
+                          onPressed: _walkToDesk,
+                          icon: const Icon(Icons.menu_book_rounded),
+                          label: Text('${ref.watch(libraryBasketProvider).length} in hand · take to librarian'),
+                        ),
+                      ),
+                    ),
+                  if (label != null || _seated)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 24,
+                      child: SafeArea(
+                        child: Center(
+                          child: Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              if (label != null) FilledButton.icon(onPressed: _interact, icon: const Icon(Icons.touch_app_rounded), label: Text('$label  (E)')),
+                              if (_seated) FilledButton.tonalIcon(onPressed: _guideAsk, icon: const Icon(Icons.auto_stories_rounded), label: const Text('Choose a book to read')),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 24,
+                      child: IgnorePointer(child: Center(child: _Hint())),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -670,10 +746,10 @@ class _Hint extends StatelessWidget {
   const _Hint();
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(20)),
-        child: const Text('Tap the floor to walk · drag or ←/→ to look · ↑/↓ to move · go to a shelf, chair or the desk', style: TextStyle(color: Colors.white)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+    decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(20)),
+    child: const Text('Tap the floor to walk · drag or ←/→ to look · ↑/↓ to move · go to a shelf, chair or the desk', style: TextStyle(color: Colors.white)),
+  );
 }
 
 // =====================================================================================
@@ -700,7 +776,10 @@ class _StorePainter extends CustomPainter {
   void paint(Canvas c, Size size) {
     final t = st?._time ?? 0;
     // background
-    c.drawRect(Offset.zero & size, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [s.sky, Color.lerp(s.sky, Colors.black, .5)!]).createShader(Offset.zero & size));
+    c.drawRect(
+      Offset.zero & size,
+      Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [s.sky, Color.lerp(s.sky, Colors.black, .5)!]).createShader(Offset.zero & size),
+    );
     late double tw, th;
     late Offset o;
     double px = 0, py = 0;
@@ -764,9 +843,24 @@ class _StorePainter extends CustomPainter {
       if (seated) {
         // open book in the lap
         final b = base - Offset(0, h * .22);
-        c.drawPath(Path()..moveTo(b.dx - h * .22, b.dy)..lineTo(b.dx, b.dy + h * .06)..lineTo(b.dx + h * .22, b.dy)..lineTo(b.dx + h * .22, b.dy - h * .12)..lineTo(b.dx, b.dy - h * .06)..lineTo(b.dx - h * .22, b.dy - h * .12)..close(),
-            Paint()..color = const Color(0xFFFFF8E1));
-        c.drawLine(b + Offset(0, h * .06), b - Offset(0, h * .06), Paint()..color = Colors.brown..strokeWidth = 1.2);
+        c.drawPath(
+          Path()
+            ..moveTo(b.dx - h * .22, b.dy)
+            ..lineTo(b.dx, b.dy + h * .06)
+            ..lineTo(b.dx + h * .22, b.dy)
+            ..lineTo(b.dx + h * .22, b.dy - h * .12)
+            ..lineTo(b.dx, b.dy - h * .06)
+            ..lineTo(b.dx - h * .22, b.dy - h * .12)
+            ..close(),
+          Paint()..color = const Color(0xFFFFF8E1),
+        );
+        c.drawLine(
+          b + Offset(0, h * .06),
+          b - Offset(0, h * .06),
+          Paint()
+            ..color = Colors.brown
+            ..strokeWidth = 1.2,
+        );
       }
     }
 
@@ -803,7 +897,11 @@ class _StorePainter extends CustomPainter {
             _prism(c, iso, x, y, 16 * tw / 64, const Color(0xFF8D6E63), const Color(0xFFA1887F), inset: .3);
             for (var k = 0; k < 4; k++) {
               final a = t * .8 + k * 1.57;
-              c.drawCircle(ctr - Offset(math.cos(a) * 7 * tw / 64, 30 * tw / 64 + math.sin(a) * 4 * tw / 64), 9 * tw / 64, paint..color = Color.lerp(const Color(0xFF2E7D32), const Color(0xFF66BB6A), k / 4)!);
+              c.drawCircle(
+                ctr - Offset(math.cos(a) * 7 * tw / 64, 30 * tw / 64 + math.sin(a) * 4 * tw / 64),
+                9 * tw / 64,
+                paint..color = Color.lerp(const Color(0xFF2E7D32), const Color(0xFF66BB6A), k / 4)!,
+              );
             }
           case 'D':
             _prism(c, iso, x, y, 30 * tw / 64, Color.lerp(s.wood, s.accent, .3)!, s.accent);
@@ -860,7 +958,13 @@ class _StorePainter extends CustomPainter {
     }
     if (highlight) {
       final top = [iso(x + 0.0, y + 0.0), iso(x + 1.0, y + 0.0), iso(x + 1.0, y + 1.0), iso(x + 0.0, y + 1.0)].map((e) => e - Offset(0, h)).toList();
-      c.drawPath(Path()..addPolygon(top, true), Paint()..color = s.accent..style = PaintingStyle.stroke..strokeWidth = 3);
+      c.drawPath(
+        Path()..addPolygon(top, true),
+        Paint()
+          ..color = s.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
     }
   }
 
@@ -874,7 +978,10 @@ class _StorePainter extends CustomPainter {
       case 'fireplace':
         for (var k = 0; k < 5; k++) {
           final f = math.sin(t * 7 + k * 1.3);
-          c.drawOval(Rect.fromCenter(center: ctr + Offset((k - 2) * 4 * tw / 64, f * 2), width: 7 * tw / 64, height: (16 + f * 5) * tw / 64), p..color = Color.lerp(Colors.orange, Colors.yellow, (f + 1) / 2)!.withValues(alpha: .9));
+          c.drawOval(
+            Rect.fromCenter(center: ctr + Offset((k - 2) * 4 * tw / 64, f * 2), width: 7 * tw / 64, height: (16 + f * 5) * tw / 64),
+            p..color = Color.lerp(Colors.orange, Colors.yellow, (f + 1) / 2)!.withValues(alpha: .9),
+          );
         }
       case 'earth window':
         c.drawCircle(ctr, 13 * tw / 64, p..color = const Color(0xFF1E88E5));
@@ -882,13 +989,22 @@ class _StorePainter extends CustomPainter {
       case 'aquarium' || 'koi pond' || 'fountain':
         for (var k = 0; k < 3; k++) {
           final a = t * (1 + k * .3) + k * 2;
-          c.drawOval(Rect.fromCenter(center: ctr + Offset(math.cos(a) * 12 * tw / 64, math.sin(a * 1.3) * 5 * tw / 64), width: 9 * tw / 64, height: 4 * tw / 64), p..color = [Colors.orange, Colors.white, Colors.redAccent][k]);
+          c.drawOval(
+            Rect.fromCenter(center: ctr + Offset(math.cos(a) * 12 * tw / 64, math.sin(a * 1.3) * 5 * tw / 64), width: 9 * tw / 64, height: 4 * tw / 64),
+            p..color = [Colors.orange, Colors.white, Colors.redAccent][k],
+          );
         }
       case 'hologram':
         c.drawCircle(ctr - Offset(0, 6 * math.sin(t * 2)), 10 * tw / 64, p..color = s.accent.withValues(alpha: .5 + .3 * math.sin(t * 5)));
       case 'great clock':
         c.drawCircle(ctr, 13 * tw / 64, p..color = const Color(0xFFF5E6C8));
-        c.drawLine(ctr, ctr + Offset(math.cos(t) * 10, math.sin(t) * 10) * tw / 64, p..color = Colors.black87..strokeWidth = 2);
+        c.drawLine(
+          ctr,
+          ctr + Offset(math.cos(t) * 10, math.sin(t) * 10) * tw / 64,
+          p
+            ..color = Colors.black87
+            ..strokeWidth = 2,
+        );
         c.drawLine(ctr, ctr + Offset(math.cos(t / 12) * 6, math.sin(t / 12) * 6) * tw / 64, p..strokeWidth = 3);
       default:
         c.drawCircle(ctr, 10 * tw / 64, p..color = Colors.white.withValues(alpha: .6 + .3 * math.sin(t * 2)));
@@ -908,7 +1024,14 @@ class _StorePainter extends CustomPainter {
         case Ambient.stars:
           c.drawCircle(Offset(sx, ph * size.height), .8 + r.nextDouble() * 1.4, p..color = Colors.white.withValues(alpha: .4 + .5 * (.5 + .5 * math.sin(t * 2 + i))));
         case Ambient.bubbles:
-          c.drawCircle(Offset(sx + math.sin(t * 2 + i) * 6, size.height - fall(.07)), 2 + r.nextDouble() * 3, p..color = Colors.white38..style = PaintingStyle.stroke..strokeWidth = 1);
+          c.drawCircle(
+            Offset(sx + math.sin(t * 2 + i) * 6, size.height - fall(.07)),
+            2 + r.nextDouble() * 3,
+            p
+              ..color = Colors.white38
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1,
+          );
           p.style = PaintingStyle.fill;
         case Ambient.leaves || Ambient.petals:
           final col = s.ambient == Ambient.petals ? const Color(0xFFF9A8D4) : const Color(0xFF9CCC65);
@@ -918,12 +1041,22 @@ class _StorePainter extends CustomPainter {
           c.drawOval(const Rect.fromLTWH(-4, -2, 8, 4), p..color = col);
           c.restore();
         case Ambient.sand || Ambient.motes:
-          c.drawCircle(Offset((sx + t * 20 * sp) % size.width, ph * size.height + math.sin(t + i) * 8), 1.4, p..color = (s.ambient == Ambient.sand ? const Color(0xFFFFE0B2) : const Color(0xFFFFF59D)).withValues(alpha: .55));
+          c.drawCircle(
+            Offset((sx + t * 20 * sp) % size.width, ph * size.height + math.sin(t + i) * 8),
+            1.4,
+            p..color = (s.ambient == Ambient.sand ? const Color(0xFFFFE0B2) : const Color(0xFFFFF59D)).withValues(alpha: .55),
+          );
         case Ambient.embers || Ambient.sparks:
           c.drawCircle(Offset(sx + math.sin(t * 3 + i) * 8, size.height - fall(.06)), 1.6, p..color = (s.ambient == Ambient.embers ? Colors.orangeAccent : Colors.amberAccent).withValues(alpha: .8));
         case Ambient.neonRain:
           final y0 = fall(.5);
-          c.drawLine(Offset(sx, y0), Offset(sx - 3, y0 + 14), p..color = (i.isEven ? const Color(0xFF22D3EE) : const Color(0xFFE879F9)).withValues(alpha: .5)..strokeWidth = 1.2);
+          c.drawLine(
+            Offset(sx, y0),
+            Offset(sx - 3, y0 + 14),
+            p
+              ..color = (i.isEven ? const Color(0xFF22D3EE) : const Color(0xFFE879F9)).withValues(alpha: .5)
+              ..strokeWidth = 1.2,
+          );
       }
     }
   }

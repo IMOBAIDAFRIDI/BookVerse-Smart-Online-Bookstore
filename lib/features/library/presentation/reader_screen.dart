@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import 'reading_scenes.dart';
 
 import '../../../core/animations/motion.dart';
 import '../../../core/errors/app_exception.dart';
@@ -17,6 +16,9 @@ import '../../../core/widgets/common.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../data/library_repository.dart';
 import '../data/pdf_download.dart';
+import '../../catalog/domain/book.dart';
+import 'reading_companion.dart';
+import 'reading_scenes.dart';
 
 enum ReadingMode { day, night, sepia }
 
@@ -41,9 +43,11 @@ const _invert = ColorFilter.matrix([
 /// bookmarks, text search, highlights, night/sepia modes, progress and
 /// reading-time tracking, remembered last page, personal watermark.
 class ReaderScreen extends ConsumerStatefulWidget {
-  const ReaderScreen({super.key, required this.bookId, this.sample = false});
+  const ReaderScreen({super.key, required this.bookId, this.sample = false, this.librarian = false});
   final String bookId;
   final bool sample;
+  /// Opened by the librarian: offer the reading menu (read aloud, explain, buy…) once loaded.
+  final bool librarian;
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -296,8 +300,28 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
   }
 
+  bool _menuShown = false;
+  Future<void> _menu() async {
+    Book? b;
+    try {
+      b = await ref.read(bookProvider(widget.bookId).future);
+    } catch (_) {}
+    if (!mounted) return;
+    await showReadingMenu(context, ref, book: b, owned: !widget.sample, pageText: () async {
+      final d = _doc;
+      if (d == null || _page < 1 || _page > d.pages.length) return null;
+      return d.pages[_page - 1].loadSearchText(ensureLoaded: true);
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AmbienceScope(child: _build(context));
+
+  Widget _build(BuildContext context) {
+    if (_uri != null && _pc != null && widget.librarian && !_menuShown) {
+      _menuShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _menu() : null);
+    }
     if (_error != null) {
       final e = AppException.from(_error!);
       return Scaffold(
@@ -430,6 +454,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     Expanded(
                       child: Text(widget.sample ? 'Free sample' : 'Page $_page of $_total', style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
+                    IconButton(tooltip: bvT('Librarian'), onPressed: _menu, icon: const Icon(Icons.smart_toy_rounded)),
                     IconButton(tooltip: bvT('Contents & bookmarks'), onPressed: _toc, icon: const Icon(Icons.toc_rounded)),
                     IconButton(tooltip: bvT('Search'), onPressed: _search, icon: const Icon(Icons.search_rounded)),
                     IconButton(

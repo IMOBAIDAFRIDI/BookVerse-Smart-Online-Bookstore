@@ -178,14 +178,14 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
                       child: Text(owns ? 'Read' : 'Read free'),
                     ),
                   if (!owns)
-                    IconButton(
-                      tooltip: 'Pick up – take it to the librarian',
+                    TextButton.icon(
                       onPressed: () {
                         ref.read(libraryBasketProvider.notifier).pick(b);
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('You picked up "${b.title}". Take it to the librarian to buy.')));
                       },
                       icon: const Icon(Icons.back_hand_rounded),
+                      label: const Text('Pick up'),
                     ),
                 ]),
               );

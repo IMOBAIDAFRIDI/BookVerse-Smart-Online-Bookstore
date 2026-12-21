@@ -172,7 +172,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/reader/:bookId',
-        builder: (_, s) => DeferredScreen(load: reader.loadLibrary, builder: () => reader.ReaderScreen(bookId: s.pathParameters['bookId']!)),
+        builder: (_, s) => DeferredScreen(load: reader.loadLibrary, builder: () => reader.ReaderScreen(bookId: s.pathParameters['bookId']!, librarian: s.uri.queryParameters['lib'] == '1')),
       ),
       GoRoute(
         path: '/epub/:bookId',

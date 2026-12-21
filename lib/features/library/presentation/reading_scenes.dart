@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/animations/motion.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
 import 'camera_mood.dart';
+import 'reading_companion.dart' show enabledScenes;
 
 /// The ten reading settings. A setting only paints the scene *around* the book – the reader,
 /// its document, page, zoom and narration live outside this widget, so switching settings never
@@ -283,7 +284,7 @@ class _ScenePickerState extends ConsumerState<_ScenePicker> {
           final cols = (box.maxWidth / 220).floor().clamp(1, 4);
           final wdt = (box.maxWidth - (cols - 1) * 12) / cols;
           return Wrap(spacing: 12, runSpacing: 12, children: [
-            for (final s in ReadingScene.values)
+            for (final s in enabledScenes(ref))
               SizedBox(
                 width: wdt,
                 child: Semantics(

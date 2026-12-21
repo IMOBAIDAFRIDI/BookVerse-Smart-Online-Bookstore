@@ -7,6 +7,9 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
 import '../domain/epub_parser.dart';
+import '../../catalog/data/catalog_repository.dart';
+import '../../catalog/domain/book.dart';
+import 'reading_companion.dart';
 import 'reading_scenes.dart';
 
 /// EPUB reader for purchased digital editions. Access uses the same server check as the PDF
@@ -73,8 +76,23 @@ class _EpubReaderState extends ConsumerState<EpubReaderScreen> {
     ref.read(sharedPrefsProvider).setDouble('epub_font', _font);
   }
 
+  Future<void> _menu() async {
+    Book? book;
+    try {
+      book = await ref.read(bookProvider(widget.bookId).future);
+    } catch (_) {}
+    if (!mounted) return;
+    await showReadingMenu(context, ref, book: book, owned: true, pageText: () async {
+      final b = _book;
+      if (b == null) return null;
+      return b.chapters[_chapter].blocks.map((e) => e.text).join('\n');
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AmbienceScope(child: _build(context));
+
+  Widget _build(BuildContext context) {
     final b = _book;
     final scene = ref.watch(readingSceneProvider);
     final cs = Theme.of(context).colorScheme;
@@ -82,6 +100,7 @@ class _EpubReaderState extends ConsumerState<EpubReaderScreen> {
       appBar: AppBar(
         title: Text(b?.title ?? 'EPUB'),
         actions: [
+          IconButton(tooltip: 'Librarian', onPressed: _menu, icon: const Icon(Icons.smart_toy_rounded)),
           IconButton(tooltip: 'Smaller text', onPressed: b == null ? null : () => _setFont(_font - 1), icon: const Icon(Icons.text_decrease_rounded)),
           IconButton(tooltip: 'Larger text', onPressed: b == null ? null : () => _setFont(_font + 1), icon: const Icon(Icons.text_increase_rounded)),
           IconButton(

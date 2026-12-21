@@ -20,6 +20,7 @@ final faceMoodModelProvider = FutureProvider<FaceMoodModel>((ref) async =>
 final cameraMoodAvailableProvider = Provider<bool>((ref) => ref.watch(configProvider).design['camera_mood'] == true);
 
 const moodScene = <String, ReadingScene>{
+  'neutral': ReadingScene.royal,
   'happy': ReadingScene.beach,
   'focused': ReadingScene.personalRoom,
   'sad': ReadingScene.japaneseGarden,
@@ -28,7 +29,7 @@ const moodScene = <String, ReadingScene>{
   'tense': ReadingScene.forest,
 };
 
-const _moodWords = {'happy': 'cheerful', 'focused': 'focused', 'sad': 'a little low', 'tired': 'tired', 'surprised': 'curious', 'tense': 'tense'};
+const _moodWords = {'neutral': 'calm', 'happy': 'cheerful', 'focused': 'focused', 'sad': 'a little low', 'tired': 'tired', 'surprised': 'curious', 'tense': 'tense'};
 
 /// Returns the chosen scene, or null.
 Future<ReadingScene?> suggestSceneFromCamera(BuildContext context) => showModalBottomSheet<ReadingScene>(
@@ -97,7 +98,12 @@ class _CameraMoodSheetState extends ConsumerState<_CameraMoodSheet> {
     setState(() {
       _running = false;
       _mood = best;
-      if (best == null) _error = _frames == 0 ? (_error ?? 'No camera frames arrived.') : 'I could not read your expression clearly – try better light, or just pick a setting yourself.';
+      if (best == null && _frames > 0 && _votes.isEmpty) {
+        // a calm, neutral face: the Royal Library (tentative, the reader confirms)
+        _mood = 'neutral';
+      } else if (best == null) {
+        _error = _frames == 0 ? (_error ?? 'No camera frames arrived.') : 'I could not read your expression clearly – try better light, or just pick a setting yourself.';
+      }
     });
   }
 

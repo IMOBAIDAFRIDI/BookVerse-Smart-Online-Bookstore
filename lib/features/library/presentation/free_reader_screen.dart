@@ -10,6 +10,9 @@ import '../../../core/config/texts.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
+import '../../catalog/data/catalog_repository.dart';
+import '../../catalog/domain/book.dart';
+import 'reading_companion.dart';
 import 'reading_scenes.dart';
 
 /// Read for Free: a complete online reading session for titles whose edition grants free
@@ -77,8 +80,18 @@ class _FreeReaderScreenState extends ConsumerState<FreeReaderScreen> {
     super.dispose();
   }
 
+  Future<void> _menu() async {
+    Book? b;
+    try {
+      b = await ref.read(bookProvider(widget.bookId).future);
+    } catch (_) {}
+    if (mounted) await showReadingMenu(context, ref, book: b);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AmbienceScope(child: _build(context));
+
+  Widget _build(BuildContext context) {
     final scene = ref.watch(readingSceneProvider);
     final t = Theme.of(context).textTheme;
     return KeyboardListener(
@@ -94,6 +107,7 @@ class _FreeReaderScreenState extends ConsumerState<FreeReaderScreen> {
         appBar: AppBar(
           title: Text(_title?.isNotEmpty == true ? _title! : bvT('Read for Free')),
           actions: [
+            IconButton(tooltip: bvT('Librarian'), onPressed: _menu, icon: const Icon(Icons.smart_toy_rounded)),
             IconButton(
               tooltip: bvT('Reading setting'),
               icon: const Icon(Icons.landscape_rounded),

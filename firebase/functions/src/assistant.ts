@@ -65,6 +65,26 @@ export function matchingFormats(b: any, c: { hard?: boolean; pdf?: boolean; maxP
 export const assistant = onCall({ region: REGION, timeoutSeconds: 60 }, async (req) => {
   const body = req.data ?? {};
 
+  if (body.mode === "passage") {
+    // explain / summarise the page the reader is looking at (text comes from their own reader)
+    if (!req.auth) throw fail("SIGN_IN", "Please sign in to use the reading assistant", "permission-denied");
+    const snap = await db.doc(`books/${String(body.book_id ?? "")}`).get();
+    const b: any = snap.exists ? snap.data() : null;
+    if (!b || b.is_archived) throw fail("NOT_FOUND", "Book not found", "not-found");
+    if (b.ai_summary_allowed === false) throw fail("NOT_ALLOWED", "AI help is not authorised for this title", "permission-denied");
+    const text = String(body.text ?? "").replace(/\s+/g, " ").trim().slice(0, 6000);
+    if (text.length < 40) throw fail("EMPTY", "This page has too little text to explain", "invalid-argument");
+    const urdu = body.action === "explain_urdu";
+    const t = await gemini(`Book: "${b.title}" by ${(b.authors ?? []).join(", ")}.\nPage text:\n"""${text}"""\nReturn JSON {"reply": string}.`,
+      urdu
+        ? "You are a friendly librarian. Explain the given page in simple Urdu (Urdu script) in 6-10 short sentences for a student. Explain meaning and difficult words; do not copy long passages; never invent facts that are not in the text."
+        : "You are a friendly librarian. Summarise the given page/chapter in 5-8 plain English bullet-style sentences. Do not copy long passages; never invent facts that are not in the text.");
+    let reply: string | null = null;
+    try { reply = t ? JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)).reply : null; } catch { reply = null; }
+    if (!reply) throw fail("AI_UNAVAILABLE", "The reading assistant is busy – please try again", "failed-precondition");
+    return { reply };
+  }
+
   if (body.mode === "summary") {
     const snap = await db.doc(`books/${String(body.book_id ?? "")}`).get();
     const b: any = snap.exists ? { id: snap.id, ...snap.data() } : null;
