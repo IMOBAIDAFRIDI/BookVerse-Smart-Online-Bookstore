@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/animations/motion.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
+import 'camera_mood.dart';
 
 /// The ten reading settings. A setting only paints the scene *around* the book – the reader,
 /// its document, page, zoom and narration live outside this widget, so switching settings never
@@ -265,6 +266,18 @@ class _ScenePickerState extends ConsumerState<_ScenePicker> {
       builder: (context, sc) => ListView(controller: sc, padding: const EdgeInsets.all(16), children: [
         Text('Choose a reading setting', style: t.titleLarge),
         Text('The setting changes only the scene around your book – your page stays exactly where it is.', style: t.bodySmall),
+        if (ref.watch(cameraMoodAvailableProvider))
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final s = await suggestSceneFromCamera(context);
+                if (s != null && context.mounted) Navigator.pop(context, (scene: s));
+              },
+              icon: const Icon(Icons.face_retouching_natural_rounded),
+              label: const Text('Suggest from my expression (camera, on-device)'),
+            ),
+          ),
         const SizedBox(height: 12),
         LayoutBuilder(builder: (context, box) {
           final cols = (box.maxWidth / 220).floor().clamp(1, 4);

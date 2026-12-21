@@ -19,5 +19,6 @@ service firebase.storage {
     // CMS assets (logo, favicon, banners, backgrounds): public read, admin upload.
     match /cms/{file=**} { allow read: if true; allow write: if isAdmin() && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*'); }
     match /book-pdfs/{file=**} { allow read: if false; allow write: if isAdmin() && request.resource.contentType == 'application/pdf'; }
+    match /book-epubs/{file=**} { allow read: if false; allow write: if isAdmin() && request.resource.contentType == 'application/epub+zip'; }
   }
 }

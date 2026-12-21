@@ -30,6 +30,7 @@ class Book {
     this.isFeatured = false,
     this.aiSummaryAllowed = false,
     this.freeRead = false,
+    this.hasEpub = false,
     this.priceSource,
     this.popularity = 0,
     this.createdAt = '',
@@ -62,6 +63,8 @@ class Book {
   final bool aiSummaryAllowed;
   /// The edition grants complete free online reading (server re-checks on every page).
   final bool freeRead;
+  /// The digital edition also has an EPUB (same purchase as the PDF).
+  final bool hasEpub;
   final String? priceSource;
   final int popularity;
   final String createdAt;
@@ -112,6 +115,7 @@ class Book {
       isFeatured: (j['is_featured'] as bool?) ?? false,
       aiSummaryAllowed: (j['ai_summary_allowed'] as bool?) ?? false,
       freeRead: (j['rights'] as Map?)?['free_full_read'] == true,
+      hasEpub: j['epub_path'] != null,
       priceSource: j['original_price_source'] as String?,
       popularity: (j['popularity'] as num?)?.toInt() ?? 0,
       createdAt: (j['created_at'] as String?) ?? '',

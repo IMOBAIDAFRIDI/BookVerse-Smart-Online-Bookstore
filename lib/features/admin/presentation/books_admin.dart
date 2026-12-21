@@ -214,6 +214,7 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
   bool _saving = false;
   String? _id;
   String? _pdfPath;
+  String? _epubPath;
   String? _samplePath;
   List<Map<String, dynamic>> _history = const [];
 
@@ -274,6 +275,7 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
       _pdfPath =
           (b['digital_files'] as Map?)?['storage_path'] as String? ??
           ((b['digital_files'] is List && (b['digital_files'] as List).isNotEmpty) ? (b['digital_files'] as List).first['storage_path'] as String? : null);
+      _epubPath = (b['epub_path'] as String?)?.replaceFirst('book-epubs/', '');
       _samplePath =
           (b['sample_files'] as Map?)?['storage_path'] as String? ??
           ((b['sample_files'] is List && (b['sample_files'] as List).isNotEmpty) ? (b['sample_files'] as List).first['storage_path'] as String? : null);
@@ -350,7 +352,9 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
     }
     final type = kind == 'cover'
         ? const XTypeGroup(label: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'])
-        : const XTypeGroup(label: 'PDF', extensions: ['pdf']);
+        : kind == 'epub'
+            ? const XTypeGroup(label: 'EPUB', extensions: ['epub'])
+            : const XTypeGroup(label: 'PDF', extensions: ['pdf']);
     final file = await openFile(acceptedTypeGroups: [type]);
     if (file == null) return;
     final bytes = await file.readAsBytes();
@@ -366,6 +370,12 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
         await repo.upload('book-pdfs', path, bytes, 'application/pdf');
         await repo.setDigitalFile(_id!, path, bytes.length, _rights);
         setState(() => _pdfPath = path);
+      } else if (kind == 'epub') {
+        if (_rights == 'none') throw const AppException('Choose the distribution authorization first');
+        final path = '$_id.epub';
+        await repo.upload('book-epubs', path, bytes, 'application/epub+zip');
+        await repo.setEpubFile(_id!, path);
+        setState(() => _epubPath = path);
       } else {
         final path = '$_id-sample.pdf';
         await repo.upload('samples', path, bytes, 'application/pdf');
@@ -601,6 +611,11 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
                   label: Text(_pdfPath == null ? 'Upload full PDF (private)' : 'Replace full PDF'),
                 ),
                 OutlinedButton.icon(
+                  onPressed: () => _upload('epub'),
+                  icon: const Icon(Icons.lock_rounded),
+                  label: Text(_epubPath == null ? 'Upload EPUB (private, optional)' : 'Replace EPUB'),
+                ),
+                OutlinedButton.icon(
                   onPressed: () => _upload('sample'),
                   icon: const Icon(Icons.chrome_reader_mode_rounded),
                   label: Text(_samplePath == null ? 'Upload sample PDF' : 'Replace sample'),
@@ -608,6 +623,7 @@ class _AdminBookEditorState extends ConsumerState<AdminBookEditor> {
               ],
             ),
             if (_pdfPath != null) Text('Private file: book-pdfs/$_pdfPath', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            if (_epubPath != null) Text('Private EPUB: book-epubs/$_epubPath', style: TextStyle(fontSize: 12, color: AppColors.muted)),
             if (_samplePath != null) Text('Sample: samples/$_samplePath', style: TextStyle(fontSize: 12, color: AppColors.muted)),
           ],
         ),

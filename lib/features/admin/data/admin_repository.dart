@@ -216,11 +216,14 @@ class AdminRepository {
   Future<String> upload(String bucket, String path, Uint8List bytes, String contentType) => g(() async {
         final ref = FirebaseStorage.instance.ref('$bucket/$path');
         await ref.putData(bytes, SettableMetadata(contentType: contentType));
-        return bucket == 'book-pdfs' || bucket == 'samples' ? '$bucket/$path' : await ref.getDownloadURL();
+        return bucket == 'book-pdfs' || bucket == 'book-epubs' || bucket == 'samples' ? '$bucket/$path' : await ref.getDownloadURL();
       });
 
   Future<void> setDigitalFile(String bookId, String path, int size, String rights) =>
       g(() => _call('adminSetFiles', {'book_id': bookId, 'pdf_path': path.startsWith('book-pdfs/') ? path : 'book-pdfs/$path'}));
+
+  Future<void> setEpubFile(String bookId, String path) =>
+      g(() => _call('adminSetFiles', {'book_id': bookId, 'epub_path': path.startsWith('book-epubs/') ? path : 'book-epubs/$path'}));
 
   Future<void> setSampleFile(String bookId, String path) =>
       g(() => _call('adminSetFiles', {'book_id': bookId, 'sample_path': path.startsWith('samples/') ? path : 'samples/$path'}));

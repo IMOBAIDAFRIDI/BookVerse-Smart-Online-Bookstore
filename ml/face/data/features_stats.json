@@ -1,0 +1,8 @@
+{
+  "faces": 11787,
+  "skipped": {
+    "unmapped": 1500,
+    "not_majority": 6070,
+    "no_face": 642
+  }
+}

@@ -123,6 +123,13 @@ class _LibraryCard extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
+          if (b.hasEpub)
+            TextButton.icon(
+              style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
+              onPressed: () => context.push('/epub/${b.id}'),
+              icon: const Icon(Icons.chrome_reader_mode_rounded, size: 16),
+              label: const Text('EPUB'),
+            ),
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),

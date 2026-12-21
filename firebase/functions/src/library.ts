@@ -10,21 +10,24 @@ const fnUrl = (name: string) => `https://${REGION}-${process.env.GCLOUD_PROJECT}
  *  Paid PDFs live in a private Storage folder; clients can never read it directly. */
 export const pdfAccess = onCall(opts, async (req) => {
   const userId = uid(req);
-  const { book_id, kind = "read" } = req.data ?? {};
+  const { book_id, kind = "read", file = "pdf" } = req.data ?? {};
   const dp = (await db.doc(`digitalPurchases/${userId}_${book_id}`).get()).data();
   if (!dp || dp.revoked_at) throw fail("PDF_ACCESS_DENIED", "This PDF is only available to the account that purchased it.", "permission-denied");
   const book = (await db.doc(`books/${book_id}`).get()).data();
-  if (!book?.pdf_path || book.pdf_rights === "none") throw fail("PDF_UNAVAILABLE", "The PDF file has not been uploaded yet", "not-found");
+  // The digital edition can be a PDF and/or an EPUB – same purchase, same checks.
+  const epub = file === "epub";
+  const path = epub ? book?.epub_path : book?.pdf_path;
+  if (!path || book?.pdf_rights === "none") throw fail("PDF_UNAVAILABLE", epub ? "The EPUB edition is not available for this book" : "The PDF file has not been uploaded yet", "not-found");
   const token = randomToken();
-  const filename = `${String(book.title ?? "book").replace(/[^\w\s.,'()-]+/g, "").replace(/\s+/g, " ").trim().slice(0, 120) || "book"}.pdf`;
-  await db.doc(`pdfTokens/${token}`).set({ user_id: userId, book_id, path: book.pdf_path, kind, filename, expires_at: Date.now() + TTL_MS });
+  const filename = `${String(book!.title ?? "book").replace(/[^\w\s.,'()-]+/g, "").replace(/\s+/g, " ").trim().slice(0, 120) || "book"}.${epub ? "epub" : "pdf"}`;
+  await db.doc(`pdfTokens/${token}`).set({ user_id: userId, book_id, path, kind, filename, mime: epub ? "application/epub+zip" : "application/pdf", expires_at: Date.now() + TTL_MS });
   await db.collection("downloadHistory").add({ user_id: userId, book_id, kind, created_at: nowIso() });
   return { url: `${fnUrl("pdfFile")}?t=${token}`, expires_in: TTL_MS / 1000, watermark: `Licensed to ${req.auth?.token.email ?? "you"} · BookVerse` };
 });
 
 /** Streams a private PDF for a valid token, or a public free sample (?sample=<bookId>). */
 export const pdfFile = onRequest({ ...opts, cors: true, memory: "512MiB" }, async (req, res) => {
-  let path: string | null = null, download = false, filename = "book.pdf";
+  let path: string | null = null, download = false, filename = "book.pdf", mime = "application/pdf";
   if (req.query.sample) {
     const b = (await db.doc(`books/${String(req.query.sample)}`).get()).data();
     path = b?.sample_path ?? null;
@@ -32,10 +35,10 @@ export const pdfFile = onRequest({ ...opts, cors: true, memory: "512MiB" }, asyn
     const t = String(req.query.t ?? "");
     const d = t ? (await db.doc(`pdfTokens/${t}`).get()).data() : null;
     if (!d || d.expires_at < Date.now()) { res.status(403).send("Link expired – open the book again from My Library."); return; }
-    path = d.path; download = d.kind === "download"; filename = d.filename ?? filename;
+    path = d.path; download = d.kind === "download"; filename = d.filename ?? filename; mime = d.mime ?? mime;
   }
   if (!path) { res.status(404).send("Not found"); return; }
-  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Type", mime);
   res.setHeader("Cache-Control", "private, no-store");
   if (download) res.setHeader("Content-Disposition", `attachment; filename="${filename.replace(/"/g, "")}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
   else res.setHeader("Content-Disposition", `inline; filename="${filename.replace(/"/g, "")}"`);

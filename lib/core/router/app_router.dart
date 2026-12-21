@@ -18,6 +18,7 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
 import '../../features/library/presentation/reader_screen.dart' deferred as reader;
 import '../../features/library/presentation/free_reader_screen.dart' deferred as free_reader;
+import '../../features/library/presentation/epub_reader_screen.dart' deferred as epub_reader;
 import '../widgets/deferred.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/orders/presentation/orders_screens.dart';
@@ -30,6 +31,7 @@ import '../../features/refunds/presentation/refund_screens.dart';
 import '../../features/pages/presentation/site_pages.dart';
 import '../../features/support/support_screens.dart';
 import '../../features/wishlist/presentation/wishlist_screen.dart';
+import '../../features/social/social_screens.dart';
 import '../../features/admin/presentation/admin_router.dart';
 import '../services/firebase_providers.dart';
 import '../theme/theme_controller.dart';
@@ -171,6 +173,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => DeferredScreen(load: reader.loadLibrary, builder: () => reader.ReaderScreen(bookId: s.pathParameters['bookId']!)),
       ),
       GoRoute(
+        path: '/epub/:bookId',
+        builder: (_, s) => DeferredScreen(load: epub_reader.loadLibrary, builder: () => epub_reader.EpubReaderScreen(bookId: s.pathParameters['bookId']!)),
+      ),
+      GoRoute(
         path: '/read-free/:bookId',
         builder: (_, s) => DeferredScreen(load: free_reader.loadLibrary, builder: () => free_reader.FreeReaderScreen(bookId: s.pathParameters['bookId']!)),
       ),
@@ -187,6 +193,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/profile/goals', builder: (_, _) => const GoalsScreen()),
       GoRoute(path: '/profile/achievements', builder: (_, _) => const AchievementsScreen()),
+      GoRoute(path: '/profile/avatar', builder: (_, _) => const AvatarEditorScreen()),
+      GoRoute(path: '/friends', builder: (_, _) => const FriendsScreen()),
+      GoRoute(path: '/chat/:uid', builder: (_, s) => ChatScreen(otherUid: s.pathParameters['uid']!)),
+      GoRoute(path: '/clubs', builder: (_, _) => const ClubsScreen()),
+      GoRoute(path: '/clubs/:id', builder: (_, s) => ClubScreen(id: s.pathParameters['id']!)),
       ...adminRoutes,
     ],
   );

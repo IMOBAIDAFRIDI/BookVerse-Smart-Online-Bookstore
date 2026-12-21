@@ -7,6 +7,7 @@ export 'admin_refunds.dart';
 export 'admin_themes.dart';
 export 'admin_cms.dart';
 export 'admin_domain.dart';
+export 'admin_community.dart';
 export '../../support/support_screens.dart' show AdminComplaintsScreen;
 export 'admin_shell.dart';
 export 'books_admin.dart';

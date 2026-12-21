@@ -51,9 +51,10 @@ export const adminUpsertBook = onCall(opts, async (req) => {
 
 export const adminSetFiles = onCall(opts, async (req) => {
   await requireAdmin(req);
-  const { book_id, pdf_path, sample_path } = req.data ?? {};
+  const { book_id, pdf_path, sample_path, epub_path } = req.data ?? {};
   const upd: Record<string, unknown> = {};
   if (pdf_path) upd.pdf_path = pdf_path;
+  if (epub_path) { if (!/^book-epubs\/[\w.-]+\.epub$/.test(epub_path)) throw fail("BAD_PATH", "EPUB must be uploaded to book-epubs/<file>.epub", "invalid-argument"); upd.epub_path = epub_path; }
   if (sample_path) { upd.sample_path = sample_path; upd.has_sample = true; }
   await db.doc(`books/${book_id}`).update(upd);
   return { ok: true };

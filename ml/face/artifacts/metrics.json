@@ -1,0 +1,259 @@
+{
+  "dataset": "laion/emonet-face-binary (CC BY 4.0, synthetic faces, expert majority labels)",
+  "features": "MediaPipe Face Landmarker blendshapes (52)",
+  "moods": [
+    "happy",
+    "focused",
+    "sad",
+    "tired",
+    "surprised",
+    "tense"
+  ],
+  "sizes": {
+    "train": 8250,
+    "validation": 1768,
+    "test": 1769
+  },
+  "class_counts": {
+    "happy": 4463,
+    "focused": 1724,
+    "sad": 2214,
+    "tired": 367,
+    "surprised": 1100,
+    "tense": 1919
+  },
+  "validation_macro_f1": {
+    "logreg": 0.442,
+    "mlp": 0.433,
+    "baseline": 0.293
+  },
+  "chosen": "logreg",
+  "unsure_threshold": 0.32,
+  "test": {
+    "accuracy": 0.536,
+    "macro_f1": 0.425,
+    "baseline_macro_f1": 0.281,
+    "baseline_accuracy": 0.406,
+    "answered_share_at_threshold": 0.799,
+    "accuracy_when_answered": 0.604,
+    "per_class": {
+      "happy": {
+        "precision": 0.9153094462540716,
+        "recall": 0.8388059701492537,
+        "f1-score": 0.8753894080996885,
+        "support": 670.0
+      },
+      "focused": {
+        "precision": 0.28125,
+        "recall": 0.20930232558139536,
+        "f1-score": 0.24,
+        "support": 258.0
+      },
+      "sad": {
+        "precision": 0.4764705882352941,
+        "recall": 0.24324324324324326,
+        "f1-score": 0.3220675944333996,
+        "support": 333.0
+      },
+      "tired": {
+        "precision": 0.06493506493506493,
+        "recall": 0.36363636363636365,
+        "f1-score": 0.11019283746556474,
+        "support": 55.0
+      },
+      "surprised": {
+        "precision": 0.49,
+        "recall": 0.593939393939394,
+        "f1-score": 0.536986301369863,
+        "support": 165.0
+      },
+      "tense": {
+        "precision": 0.47017543859649125,
+        "recall": 0.4652777777777778,
+        "f1-score": 0.4677137870855148,
+        "support": 288.0
+      },
+      "accuracy": 0.5364612775579424,
+      "macro avg": {
+        "precision": 0.44969008967015367,
+        "recall": 0.45236751238790457,
+        "f1-score": 0.4253916547423384,
+        "support": 1769.0
+      },
+      "weighted avg": {
+        "precision": 0.6016486657771617,
+        "recall": 0.5364612775579424,
+        "f1-score": 0.5568368167554409,
+        "support": 1769.0
+      }
+    },
+    "confusion": [
+      [
+        562,
+        30,
+        7,
+        39,
+        2,
+        30
+      ],
+      [
+        21,
+        54,
+        26,
+        61,
+        52,
+        44
+      ],
+      [
+        7,
+        44,
+        81,
+        106,
+        36,
+        59
+      ],
+      [
+        1,
+        8,
+        13,
+        20,
+        1,
+        12
+      ],
+      [
+        5,
+        26,
+        14,
+        16,
+        98,
+        6
+      ],
+      [
+        18,
+        30,
+        29,
+        66,
+        11,
+        134
+      ]
+    ]
+  },
+  "fairness_by_group_test": {
+    "American Indian or Alaska Native|man": {
+      "n": 54,
+      "accuracy": 0.5
+    },
+    "American Indian or Alaska Native|woman": {
+      "n": 58,
+      "accuracy": 0.466
+    },
+    "Asian|man": {
+      "n": 57,
+      "accuracy": 0.649
+    },
+    "Asian|woman": {
+      "n": 65,
+      "accuracy": 0.554
+    },
+    "Black or African American|man": {
+      "n": 57,
+      "accuracy": 0.544
+    },
+    "Black or African American|woman": {
+      "n": 70,
+      "accuracy": 0.5
+    },
+    "Hispanic or Latino|man": {
+      "n": 60,
+      "accuracy": 0.583
+    },
+    "Hispanic or Latino|woman": {
+      "n": 54,
+      "accuracy": 0.463
+    },
+    "Indian|man": {
+      "n": 49,
+      "accuracy": 0.49
+    },
+    "Indian|woman": {
+      "n": 49,
+      "accuracy": 0.51
+    },
+    "Middle Eastern|man": {
+      "n": 52,
+      "accuracy": 0.404
+    },
+    "Middle Eastern|woman": {
+      "n": 57,
+      "accuracy": 0.491
+    },
+    "Native Hawaiian or Other Pacific Islander|man": {
+      "n": 60,
+      "accuracy": 0.6
+    },
+    "Native Hawaiian or Other Pacific Islander|woman": {
+      "n": 58,
+      "accuracy": 0.552
+    },
+    "North African|man": {
+      "n": 60,
+      "accuracy": 0.567
+    },
+    "North African|woman": {
+      "n": 61,
+      "accuracy": 0.672
+    },
+    "South Asian|man": {
+      "n": 65,
+      "accuracy": 0.508
+    },
+    "South Asian|woman": {
+      "n": 56,
+      "accuracy": 0.482
+    },
+    "Southeast Asian|man": {
+      "n": 58,
+      "accuracy": 0.5
+    },
+    "Southeast Asian|woman": {
+      "n": 52,
+      "accuracy": 0.558
+    },
+    "White|man": {
+      "n": 54,
+      "accuracy": 0.407
+    },
+    "White|woman": {
+      "n": 56,
+      "accuracy": 0.607
+    },
+    "arabic|man": {
+      "n": 64,
+      "accuracy": 0.625
+    },
+    "arabic|woman": {
+      "n": 60,
+      "accuracy": 0.567
+    },
+    "white caucasian european|man": {
+      "n": 49,
+      "accuracy": 0.592
+    },
+    "white caucasian european|woman": {
+      "n": 47,
+      "accuracy": 0.617
+    },
+    "white caucasian north american|man": {
+      "n": 60,
+      "accuracy": 0.467
+    },
+    "white caucasian north american|woman": {
+      "n": 41,
+      "accuracy": 0.537
+    }
+  },
+  "fairness_gap": 0.132,
+  "gate": "test macro-F1 >= 0.40 and >= baseline + 0.05",
+  "accepted": true,
+  "caveat": "Trained and tested on synthetic faces only. Real-webcam accuracy is unknown until measured with consenting testers."
+}

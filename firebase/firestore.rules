@@ -138,6 +138,31 @@ service cloud.firestore {
         && request.resource.data.t is int
         && request.resource.data.name is string && request.resource.data.name.size() <= 14 && request.resource.data.name.matches('^[A-Za-z0-9 ]*$');
     }
+    // ---------- Social (all writes go through Cloud Functions) ----------
+    match /publicProfiles/{u} { allow read: if signedIn(); allow write: if false; }
+    match /friendships/{id} { allow read: if signedIn() && me() in resource.data.users; allow write: if false; }
+    match /chats/{id} {
+      allow read: if signedIn() && me() in resource.data.members;
+      allow write: if false;
+      match /messages/{m} {
+        allow read: if signedIn() && me() in get(/databases/$(database)/documents/chats/$(id)).data.members;
+        allow write: if false;
+      }
+    }
+    match /clubs/{id} {
+      allow read: if signedIn() && (isAdmin() || (resource.data.hidden == false
+        && (resource.data.is_public == true || exists(/databases/$(database)/documents/clubs/$(id)/members/$(me())))));
+      allow write: if false;
+      match /members/{u} { allow read: if signedIn(); allow write: if false; }
+      match /posts/{p} {
+        allow read: if signedIn() && (isAdmin() || (resource.data.hidden == false
+          && (get(/databases/$(database)/documents/clubs/$(id)).data.is_public == true
+              || exists(/databases/$(database)/documents/clubs/$(id)/members/$(me())))));
+        allow write: if false;
+      }
+    }
+    match /socialReports/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /socialLimits/{id} { allow read, write: if false; }
     match /domainConfig/{id} { allow read: if isAdmin(); allow write: if false; }
     match /siteConfigHistory/{id} { allow read: if isAdmin(); allow write: if false; }
     match /complaints/{id} {

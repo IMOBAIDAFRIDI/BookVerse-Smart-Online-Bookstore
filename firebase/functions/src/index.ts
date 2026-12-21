@@ -15,3 +15,4 @@ export { adminDomainOverview, adminDomainCheck, adminDomainStart, adminDomainSta
 export { worldProfile, worldEvent, redeemPoints, worldSetLeaderboard, adminResetPlayer } from "./world";
 export { freeReadStart, freeReadRenew, freeReadEnd, freeReadPage } from "./freeRead";
 export { bookSeo, sitemap } from "./seo";
+export { socialSaveProfile, socialFindPeople, socialFriendRequest, socialFriendRespond, socialBlock, socialSendMessage, socialMarkRead, socialCreateClub, socialJoinClub, socialClubPost, socialReport, adminSocialModerate, socialDeleteClub } from "./social";

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../social/social_screens.dart' show shareBookWithFriend;
+
 import '../../../core/animations/motion.dart';
 import '../../../core/config/env.dart';
 import '../../../core/errors/app_exception.dart';
@@ -243,6 +245,12 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                   label: Text(bvT('Share')),
                 ),
               ),
+              const SizedBox(width: 10),
+              IconButton.outlined(
+                tooltip: bvT('Send to a friend'),
+                onPressed: () => shareBookWithFriend(context, ref, bookId: b.id, title: b.title),
+                icon: const Icon(Icons.send_rounded),
+              ),
             ],
           ),
           const SizedBox(height: 26),
@@ -359,6 +367,10 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
               label: Text(bvT('Read now')),
             ),
           ),
+          if (b.hasEpub) ...[
+            const SizedBox(width: 10),
+            IconButton.outlined(tooltip: bvT('Read as EPUB'), onPressed: () => context.push('/epub/${b.id}'), icon: const Icon(Icons.chrome_reader_mode_rounded)),
+          ],
           const SizedBox(width: 10),
           Expanded(
             child: OutlinedButton.icon(
