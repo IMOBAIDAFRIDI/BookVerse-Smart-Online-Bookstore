@@ -4,6 +4,7 @@ import '../../../core/animations/card_fx.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../catalog/data/search_engine.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -322,7 +323,7 @@ class _Results extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
                 itemCount: books.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (_, i) => Entrance3D(index: i, child: BookListTile(book: books[i])),
+                itemBuilder: (_, i) => Entrance3D(index: i, child: _BudgetTag(book: books[i], filters: filters, child: BookListTile(book: books[i]))),
               );
             }
             return LayoutBuilder(
@@ -337,12 +338,41 @@ class _Results extends ConsumerWidget {
                     mainAxisSpacing: 18,
                   ),
                   itemCount: books.length,
-                  itemBuilder: (_, i) => Entrance3D(index: i, child: BookCard(book: books[i], heroPrefix: 'search-$i')),
+                  itemBuilder: (_, i) => Entrance3D(index: i, child: _BudgetTag(book: books[i], filters: filters, child: BookCard(book: books[i], heroPrefix: 'search-$i'))),
                 );
               },
             );
           },
         );
+  }
+}
+
+/// Shows which format fits the price range when the customer did not choose a format.
+class _BudgetTag extends StatelessWidget {
+  const _BudgetTag({required this.book, required this.filters, required this.child});
+  final Book book;
+  final SearchFilters filters;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if ((filters.minPrice == null && filters.maxPrice == null) || filters.hardOnly || filters.pdfOnly) return child;
+    final f = SearchEngine.budgetFormats(book, filters);
+    if (f.length != 1) return child;
+    return Stack(children: [
+      child,
+      Positioned(
+        left: 8,
+        bottom: 8,
+        child: Semantics(
+          label: f.first == 'pdf' ? 'Only the PDF fits your budget' : 'Only the hard copy fits your budget',
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(color: AppColors.success, borderRadius: BorderRadius.circular(8)),
+            child: Text(bvT(f.first == 'pdf' ? 'PDF fits budget' : 'Hard copy fits budget'), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 

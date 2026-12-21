@@ -28,6 +28,19 @@ abstract final class SearchEngine {
     return s;
   }
 
+  /// Formats of [b] whose own selling price is inside the budget: Hard Copy only → hard price,
+  /// PDF only → PDF price, neither chosen → each format checked on its own price.
+  static Set<String> budgetFormats(Book b, SearchFilters f) {
+    bool fits(double p) => (f.minPrice == null || p >= f.minPrice!) && (f.maxPrice == null || p <= f.maxPrice!);
+    final wantHard = f.hardOnly || !f.pdfOnly, wantPdf = f.pdfOnly || !f.hardOnly;
+    return {
+      if (wantHard && b.inStock && fits(b.hard.selling.toDouble())) 'hard',
+      if (wantPdf && b.pdfAvailable && fits(b.pdf.selling.toDouble())) 'pdf',
+    };
+  }
+
+  static double _price(Book b, SearchFilters f) => (f.pdfOnly && !f.hardOnly ? b.pdf.selling : b.hard.selling).toDouble();
+
   static List<Book> run(List<Book> books, SearchFilters f) {
     final q = (f.query ?? '').trim();
     final scored = <(Book, double)>[];
@@ -37,9 +50,7 @@ abstract final class SearchEngine {
       if (f.category != null && !b.categorySlugs.contains(f.category) && !b.categories.contains(f.category)) continue;
       if (f.author != null && !b.authors.any((a) => a.toLowerCase().contains(f.author!.toLowerCase()))) continue;
       if (f.language != null && b.language != f.language) continue;
-      final hard = b.hard.selling.toDouble(), pdf = b.pdf.selling.toDouble();
-      if (f.minPrice != null && hard < f.minPrice! && pdf < f.minPrice!) continue;
-      if (f.maxPrice != null && hard > f.maxPrice! && pdf > f.maxPrice!) continue;
+      if ((f.minPrice != null || f.maxPrice != null) && budgetFormats(b, f).isEmpty) continue;
       if (f.minDiscount != null && b.hard.discountPercent.toDouble() < f.minDiscount!) continue;
       if (f.minRating != null && b.rating < f.minRating!) continue;
       if (f.hardOnly && !b.inStock) continue;
@@ -53,8 +64,8 @@ abstract final class SearchEngine {
     scored.sort((x, y) => switch (f.sort) {
           'relevance' when q.isNotEmpty => cmp(x.$2, y.$2),
           'newest' => y.$1.createdAt.compareTo(x.$1.createdAt),
-          'price_asc' => x.$1.hard.selling.compareTo(y.$1.hard.selling),
-          'price_desc' => y.$1.hard.selling.compareTo(x.$1.hard.selling),
+          'price_asc' => _price(x.$1, f).compareTo(_price(y.$1, f)),
+          'price_desc' => _price(y.$1, f).compareTo(_price(x.$1, f)),
           'discount' => cmp(x.$1.hard.discountPercent.toDouble(), y.$1.hard.discountPercent.toDouble()),
           'rating' => cmp(x.$1.rating, y.$1.rating),
           _ => cmp(x.$1.popularity, y.$1.popularity),

@@ -484,5 +484,6 @@ final reviewsProvider = FutureProvider.family<List<Review>, (String, String, int
 final ratingDistributionProvider = FutureProvider.family<Map<int, int>, String>((ref, id) => ref.watch(catalogRepositoryProvider).ratingDistribution(id));
 final searchResultsProvider = FutureProvider.family<List<Book>, SearchFilters>((ref, f) {
   ref.watch(allBooksProvider);
-  return ref.watch(catalogRepositoryProvider).search(f, limit: 60);
+  // every match – the results list/grid builds lazily, so no cut-off at 60
+  return ref.watch(catalogRepositoryProvider).search(f, limit: 1 << 30);
 });
