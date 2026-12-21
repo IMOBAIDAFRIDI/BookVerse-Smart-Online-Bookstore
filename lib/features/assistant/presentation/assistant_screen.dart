@@ -42,7 +42,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Future<void> _send(String text) async {
     if (text.trim().isEmpty || _thinking) return;
     final history = [
-      for (final m in _msgs.take(10)) {'role': m.user ? 'user' : 'model', 'text': m.text},
+      for (final m in _msgs.skip(_msgs.length > 10 ? _msgs.length - 10 : 0)) {'role': m.user ? 'user' : 'model', 'text': m.text},
     ];
     setState(() {
       _msgs.add(_Msg(true, text.trim()));
