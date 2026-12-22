@@ -171,6 +171,7 @@ class _StepState extends ConsumerState<_Step> with _Voice<_Step> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     alignment: widget.alignment,
+      constraints: _besideLibrarian(context, widget.alignment),
     icon: const Center(child: LibrarianFace()),
     title: Text(widget.title),
     content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -381,6 +382,13 @@ class _StoreStepState extends ConsumerState<_StoreStep> with _Voice<_StoreStep> 
       );
 }
 
+/// In a library the dialogs stay narrow, so the librarian beside the table remains in view.
+BoxConstraints? _besideLibrarian(BuildContext context, Alignment? a) {
+  if (a == null) return null;
+  final w = MediaQuery.sizeOf(context).width;
+  return BoxConstraints(minWidth: 280, maxWidth: w >= 900 ? (w * .42).clamp(400, 560) : 560);
+}
+
 /// What the reader decided with the librarian at their table.
 typedef LibraryVisit = ({Book book, ReadingScene? scene, bool buy});
 
@@ -398,13 +406,16 @@ Future<LibraryVisit?> runLibraryService(
   void Function(ReadingScene scene)? onScene,
   void Function(String line)? onSay,
   Alignment dialogSide = Alignment.centerRight,
+  /// The reader already knows what they want (they asked for another book / environment).
+  bool askWelcome = true,
+  bool askScene = true,
 }) async {
   final wide = MediaQuery.sizeOf(context).width >= 900;
   final at = wide ? dialogSide : Alignment.bottomCenter;
   Future<T?> ask<T>(Widget w) => showDialog<T>(context: context, barrierDismissible: false, barrierColor: Colors.black26, builder: (_) => w);
 
   // 1. welcome
-  final go = await ask<String>(_Step(
+  final go = !askWelcome ? 'read' : await ask<String>(_Step(
     alignment: at,
     title: '${bvT('Welcome to')} $storeName! ${bvT('Would you like to read a book today?')}',
     options: {
@@ -418,7 +429,7 @@ Future<LibraryVisit?> runLibraryService(
 
   // 2. environment (not needed when the reader only wants to shop)
   ReadingScene? scene;
-  if (!buy) {
+  if (!buy && askScene) {
     onSay?.call(bvT('What kind of environment would you like?'));
     final prefs = ref.read(sharedPrefsProvider);
     final history = prefs.getStringList('scene_history') ?? const <String>[];
@@ -446,11 +457,12 @@ Future<LibraryVisit?> runLibraryService(
 /// Steps 4 and 5, once the book lies on the table: cinematic entry, then the reader opens with
 /// the librarian's reading menu. A paid book the reader does not own is never opened in full:
 /// they get its free sample or the counter.
-Future<void> openLibraryBook(BuildContext context, WidgetRef ref, LibraryVisit v, {required String storeName, Alignment dialogSide = Alignment.centerRight}) async {
+Future<bool> openLibraryBook(BuildContext context, WidgetRef ref, LibraryVisit v, {required String storeName, Alignment dialogSide = Alignment.centerRight}) async {
   final b = v.book;
-  Future<void> counter() async {
+  Future<bool> counter() async {
     ref.read(libraryBasketProvider.notifier).pick(b);
     await showLibrarianCounter(context, ref, storeName: storeName);
+    return false;
   }
 
   final owns = ref.read(ownsPdfProvider(b.id));
@@ -471,17 +483,36 @@ Future<void> openLibraryBook(BuildContext context, WidgetRef ref, LibraryVisit v
         },
       ),
     );
-    if (!context.mounted || choice == null) return;
+    if (!context.mounted || choice == null) return false;
     if (choice == 'buy') return counter();
     if (choice == 'details') {
-      context.push('/book/${b.id}');
-      return;
+      await context.push('/book/${b.id}');
+      return true;
     }
     route = '/sample/${b.id}?lib=1';
   }
   await cinematicEnter(context, v.scene, b.title);
-  if (context.mounted) context.push(route);
+  if (!context.mounted) return false;
+  await context.push(route); // completes when the reader closes the book
+  return true;
 }
+
+/// After reading, the librarian comes back to the table: 'again', 'scene', 'buy' or null (done).
+Future<String?> askAfterReading(BuildContext context, WidgetRef ref, Book b, {Alignment dialogSide = Alignment.centerRight}) => showDialog<String>(
+      context: context,
+      barrierColor: Colors.black26,
+      builder: (_) => _Step(
+        alignment: MediaQuery.sizeOf(context).width >= 900 ? dialogSide : Alignment.bottomCenter,
+        title: '${bvT('I hope you enjoyed')} "${b.title}". ${bvT('What may I do for you now?')}',
+        options: {
+          'again': bvT('Bring me another book'),
+          'scene': bvT('Change the environment'),
+          if (b.inStock || (b.pdfAvailable && !ref.read(ownsPdfProvider(b.id)))) 'buy': bvT('I want to buy this book'),
+          'done': bvT('That is all, thank you'),
+        },
+      ),
+    );
+
 
 class _LibraryBookStep extends ConsumerStatefulWidget {
   const _LibraryBookStep({required this.storeName, this.buying = false, this.alignment});
@@ -547,6 +578,7 @@ class _LibraryBookStepState extends ConsumerState<_LibraryBookStep> with _Voice<
     final shown = _recs ?? books;
     return AlertDialog(
       alignment: widget.alignment,
+      constraints: _besideLibrarian(context, widget.alignment),
       icon: const Center(child: LibrarianFace()),
       title: Text(_recs != null
           ? bvT('Recommended for you')
@@ -770,6 +802,7 @@ class _SceneStepState extends ConsumerState<_SceneStep> with _Voice<_SceneStep> 
     final cam = ref.watch(cameraMoodAvailableProvider);
     return AlertDialog(
       alignment: widget.alignment,
+      constraints: _besideLibrarian(context, widget.alignment),
       icon: const Center(child: LibrarianFace()),
       title: Text(bvT('Wonderful! What kind of environment would you like to read in?')),
       content: SizedBox(

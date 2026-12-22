@@ -61,9 +61,9 @@ scene.environmentIntensity = SCENE === 'dome' ? 0.35 : 0.55;
 
 // ---------------------------------------------------------------- loading
 const manager = new THREE.LoadingManager();
-let loaded = false;
+let loaded = false, roomReady = null; const room = new Promise((r) => { roomReady = r; });
 manager.onLoad = () => {
-  loaded = true;
+  loaded = true; roomReady();
   const el = document.getElementById('load');
   el.style.opacity = '0';
   setTimeout(() => el.remove(), 700);
@@ -404,7 +404,10 @@ const people = []; // groups with a loaded person
 let librarianReady = null; const librarianIn = new Promise((r) => { librarianReady = r; });
 function attachPerson(g, name, clips, opts) {
   g.children.forEach((c) => { if (!(c.userData && c.userData.kind)) c.visible = false; }); // no robot body
-  addPerson(g, name, clips, { low: Q === 'low' }).then((r) => {
+  g.userData.want = name;
+  room.then(() => addPerson(g, name, clips, { low: Q === 'low' })).then((r) => {
+    if (g.userData.want !== name) { r.model.removeFromParent(); return; } // changed meanwhile
+    g.userData.model = r.model;
     g.userData.person = r.p;
     g.userData.rig = { mixer: r.mixer, actions: r.actions, current: null };
     // the carried book lies in the right hand
@@ -493,7 +496,7 @@ function robotRoute(tx, tz) {
 function robotGo(points, after, speed = 2.1) { job.path = points.slice(); job.after = after; job.speed = HUMANS ? Math.min(speed, 2) : speed; }
 let fetching = false;
 let attending = null; // chair index the librarian is looking after
-function goHome() { attending = null; librarian.userData.book.visible = false; robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; }); }
+function goHome() { attending = null; librarian.userData.book.visible = false; robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; librarian.userData.book.visible = false; }); }
 const faceTo = (x, z) => { librarian.rotation.y = Math.atan2(x - librarian.position.x, z - librarian.position.z); };
 /** Where the librarian stands at the reader's table: beside it, in view, never in a bookcase. */
 function besideReader(c) {
@@ -504,17 +507,16 @@ function besideReader(c) {
   return free(l.x, l.z) || !free(r.x, r.z) ? l : r;
 }
 /** The reader sat down: the librarian walks over, greets them, and the app starts the 5 steps. */
-function attendReader(i) {
+function attendReader(i, extra) {
   if (!librarian) { post({ type: 'sit', chair: i, side: 'left' }); return; }
   const c = chairs[i], to = besideReader(c), onWay = attending === i;
   attending = i;
-  if (!onWay || job.path.length) say('Please make yourself comfortable – I am coming!', 5000);
+  if (!onWay || job.path.length) say(extra ? 'I am coming back to your table.' : 'Please make yourself comfortable – I am coming!', 5000);
   const greet = () => {
     if (player.seated !== i) { if (attending === i) goHome(); return; }
     faceTo(player.x, player.z);
-    gesture(librarian, 'Wave');
-    say('Hello! Welcome to the library.', 5000);
-    setTimeout(() => { if (player.seated === i && !fetching) post({ type: 'sit', chair: i, side: to.side }); }, 1100);
+    if (!extra) { gesture(librarian, 'Wave'); say('Hello! Welcome to the library.', 5000); } else gesture(librarian, 'Yes');
+    setTimeout(() => { if (player.seated === i && !fetching) post({ type: 'sit', chair: i, side: to.side, ...(extra || {}) }); }, extra ? 500 : 1100);
   };
   if (onWay && job.path.length) job.after = greet; // already walking here
   else if (onWay && Math.hypot(librarian.position.x - to.x, librarian.position.z - to.z) < .4) greet();
@@ -945,6 +947,12 @@ const PALETTE = [0x6c4cf5, 0xe53935, 0x43a047, 0xfb8c00, 0x00acc1, 0x8d6e63, 0xf
 const myColor = PALETTE[Math.max(0, Math.min(7, parseInt(P.get('color') || '0', 10) || 0))];
 const me = MODE === 'walk' ? robotLibrarian(player.x, player.z, player.yaw + Math.PI, 0x5eead4, { reader: true, shell: myColor, person: myPerson }) : null;
 if (me && !HUMANS) me.scale.setScalar(.92);
+/** The app tells us which person this reader is (from their avatar) once it has loaded. */
+function setMe(name) {
+  if (!me || !HUMANS || !PEOPLE.includes(name) || name === me.userData.want) return;
+  if (me.userData.model) { me.userData.model.removeFromParent(); const i = people.indexOf(me); if (i >= 0) people.splice(i, 1); }
+  me.userData.person = me.userData.rig = null; attachPerson(me, name, ['idle', 'walk', 'sit'], {});
+}
 function nameTag(text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
   g.fillStyle = 'rgba(11,16,34,.75)'; g.beginPath(); g.roundRect(8, 10, 240, 44, 22); g.fill();
@@ -1019,7 +1027,7 @@ function sit(i, quiet) {
   const c = chairs[i];
   player.seated = i; player.target = null;
   player.x = c.seat.x; player.z = c.seat.z; player.yaw = c.yaw; player.pitch = -.32;
-  document.getElementById('stand').style.display = 'block';
+  document.getElementById('seat').style.display = 'flex';
   if (!quiet && !fetching) attendReader(i);
 }
 function stand() {
@@ -1028,11 +1036,16 @@ function stand() {
   player.seated = null; player.pitch = -.04;
   if (tableBook) tableBook.visible = false;
   player.x = c.seat.x + Math.sin(c.yaw) * .7; player.z = c.seat.z + Math.cos(c.yaw) * .7;
-  document.getElementById('stand').style.display = 'none';
+  document.getElementById('seat').style.display = 'none';
   if (librarian && attending !== null && !fetching) goHome();
   post({ type: 'stand' });
 }
 document.getElementById('stand').onclick = stand;
+/** Seated: the librarian does everything – call them back to the table at any time. */
+function callLibrarian(extra) { if (player.seated !== null && !fetching) attendReader(player.seated, extra); }
+const callBtn = document.getElementById('call');
+callBtn.onclick = () => callLibrarian();
+animated.push(() => { callBtn.style.display = attending === null && !fetching ? '' : 'none'; });
 addEventListener('keydown', (e) => { keys.add(e.code); if (player.seated !== null && /Arrow|Key[WASD]/.test(e.code)) stand(); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 
@@ -1072,6 +1085,12 @@ function tap(e) {
   const h = pick(e);
   if (!h) return;
   const d = h.object.userData;
+  if (player.seated !== null) { // the reader stays seated; the librarian does the walking
+    if (d.kind === 'shelf') post({ type: 'shelf', index: d.index, seated: true });
+    else if (d.kind === 'librarian') callLibrarian();
+    else if (d.kind === 'floor') showLine('Stay seated – the librarian brings you everything. Press "Stand up" to walk.');
+    return;
+  }
   if (d.kind === 'chair' && chairs[d.index].taken) { showLine('Someone is reading here – please choose a free chair'); return; }
   if (d.kind !== 'chair' && attending !== null && player.seated === null && !fetching && librarian) goHome();
   if (d.kind === 'floor') { if (player.seated !== null) stand(); walkTo(h.point.x, h.point.z); return; }
@@ -1176,7 +1195,12 @@ function handleApp(d) {
   if (d.bvPack) packAtDesk();
   if (d.bvEnv !== undefined) setEnvironment(d.bvEnv);
   if (d.bvSay) say(d.bvSay, 6000);
-  if (d.bvHome && librarian && !fetching) { say('Call me whenever you need me.', 3500); goHome(); }
+  if (d.bvAttend) callLibrarian({ again: true });
+  if (d.bvMe) setMe(d.bvMe);
+  if (d.bvAdmin && MODE === 'walk') document.getElementById('hud').style.display = 'flex';
+  if (d.bvHome && librarian && !fetching) { say(player.seated !== null ? 'Just call me whenever you need me.' : 'Call me whenever you need me.', 3500);
+    const back = d.bvBack && tableBook && tableBook.visible; if (back) tableBook.visible = false; // takes the finished book back
+    goHome(); if (back) librarian.userData.book.visible = true; }
   if (d.bvPeers) setPeers(d.bvPeers);
 }
 addEventListener('message', (e) => { if (e.origin === location.origin) handleApp(e.data); });

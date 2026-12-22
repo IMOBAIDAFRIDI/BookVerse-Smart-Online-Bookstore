@@ -28,6 +28,7 @@ import '../../features/profile/presentation/profile_screens.dart';
 import '../../features/search/presentation/search_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../config/site_config.dart';
+import '../web/splash.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/refunds/presentation/refund_screens.dart';
 import '../../features/pages/presentation/site_pages.dart';
@@ -236,8 +237,10 @@ void _adminLanding(Ref ref, GoRouter router) {
   ref.listen<AsyncValue<Set<String>>>(rolesProvider, (_, next) {
     final roles = next.value;
     final user = ref.read(currentUserProvider);
+    if (user == null) rememberAdmin(false);
     if (roles == null || user == null) return;
     final admin = roles.contains('admin') || roles.contains('super_admin');
+    rememberAdmin(admin && !preview);
     if (!admin && !claimed && user.emailVerified && user.email?.toLowerCase() == ownerAdminEmail) {
       claimed = true;
       ref.read(functionsProvider).httpsCallable('claimOwnerAdmin').call<dynamic>().ignore();

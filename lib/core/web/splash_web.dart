@@ -20,3 +20,9 @@ bool reloadOnce(String key) {
     return false;
   }
 }
+
+void rememberAdmin(bool admin) {
+  try {
+    (globalContext['localStorage'] as JSObject).callMethod<JSAny?>('setItem'.toJS, 'bv_admin'.toJS, (admin ? '1' : '0').toJS);
+  } catch (_) {}
+}

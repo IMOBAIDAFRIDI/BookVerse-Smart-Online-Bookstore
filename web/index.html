@@ -261,6 +261,40 @@
       try { localStorage.setItem('bv_intro_seen', '1'); } catch (e) {}
       window.__bvSplashShown = enabled;
       var el = document.getElementById('bv-splash');
+      // ---- Library first: the 3D library starts right now, behind the splash, before the app itself.
+      // The app takes this very iframe over when it is ready (see universe_view_web.dart).
+      var ready = false, timeUp = false, skipped = false, libReady = false, boot = null;
+      var startApp = function () {
+        if (startApp.done) return; startApp.done = true;
+        var t = document.getElementById('bv-app'), a = document.createElement('script'); a.src = t.getAttribute('src'); document.body.appendChild(a);
+      };
+      try {
+        var d = (cfg && cfg.design) || {}, mode = null, get = function (k) { return localStorage.getItem(k); };
+        var onLib = function () { return /^#\/universe\/(station|dome)$/.test(location.hash) || /^(#\/?(home|splash)?\/?)?$/.test(location.hash); };
+        var u = /^#\/universe\/(station|dome)$/.exec(location.hash);
+        if (u) mode = 'realtime_' + u[1];
+        else if (onLib() && get('bv_admin') !== '1' && get('flutter.onboarding_seen') === 'true' && (d.home_experience || 'library') === 'library') mode = d.library_mode;
+        if (/^realtime_/.test(mode || '') && Element.prototype.moveBefore) {
+          var f = document.createElement('iframe');
+          f.src = '/universe/index.html?scene=' + (/dome$/.test(mode) ? 'dome' : 'station') + '&people=' + (d.library_people === 'robot' ? 'robot' : 'human') + '&me=' + encodeURIComponent(get('bv_lib_me') || 'man_a') + '&color=' + encodeURIComponent(get('bv_lib_color') || '0');
+          f.allow = 'fullscreen; xr-spatial-tracking'; f.title = 'BookVerse library';
+          f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9998;background:#02030a';
+          document.body.appendChild(f);
+          boot = window.bvPreboot = { frame: f, msgs: [], ready: false, adopted: false,
+            move: function (slot) { slot.moveBefore(f, null); },
+            drop: function () { if (boot && !boot.adopted) { f.remove(); boot = window.bvPreboot = null; startApp(); } } };
+          window.addEventListener('message', function (e) {
+            if (!boot || boot.adopted || e.source !== f.contentWindow || !e.data || e.data.bv !== 1) return;
+            boot.msgs.push(e.data); if (boot.msgs.length > 40) boot.msgs.shift();
+            if (e.data.type === 'ready') { boot.ready = true; done(); startApp(); }
+          });
+          setTimeout(startApp, 6000); // never keep the app waiting on a slow library
+          window.addEventListener('flutter-first-frame', function () { setTimeout(function () { if (boot) boot.drop(); }, 9000); });
+          var bootPoll = setInterval(function () { if (!boot || boot.adopted) clearInterval(bootPoll); else if (!onLib()) boot.drop(); }, 200);
+        }
+      } catch (e) {}
+      if (!boot) window.addEventListener('DOMContentLoaded', startApp);
+      window.bvReleaseSplash = function () { libReady = true; done(); if (boot) boot.drop(); };
       if (!enabled) { el.remove(); return; }
       el.style.setProperty('--bv-ms', ms + 'ms');
       var word = document.getElementById('bv-word'), half = name.length > 4 ? Math.floor(name.length / 2) : name.length;
@@ -323,13 +357,12 @@
         }
         requestAnimationFrame(frame);
       })();
-      var ready = false, timeUp = false, skipped = false;
       // On the home / library routes the splash stays until the library itself has loaded
       // (the app calls bvReleaseSplash), so the reader never sees a half-built library.
       // '#/splash' is where the router starts a fresh visit, so it counts as the library route too
       var libRoute = function () { return /^(#\/?(home|splash)?\/?)?$|^#\/(universe|stores|library)/.test(location.hash.split('?')[0]); };
       // while the splash plays, download the 3D library's files so it opens straight away
-      if (libRoute()) {
+      if (libRoute() && !boot) {
         var pre = ['three/three.module.js', 'three/addons/postprocessing/EffectComposer.js', 'three/addons/postprocessing/RenderPass.js',
           'three/addons/postprocessing/UnrealBloomPass.js', 'three/addons/postprocessing/OutputPass.js', 'three/addons/environments/RoomEnvironment.js',
           'three/addons/loaders/GLTFLoader.js', 'three/addons/utils/SkeletonUtils.js'];
@@ -338,15 +371,14 @@
         ['dark_wood', 'grey_plaster', 'large_floor_tiles_02', 'marble_tiles', 'metal_plate', 'oak_veneer_01'].forEach(function (t) { pre.push('tex/' + t + '_diff.jpg', 'tex/' + t + '_nor.jpg'); });
         pre.forEach(function (u) { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'universe/' + u; document.head.appendChild(l); });
       }
-      var libReady = !libRoute();
-      window.bvReleaseSplash = function () { libReady = true; done(); };
+      libReady = !libRoute();
       var libPoll = setInterval(function () { if (!libRoute()) { libReady = true; done(); } if (libReady) clearInterval(libPoll); }, 300);
       setTimeout(function () { libReady = true; done(); }, 25000);
       // Skip Intro: hides the intro at once (the app keeps loading underneath)
       var skip = document.createElement('button');
       skip.textContent = 'Skip intro'; skip.setAttribute('aria-label', 'Skip the intro animation');
       skip.style.cssText = 'position:absolute;right:18px;bottom:18px;z-index:3;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer';
-      skip.onclick = function () { skipped = true; timeUp = true; libReady = true; if (ready) done(); else skip.textContent = 'Loading…'; };
+      skip.onclick = function () { skipped = true; timeUp = true; libReady = true; if (ready || (boot && boot.ready)) done(); else skip.textContent = 'Loading…'; };
       el.appendChild(skip);
       // loading recovery: if the app has not started after 20 s, offer Retry instead of waiting forever
       setTimeout(function () {
@@ -359,7 +391,7 @@
         el.appendChild(box);
       }, 20000);
       function done() {
-        if (!(ready && timeUp && libReady)) return;
+        if (!(timeUp && ((boot && boot.ready) || (ready && libReady)))) return;
         el.classList.add('out');
         setTimeout(function () { el.remove(); }, 900);
       }
@@ -368,6 +400,6 @@
     })();
   </script>
   <script src="face_mood.js" defer></script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script type="text/plain" id="bv-app" src="flutter_bootstrap.js"></script>
 </body>
 </html>

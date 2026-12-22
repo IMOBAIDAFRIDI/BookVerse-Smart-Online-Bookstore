@@ -131,22 +131,37 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   }
 
   /// Straight from a shelf: no questions, just open what the reader may read.
-  Future<void> _readOrBuy(Book b) => openLibraryBook(context, ref, (book: b, scene: _env, buy: false), storeName: _name);
+  Future<void> _readOrBuy(Book b) async {
+    final v = (book: b, scene: _env, buy: false);
+    if (await openLibraryBook(context, ref, v, storeName: _name)) _afterReading(b);
+  }
+
+  Book? _lastRead;
+  /// The book was closed: if the reader is still seated, the librarian comes back to the table.
+  void _afterReading(Book b) {
+    if (!mounted || widget.panorama) return;
+    _lastRead = b;
+    _send?.call({'bvAttend': true});
+  }
 
   ReadingScene? _env; // environment chosen in this visit (changes the 3D library itself)
   late final _amb = ref.read(ambienceProvider);
   bool _serving = false, _counted = false;
 
   /// The five steps at the reader's table (or at the desk).
-  Future<void> _serve({Alignment side = Alignment.centerRight}) async {
+  Future<void> _serve({Alignment side = Alignment.centerRight, bool askWelcome = true, bool askScene = true}) async {
     if (_serving) return;
     _serving = true;
+    var read = false;
+    Book? chosen;
     try {
       final v = await runLibraryService(
         context,
         ref,
         storeName: _name,
         dialogSide: side,
+        askWelcome: askWelcome,
+        askScene: askScene,
         onSay: (l) => _send?.call({'bvSay': l}),
         onScene: (sc) {
           _env = sc;
@@ -159,9 +174,34 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         _send?.call({'bvHome': true});
         return;
       }
-      await _fetchThen(v.book, () => openLibraryBook(context, ref, v, storeName: _name, dialogSide: side));
+      chosen = v.book;
+      final visit = (book: v.book, scene: v.scene ?? _env, buy: v.buy);
+      await _fetchThen(v.book, () async {
+        _serving = false; // the book is on the table; the reader may stay in it as long as they like
+        read = await openLibraryBook(context, ref, visit, storeName: _name, dialogSide: side);
+      });
     } finally {
       _serving = false;
+    }
+    if (read) _afterReading(chosen);
+  }
+
+  /// Step 10: back at the table after reading.
+  Future<void> _again(Alignment side) async {
+    final b = _lastRead;
+    if (b == null) return _serve(side: side);
+    final c = await askAfterReading(context, ref, b, dialogSide: side);
+    if (!mounted) return;
+    switch (c) {
+      case 'again':
+        await _serve(side: side, askWelcome: false, askScene: false);
+      case 'scene':
+        await _serve(side: side, askWelcome: false);
+      case 'buy':
+        ref.read(libraryBasketProvider.notifier).pick(b);
+        await _desk();
+      default:
+        _send?.call({'bvHome': true, 'bvBack': true});
     }
   }
 
@@ -197,13 +237,15 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         ref.read(allBooksProvider.future).then((all) {
           final shelves = _shelves(all);
           if (shelves.isEmpty || !mounted || _covered) return;
-          _openShelf(shelves[((m['index'] as num?)?.toInt() ?? 0) % shelves.length]);
+          _openShelf(shelves[((m['index'] as num?)?.toInt() ?? 0) % shelves.length], seated: m['seated'] == true);
         });
       case 'librarian':
         _desk();
       case 'sit':
         // the librarian is standing at the reader's table: talk on the free side of the screen
-        _serve(side: m['side'] == 'right' ? Alignment.centerLeft : Alignment.centerRight);
+        final side = m['side'] == 'right' ? Alignment.centerLeft : Alignment.centerRight;
+        _serving = false;
+        m['again'] == true ? _again(side) : _serve(side: side);
     }
   }
 
@@ -221,7 +263,8 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     await _serve();
   }
 
-  void _openShelf((String, List<Book>) st) {
+  /// [seated]: the reader is at a table, so the librarian fetches whatever they pick.
+  void _openShelf((String, List<Book>) st, {bool seated = false}) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -230,7 +273,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         initialChildSize: .6,
         builder: (ctx, sc) => ListView(controller: sc, padding: const EdgeInsets.all(16), children: [
           Text('${st.$1} shelf', style: Theme.of(ctx).textTheme.titleLarge),
-          Text('$_name · ${st.$2.length} books', style: Theme.of(ctx).textTheme.bodySmall),
+          Text(seated ? 'Stay seated – choose a book and the librarian brings it to your table.' : '$_name · ${st.$2.length} books', style: Theme.of(ctx).textTheme.bodySmall),
           const SizedBox(height: 8),
           for (final b in st.$2.take(60))
             Builder(builder: (_) {
@@ -240,7 +283,10 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
                 leading: SizedBox(width: 40, height: 58, child: BookCover(url: b.coverUrl, title: b.title, radius: 4)),
                 title: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                 subtitle: Text(b.freeRead ? '${b.authorLine} · free to read here' : b.authorLine, maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: Wrap(spacing: 4, children: [
+                onTap: seated ? () => _bring(ctx, b) : null,
+                trailing: seated
+                    ? FilledButton.tonalIcon(onPressed: () => _bring(ctx, b), icon: const Icon(Icons.room_service_rounded, size: 18), label: const Text('Bring it to me'))
+                    : Wrap(spacing: 4, children: [
                   if (owns || b.freeRead)
                     FilledButton.tonal(
                       onPressed: () {
@@ -265,6 +311,11 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         ]),
       ),
     );
+  }
+
+  void _bring(BuildContext sheet, Book b) {
+    Navigator.pop(sheet);
+    _fetchThen(b, () => _readOrBuy(b));
   }
 
   @override
