@@ -214,10 +214,24 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   }
 
 
+  /// Tells the 3D page how much of its bottom edge is under our own menu, so its buttons
+  /// ("Stand up", "Call the librarian") stay visible above it.
+  double? _sentInset;
+  void _sendInset() {
+    if (!mounted) return;
+    final m = MediaQuery.of(context);
+    final v = (m.padding.bottom + (widget.asHome && m.size.width < 900 ? 56 : 0)).roundToDouble();
+    if (v == _sentInset || _send == null) return;
+    _sentInset = v;
+    _send!({'bvInset': v});
+  }
+
   bool _onScreen = true;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sendInset());
+    MediaQuery.of(context); // called again when the window or the menu changes size
     final on = TickerMode.valuesOf(context).enabled;
     if (on == _onScreen) return;
     _onScreen = on;
@@ -244,6 +258,8 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     switch (t) {
       case 'ready':
         releaseSplash();
+        _sentInset = null;
+        _sendInset();
       case 'pos':
         _publish(m['x'] as num, m['z'] as num);
       case 'fetched':

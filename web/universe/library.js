@@ -1195,6 +1195,7 @@ function handleApp(d) {
   if (d.bvPack) packAtDesk();
   if (d.bvEnv !== undefined) setEnvironment(d.bvEnv);
   if (d.bvSay) say(d.bvSay, 6000);
+  if (d.bvInset !== undefined) document.documentElement.style.setProperty('--inset', `${Math.max(0, +d.bvInset || 0)}px`);
   if (d.bvPause !== undefined) { paused = !!d.bvPause; if (!paused) clock.getDelta(); }
   if (d.bvAttend) callLibrarian({ again: true });
   if (d.bvMe) setMe(d.bvMe);

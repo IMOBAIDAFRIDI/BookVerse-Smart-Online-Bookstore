@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/over_library.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../../core/animations/motion.dart';
 import '../../../core/animations/space_fx.dart';
@@ -190,14 +191,14 @@ class AppShell extends ConsumerWidget {
         floatingActionButton: shell.currentIndex == 0 && !open
             ? Padding(
                 padding: EdgeInsets.only(bottom: open ? 0 : 90),
-                child: FloatingActionButton(
+                child: OverLibrary(child: FloatingActionButton(
                   heroTag: 'cart-fab',
                   backgroundColor: AppColors.secondary,
                   foregroundColor: Colors.white,
                   tooltip: bvT('Cart'),
                   onPressed: () => context.push('/cart'),
                   child: CountBadge(count: cartCount, child: Icon(Icons.shopping_bag_rounded, key: cartIconKey)),
-                ),
+                )),
               )
             : null,
         bottomNavigationBar: open
@@ -205,7 +206,7 @@ class AppShell extends ConsumerWidget {
             : SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                  child: SpaceDock(style: space, items: items, index: shell.currentIndex, onTap: _go, onExplore: explore),
+                  child: OverLibrary(child: SpaceDock(style: space, items: items, index: shell.currentIndex, onTap: _go, onExplore: explore)),
                 ),
               ),
           );
@@ -217,7 +218,7 @@ class AppShell extends ConsumerWidget {
       return switch (nav) {
         NavStyle.sideRail => Scaffold(body: Row(children: [SpaceNavBar(vertical: true, child: _SideRail(index: i, onTap: _go, cartCount: cartCount)), Expanded(child: content)])),
         NavStyle.overlay when i != 0 => Scaffold(body: Column(children: [Container(color: AppColors.darkBackground, child: SpaceNavBar(child: _DesktopNav(index: i, onTap: _go, cartCount: cartCount, variant: nav))), Expanded(child: content)])),
-        NavStyle.overlay => Scaffold(body: Stack(children: [Positioned.fill(child: content), Positioned(left: 0, right: 0, top: 0, child: SpaceNavBar(child: _DesktopNav(index: i, onTap: _go, cartCount: cartCount, variant: nav)))])),
+        NavStyle.overlay => Scaffold(body: Stack(children: [Positioned.fill(child: content), Positioned(left: 0, right: 0, top: 0, child: OverLibrary(child: SpaceNavBar(child: _DesktopNav(index: i, onTap: _go, cartCount: cartCount, variant: nav))))])),
         NavStyle.floatingPill => Scaffold(
           body: Stack(children: [
             Positioned.fill(child: Padding(padding: const EdgeInsets.only(top: 84), child: content)),
@@ -235,7 +236,7 @@ class AppShell extends ConsumerWidget {
       floatingActionButton: shell.currentIndex == 0
           ? Padding(
               padding: EdgeInsets.only(bottom: flatBar ? 0 : 74),
-              child: FloatingActionButton(
+              child: OverLibrary(child: FloatingActionButton(
                 heroTag: 'cart-fab',
                 backgroundColor: AppColors.secondary,
                 foregroundColor: AppColors.secondary.computeLuminance() > 0.45 ? Colors.black : Colors.white,
@@ -245,10 +246,10 @@ class AppShell extends ConsumerWidget {
                   count: cartCount,
                   child: Icon(Icons.shopping_bag_rounded, key: cartIconKey),
                 ),
-              ),
+              )),
             )
           : null,
-      bottomNavigationBar: flatBar ? SpaceNavBar(child: _FlatBar(index: shell.currentIndex, onTap: _go, nav: nav)) : SpaceNavBar(child: _FloatingBar(index: shell.currentIndex, onTap: _go)),
+      bottomNavigationBar: flatBar ? OverLibrary(child: SpaceNavBar(child: _FlatBar(index: shell.currentIndex, onTap: _go, nav: nav))) : OverLibrary(child: SpaceNavBar(child: _FloatingBar(index: shell.currentIndex, onTap: _go))),
     );
   }
 }
