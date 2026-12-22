@@ -19,8 +19,10 @@ import 'reading_scenes.dart';
 /// reading. Pages arrive one at a time from the server (never the original PDF); nothing is
 /// downloaded or kept offline; only the reading position is remembered on this device.
 class FreeReaderScreen extends ConsumerStatefulWidget {
-  const FreeReaderScreen({super.key, required this.bookId});
+  const FreeReaderScreen({super.key, required this.bookId, this.librarian = false});
   final String bookId;
+  /// Opened by the librarian: offer the reading menu once loaded.
+  final bool librarian;
   @override
   ConsumerState<FreeReaderScreen> createState() => _FreeReaderScreenState();
 }
@@ -29,6 +31,7 @@ class _FreeReaderScreenState extends ConsumerState<FreeReaderScreen> {
   String? _session, _title, _error;
   int _count = 0, _page = 1;
   Timer? _renew;
+  bool _menuShown = false;
   final _focus = FocusNode();
 
   String get _posKey => 'free_pos_${widget.bookId}';
@@ -50,6 +53,10 @@ class _FreeReaderScreenState extends ConsumerState<FreeReaderScreen> {
         _title = '${r['title'] ?? ''}';
         _page = saved.clamp(1, _count);
       });
+      if (widget.librarian && !_menuShown) {
+        _menuShown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _menu() : null);
+      }
       _renew?.cancel();
       _renew = Timer.periodic(const Duration(minutes: 20), (_) async {
         try {

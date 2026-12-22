@@ -16,6 +16,7 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/book.dart';
 import '../../home/presentation/librarian_flow.dart';
 import '../../library/data/library_repository.dart';
+import '../../library/presentation/reading_companion.dart' show ambienceProvider;
 import '../../library/presentation/reading_scenes.dart';
 import 'embed/universe_view.dart';
 import 'library_counter.dart';
@@ -50,6 +51,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     super.initState();
     _fs;
     _uid;
+    _amb;
     // other readers in this library (same presence system as the 3D world; signed-in readers only)
     final u = ref.read(currentUserProvider);
     if (u != null && !widget.panorama) {
@@ -68,6 +70,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   @override
   void dispose() {
     _presence?.cancel();
+    if (_env != null) _amb.stop();
     if (_uid != null && !widget.panorama) _fs.doc('worldPresence/${_uid}_$_device').delete().catchError((_) {});
     super.dispose();
   }
@@ -109,15 +112,38 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     return (byCat.entries.toList()..sort((a, b) => b.value.length.compareTo(a.value.length))).map((e) => (e.key, e.value)).toList();
   }
 
-  Future<void> _readOrBuy(Book b) async {
-    ref.read(readingSceneProvider.notifier).set(ReadingScene.byId(widget.scene == 'dome' ? 'space' : 'space'));
-    if (ref.read(ownsPdfProvider(b.id))) {
-      context.push('/reader/${b.id}');
-    } else if (b.freeRead) {
-      context.push('/read-free/${b.id}');
-    } else {
-      ref.read(libraryBasketProvider.notifier).pick(b);
-      await showLibrarianCounter(context, ref, storeName: _name);
+  /// Straight from a shelf: no questions, just open what the reader may read.
+  Future<void> _readOrBuy(Book b) => openLibraryBook(context, ref, (book: b, scene: _env, buy: false), storeName: _name);
+
+  ReadingScene? _env; // environment chosen in this visit (changes the 3D library itself)
+  late final _amb = ref.read(ambienceProvider);
+  bool _serving = false;
+
+  /// The five steps at the reader's table (or at the desk).
+  Future<void> _serve({Alignment side = Alignment.centerRight}) async {
+    if (_serving) return;
+    _serving = true;
+    try {
+      final v = await runLibraryService(
+        context,
+        ref,
+        storeName: _name,
+        dialogSide: side,
+        onSay: (l) => _send?.call({'bvSay': l}),
+        onScene: (sc) {
+          _env = sc;
+          _send?.call({'bvEnv': sc.id});
+          _amb.play(sc);
+        },
+      );
+      if (!mounted) return;
+      if (v == null) {
+        _send?.call({'bvHome': true});
+        return;
+      }
+      await _fetchThen(v.book, () => openLibraryBook(context, ref, v, storeName: _name, dialogSide: side));
+    } finally {
+      _serving = false;
     }
   }
 
@@ -158,9 +184,8 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
       case 'librarian':
         _desk();
       case 'sit':
-        askLibraryBook(context, storeName: _name).then((b) {
-          if (b != null && mounted) _fetchThen(b, () => _readOrBuy(b));
-        });
+        // the librarian is standing at the reader's table: talk on the free side of the screen
+        _serve(side: m['side'] == 'right' ? Alignment.centerLeft : Alignment.centerRight);
     }
   }
 
@@ -175,8 +200,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
       if (mounted) await showLibrarianCounter(context, ref, storeName: _name);
       return;
     }
-    final b = await askLibraryBook(context, storeName: _name);
-    if (b != null && mounted) await _fetchThen(b, () => _readOrBuy(b));
+    await _serve();
   }
 
   void _openShelf((String, List<Book>) st) {

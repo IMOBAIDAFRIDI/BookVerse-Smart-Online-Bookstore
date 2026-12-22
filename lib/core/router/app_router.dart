@@ -180,11 +180,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/read-free/:bookId',
-        builder: (_, s) => DeferredScreen(load: free_reader.loadLibrary, builder: () => free_reader.FreeReaderScreen(bookId: s.pathParameters['bookId']!)),
+        builder: (_, s) => DeferredScreen(load: free_reader.loadLibrary, builder: () => free_reader.FreeReaderScreen(bookId: s.pathParameters['bookId']!, librarian: s.uri.queryParameters['lib'] == '1')),
       ),
       GoRoute(
         path: '/sample/:bookId',
-        builder: (_, s) => DeferredScreen(load: reader.loadLibrary, builder: () => reader.ReaderScreen(bookId: s.pathParameters['bookId']!, sample: true)),
+        builder: (_, s) => DeferredScreen(load: reader.loadLibrary, builder: () => reader.ReaderScreen(bookId: s.pathParameters['bookId']!, sample: true, librarian: s.uri.queryParameters['lib'] == '1')),
       ),
       GoRoute(path: '/assistant', builder: (_, _) => const AssistantScreen()),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),

@@ -17,6 +17,7 @@ import '../../library/presentation/reading_companion.dart';
 import '../../library/presentation/reading_scenes.dart';
 import '../../auth/data/auth_repository.dart' show isAdminProvider;
 import '../../world/domain/bookstores.dart';
+import '../../world/presentation/library_counter.dart';
 import '../../world/presentation/library_target.dart';
 import '../domain/librarian_voice.dart';
 
@@ -142,7 +143,8 @@ mixin _Voice<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 }
 
 class _Step extends ConsumerStatefulWidget {
-  const _Step({required this.title, required this.options});
+  const _Step({required this.title, required this.options, this.alignment});
+  final Alignment? alignment;
   final String title;
   final Map<String, String> options;
   @override
@@ -168,6 +170,7 @@ class _StepState extends ConsumerState<_Step> with _Voice<_Step> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    alignment: widget.alignment,
     icon: const Icon(Icons.smart_toy_rounded, size: 36),
     title: Text(widget.title),
     content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -378,37 +381,159 @@ class _StoreStepState extends ConsumerState<_StoreStep> with _Voice<_StoreStep> 
       );
 }
 
-/// After the reader is seated in a library: explains that free-to-read books cost nothing here,
-/// asks for a category, then a book. Returns the chosen book.
-Future<Book?> askLibraryBook(BuildContext context, {required String storeName}) =>
-    showDialog<Book>(context: context, builder: (c) => _LibraryBookStep(storeName: storeName));
+/// What the reader decided with the librarian at their table.
+typedef LibraryVisit = ({Book book, ReadingScene? scene, bool buy});
+
+/// The librarian's service at the reader's table (they have just sat down in a library):
+///   1. welcome – read / buy / explore on my own
+///   2. reading environment (animated previews; [onScene] lets the library change around them)
+///   3. category and book – incl. "Continue my last book" and "Recommend something for me"
+/// Steps 4 (the librarian fetches the book, cinematic entry) and 5 (the reading menu) follow in
+/// [openLibraryBook]. Returns null when the reader wants to be left alone.
+/// [dialogSide] keeps the dialogs clear of the librarian standing beside the table.
+Future<LibraryVisit?> runLibraryService(
+  BuildContext context,
+  WidgetRef ref, {
+  required String storeName,
+  void Function(ReadingScene scene)? onScene,
+  void Function(String line)? onSay,
+  Alignment dialogSide = Alignment.centerRight,
+}) async {
+  final wide = MediaQuery.sizeOf(context).width >= 900;
+  final at = wide ? dialogSide : Alignment.bottomCenter;
+  Future<T?> ask<T>(Widget w) => showDialog<T>(context: context, barrierDismissible: false, barrierColor: Colors.black26, builder: (_) => w);
+
+  // 1. welcome
+  final go = await ask<String>(_Step(
+    alignment: at,
+    title: '${bvT('Welcome to')} $storeName! ${bvT('Would you like to read a book today?')}',
+    options: {
+      'read': bvT('Yes, I want to read'),
+      'buy': bvT('I want to purchase a book'),
+      'explore': bvT('I want to look around on my own'),
+    },
+  ));
+  if (!context.mounted || go == null || go == 'explore') return null;
+  final buy = go == 'buy';
+
+  // 2. environment (not needed when the reader only wants to shop)
+  ReadingScene? scene;
+  if (!buy) {
+    onSay?.call(bvT('What kind of environment would you like?'));
+    final prefs = ref.read(sharedPrefsProvider);
+    final history = prefs.getStringList('scene_history') ?? const <String>[];
+    final pick = await ask<({ReadingScene? scene, bool library})>(_SceneStep(history: history, inLibrary: true, alignment: at));
+    if (!context.mounted || pick == null) return null;
+    scene = pick.scene;
+    if (scene != null) {
+      prefs.setStringList('scene_history', [...history, scene.id].reversed.take(20).toList().reversed.toList());
+      ref.read(readingSceneProvider.notifier).set(scene);
+      onScene?.call(scene);
+      onSay?.call('${scene.label}. ${bvT('Excellent choice!')}');
+      // a moment to watch the library change around you
+      await Future<void>.delayed(const Duration(milliseconds: 2400));
+      if (!context.mounted) return null;
+    }
+  }
+
+  // 3. book
+  onSay?.call(bvT('What would you like to read today?'));
+  final book = await ask<Book>(_LibraryBookStep(storeName: storeName, buying: buy, alignment: at));
+  if (book == null || !context.mounted) return null;
+  return (book: book, scene: scene, buy: buy);
+}
+
+/// Steps 4 and 5, once the book lies on the table: cinematic entry, then the reader opens with
+/// the librarian's reading menu. A paid book the reader does not own is never opened in full:
+/// they get its free sample or the counter.
+Future<void> openLibraryBook(BuildContext context, WidgetRef ref, LibraryVisit v, {required String storeName, Alignment dialogSide = Alignment.centerRight}) async {
+  final b = v.book;
+  Future<void> counter() async {
+    ref.read(libraryBasketProvider.notifier).pick(b);
+    await showLibrarianCounter(context, ref, storeName: storeName);
+  }
+
+  final owns = ref.read(ownsPdfProvider(b.id));
+  if (v.buy && !owns) return counter();
+  var route = owns ? '/reader/${b.id}?lib=1' : b.freeRead ? '/read-free/${b.id}?lib=1' : null;
+  if (route == null) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final choice = await showDialog<String>(
+      context: context,
+      barrierColor: Colors.black26,
+      builder: (_) => _Step(
+        alignment: wide ? dialogSide : Alignment.bottomCenter,
+        title: '"${b.title}" ${bvT('is on your table')}',
+        options: {
+          if (b.hasSample) 'sample': bvT('Read the free sample here'),
+          'buy': bvT('Buy it (PDF or hard copy)'),
+          'details': bvT('See the book details'),
+        },
+      ),
+    );
+    if (!context.mounted || choice == null) return;
+    if (choice == 'buy') return counter();
+    if (choice == 'details') {
+      context.push('/book/${b.id}');
+      return;
+    }
+    route = '/sample/${b.id}?lib=1';
+  }
+  await cinematicEnter(context, v.scene, b.title);
+  if (context.mounted) context.push(route);
+}
 
 class _LibraryBookStep extends ConsumerStatefulWidget {
-  const _LibraryBookStep({required this.storeName});
+  const _LibraryBookStep({required this.storeName, this.buying = false, this.alignment});
   final String storeName;
+  final bool buying;
+  final Alignment? alignment;
   @override
   ConsumerState<_LibraryBookStep> createState() => _LibraryBookStepState();
 }
 
 class _LibraryBookStepState extends ConsumerState<_LibraryBookStep> with _Voice<_LibraryBookStep> {
   String? _cat;
-  /// null = still choosing; true = free books only; false = all books (sample / buy).
+  /// true = free books only; false = all books (sample / buy); null = not touched yet.
   bool? _freeOnly;
+  bool _recBusy = false;
+  List<Book>? _recs;
+  static const _minFree = 5;
+
+  Future<void> _recommend() async {
+    setState(() {
+      _recBusy = true;
+      _cat = null;
+    });
+    final r = await recommendForMe(ref).catchError((_) => <Book>[]);
+    if (!mounted) return;
+    setState(() {
+      _recBusy = false;
+      _recs = r;
+    });
+    speak(r.isEmpty ? bvT('I could not find a recommendation right now.') : '${bvT('I recommend')} ${r.first.title}');
+  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => speak(
-        '${bvT('Welcome to')} ${widget.storeName}. ${bvT('Please have a seat. Inside the library you can read free books at no cost. Would you like to read for free, or see all books?')}'));
+    WidgetsBinding.instance.addPostFrameCallback((_) => speak(widget.buying
+        ? bvT('Which category would you like to see?')
+        : bvT('What would you like to read today? Reading books marked free costs nothing here.')));
   }
 
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(allBooksProvider).value ?? const <Book>[];
-    final owned = {for (final e in ref.watch(libraryProvider).value ?? const []) e.book.id};
+    final mine = ref.watch(libraryProvider).value ?? const [];
+    final owned = {for (final e in mine) e.book.id};
+    final last = widget.buying ? null : mine.where((e) => e.percent > 0 && e.percent < 100).firstOrNull;
+    final freeCount = all.where((b) => b.freeRead || owned.contains(b.id)).length;
+    // start with the free books when there is a real choice of them, else with everything
+    final freeOnly = _freeOnly ?? (!widget.buying && freeCount >= _minFree);
     final cats = <String, int>{};
     for (final b in all) {
-      if (_freeOnly == true && !b.freeRead && !owned.contains(b.id)) continue;
+      if (freeOnly && !b.freeRead && !owned.contains(b.id)) continue;
       for (final c in b.categories.take(1)) {
         cats[c] = (cats[c] ?? 0) + (b.freeRead ? 1 : 0);
       }
@@ -416,57 +541,54 @@ class _LibraryBookStepState extends ConsumerState<_LibraryBookStep> with _Voice<
     final sortedCats = cats.keys.toList()..sort((a, b) => cats[b]!.compareTo(cats[a]!) != 0 ? cats[b]!.compareTo(cats[a]!) : a.compareTo(b));
     final books = _cat == null
         ? const <Book>[]
-        : (all.where((b) => b.categories.contains(_cat) && (_freeOnly != true || b.freeRead || owned.contains(b.id))).toList()
+        : (all.where((b) => b.categories.contains(_cat) && (!freeOnly || b.freeRead || owned.contains(b.id))).toList()
           ..sort((a, b) => ((b.freeRead || owned.contains(b.id)) ? 1 : 0) - ((a.freeRead || owned.contains(a.id)) ? 1 : 0)));
     final t = Theme.of(context).textTheme;
+    final shown = _recs ?? books;
     return AlertDialog(
+      alignment: widget.alignment,
       icon: const Icon(Icons.smart_toy_rounded, size: 36),
-      title: Text(_freeOnly == null
-          ? bvT('Inside the library you can read for free')
+      title: Text(_recs != null
+          ? bvT('Recommended for you')
           : _cat == null
-              ? bvT('Which category would you like to read?')
+              ? bvT(widget.buying ? 'Which category would you like to see?' : 'What would you like to read today?')
               : '${bvT('Which book would you like to read?')} · $_cat'),
       content: SizedBox(
         width: 560,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(10)),
-            child: Text(bvT('Reading in the library is free for every book marked "Free to read" – no payment, no sign-up needed. Other books show their sample and buying options.')),
-          ),
-          const SizedBox(height: 10),
-          if (_freeOnly == null) ...[
-            FilledButton.icon(
-              onPressed: () {
-                setState(() => _freeOnly = true);
-                speak(bvT('Great! Which category would you like to read?'));
-              },
-              icon: const Icon(Icons.menu_book_rounded),
-              label: Text(bvT('Read for free in this library')),
+          if (_cat == null && _recs == null) ...[
+            if (!widget.buying) ...[
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(10)),
+                child: Text(bvT('Reading in the library is free for every book marked "Free to read". Other books show a free sample and their buying options.')),
+              ),
+              const SizedBox(height: 10),
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(value: true, icon: const Icon(Icons.lock_open_rounded), label: Text('${bvT('Free to read')} ($freeCount)')),
+                  ButtonSegment(value: false, icon: const Icon(Icons.menu_book_rounded), label: Text('${bvT('All books')} (${all.length})')),
+                ],
+                selected: {freeOnly},
+                onSelectionChanged: (v) => setState(() => _freeOnly = v.first),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (last != null)
+              Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  leading: const Icon(Icons.play_circle_rounded),
+                  title: Text('${bvT('Continue my last book')}: ${last.book.title}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                  subtitle: Text('${last.percent.round()}% ${bvT('read')}'),
+                  onTap: () => Navigator.pop(context, last.book),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ActionChip(avatar: const Icon(Icons.auto_awesome_rounded, size: 18), label: Text(bvT('Recommend something for me')), onPressed: _recBusy ? null : _recommend),
             ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () {
-                setState(() => _freeOnly = false);
-                speak(bvT('Which category would you like to see?'));
-              },
-              icon: const Icon(Icons.shopping_bag_rounded),
-              label: Text(bvT('See all books (sample and buy)')),
-            ),
-          ] else if (_cat == null) ...[
-            ActionChip(
-              avatar: const Icon(Icons.auto_awesome_rounded, size: 18),
-              label: Text(bvT('Recommend something for me')),
-              onPressed: () async {
-                final r = await recommendForMe(ref).catchError((_) => <Book>[]);
-                if (!context.mounted) return;
-                if (r.isEmpty) {
-                  speak(bvT('I could not find a recommendation right now.'));
-                } else {
-                  Navigator.pop(context, r.first);
-                }
-              },
-            ),
+            if (_recBusy) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: LinearProgressIndicator()),
             const SizedBox(height: 8),
             Flexible(
               child: SingleChildScrollView(
@@ -484,12 +606,11 @@ class _LibraryBookStepState extends ConsumerState<_LibraryBookStep> with _Voice<
               ),
             ),
           ] else
-            SizedBox(
-              height: 320,
-              child: books.isEmpty
-                  ? Center(child: Text(bvT('No books in this category yet.')))
-                  : ListView(children: [
-                      for (final b in books.take(30))
+            Flexible(
+              child: shown.isEmpty
+                  ? Padding(padding: const EdgeInsets.all(24), child: Text(bvT(_recs != null ? 'No recommendation right now – try a category.' : 'No books in this category yet.'), textAlign: TextAlign.center))
+                  : ListView(shrinkWrap: true, children: [
+                      for (final b in shown.take(30))
                         ListTile(
                           leading: SizedBox(width: 36, child: BookCover(url: b.coverUrl, title: b.title, radius: 4)),
                           title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -507,17 +628,23 @@ class _LibraryBookStepState extends ConsumerState<_LibraryBookStep> with _Voice<
         ]),
       ),
       actions: [
-        if (_cat != null) TextButton(onPressed: () => setState(() => _cat = null), child: Text(bvT('Other category'))),
+        if (_cat != null || _recs != null)
+          TextButton(
+            onPressed: () => setState(() {
+              _cat = null;
+              _recs = null;
+            }),
+            child: Text(bvT('Other category')),
+          ),
         micButton((w) {
           final h = w.toLowerCase();
-          if (_freeOnly == null) {
-            final m = matchSpokenOption(w, const ['free', 'all'], keywords: const {
-              'free': ['free', 'muft', 'read', 'parhna', 'yes', 'haan'],
-              'all': ['all', 'buy', 'sab', 'saari', 'kharid', 'purchase'],
-            });
-            if (m != null) setState(() => _freeOnly = m == 'free');
-            speak(m == null ? bvT('Free reading, or all books?') : bvT('Which category would you like to read?'));
-          } else if (_cat == null) {
+          if (_cat == null && _recs == null && last != null && wantsContinue(w)) {
+            Navigator.pop(context, last.book);
+          } else if (_cat == null && _recs == null && RegExp(r'\b(recommend|suggest|mashwara|batao)').hasMatch(h)) {
+            _recommend();
+          } else if (_cat == null && _recs == null && RegExp(r'\b(free|muft)\b').hasMatch(h)) {
+            setState(() => _freeOnly = true);
+          } else if (_cat == null && _recs == null) {
             final c = sortedCats.where((c) => h.contains(c.toLowerCase())).firstOrNull ?? sortedCats.where((c) => c.toLowerCase().split(' ').any((p) => p.length > 3 && h.contains(p))).firstOrNull;
             if (c != null) {
               setState(() => _cat = c);
@@ -527,7 +654,7 @@ class _LibraryBookStepState extends ConsumerState<_LibraryBookStep> with _Voice<
             }
           } else {
             final q = spokenQuery(w);
-            final b = books.where((b) => q.isNotEmpty && b.title.toLowerCase().contains(q)).firstOrNull;
+            final b = shown.where((b) => q.isNotEmpty && b.title.toLowerCase().contains(q)).firstOrNull;
             if (b != null) Navigator.pop(context, b);
           }
         }),
@@ -542,7 +669,10 @@ class _LibraryBookStepState extends ConsumerState<_LibraryBookStep> with _Voice<
 /// admin-enabled environments, a tentative camera suggestion (opt-in, on-device), mood by voice
 /// ("I'm tired, take me somewhere peaceful"), and the reader's own favourites.
 class _SceneStep extends ConsumerStatefulWidget {
-  const _SceneStep({required this.history});
+  const _SceneStep({required this.history, this.inLibrary = false, this.alignment});
+  /// Already seated in a library: no "walk into the library" option.
+  final bool inLibrary;
+  final Alignment? alignment;
   final List<String> history;
   @override
   ConsumerState<_SceneStep> createState() => _SceneStepState();
@@ -620,7 +750,7 @@ class _SceneStepState extends ConsumerState<_SceneStep> with _Voice<_SceneStep> 
 
   void _voice(String w) {
     final h = w.toLowerCase();
-    if (RegExp(r'\b(library|walk in|andar)\b').hasMatch(h)) {
+    if (!widget.inLibrary && RegExp(r'\b(library|walk in|andar)\b').hasMatch(h)) {
       Navigator.pop(context, (scene: null, library: true));
       return;
     }
@@ -639,6 +769,7 @@ class _SceneStepState extends ConsumerState<_SceneStep> with _Voice<_SceneStep> 
     final t = Theme.of(context).textTheme;
     final cam = ref.watch(cameraMoodAvailableProvider);
     return AlertDialog(
+      alignment: widget.alignment,
       icon: const Icon(Icons.smart_toy_rounded, size: 36),
       title: Text(bvT('Wonderful! What kind of environment would you like to read in?')),
       content: SizedBox(
@@ -668,9 +799,9 @@ class _SceneStepState extends ConsumerState<_SceneStep> with _Voice<_SceneStep> 
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (cam) FilledButton.tonalIcon(onPressed: _camera, icon: const Icon(Icons.photo_camera_front_rounded), label: Text(bvT('AI recommendation (camera)'))),
-              if ((ref.watch(configProvider).design['home_experience'] as String? ?? 'library') == 'library' || ref.watch(isAdminProvider))
+              if (!widget.inLibrary && ((ref.watch(configProvider).design['home_experience'] as String? ?? 'library') == 'library' || ref.watch(isAdminProvider)))
                 OutlinedButton.icon(onPressed: () => Navigator.pop(context, (scene: null, library: true)), icon: const Icon(Icons.account_balance_rounded), label: Text(bvT('Walk into the library'))),
-              TextButton(onPressed: () => Navigator.pop(context, (scene: null, library: false)), child: Text(bvT('No setting – plain reader'))),
+              TextButton(onPressed: () => Navigator.pop(context, (scene: null, library: false)), child: Text(widget.inLibrary ? bvT('Keep the library as it is') : bvT('No setting – plain reader'))),
             ]),
             const SizedBox(height: 10),
             Text(bvT('Or choose one yourself:'), style: t.titleSmall),

@@ -1,4 +1,6 @@
+import '../../../core/config/texts.dart';
 import '../../../core/web/splash.dart';
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
@@ -179,11 +181,8 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
         if (p != null && (best == null || p.length < best.length)) best = p;
       }
       if (best != null) _path = best;
-      _guidePending = true;
     }
   }
-
-  bool _guidePending = false;
 
   // ---- the librarian robot: stands behind the desk, walks to shelves and brings books
   late double _lx = _libHome.$1 + .5, _ly = _libHome.$2 + .5, _lwalk = 0;
@@ -216,7 +215,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The librarian is fetching your book…'), duration: Duration(seconds: 3)));
     _libGo(shelf, () {
       _lcarry = true;
-      _libGo((_x.floor(), _y.floor()), () {
+      _libGo(_besideReader(), () {
         _lcarry = false;
         if (mounted) then();
         _libGo(_libHome, () {});
@@ -224,10 +223,46 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
     });
   }
 
-  Future<void> _guideAsk() async {
-    _guidePending = false;
-    final b = await askLibraryBook(context, storeName: s.name);
-    if (b != null && mounted) _fetchThen(b, () => _read(b));
+  /// The five steps with the librarian. When the reader is seated the robot first walks to
+  /// their table; at the desk it is already there.
+  bool _serving = false;
+  Future<void> _serve({bool come = false}) async {
+    if (_serving) return;
+    _serving = true;
+    try {
+      if (come) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(bvT('Please make yourself comfortable – the librarian is coming to your table.')), duration: const Duration(seconds: 3)));
+        final arrived = Completer<void>();
+        _libGo(_besideReader(), arrived.complete);
+        await arrived.future.timeout(const Duration(seconds: 25), onTimeout: () {});
+        if (!mounted || !_seated) {
+          if (mounted) _libGo(_libHome, () {});
+          return;
+        }
+      }
+      final v = await runLibraryService(context, ref, storeName: s.name, onScene: (sc) => _env = sc);
+      if (!mounted) return;
+      if (v == null) {
+        _libGo(_libHome, () {});
+        return;
+      }
+      _fetchThen(v.book, () => openLibraryBook(context, ref, (book: v.book, scene: v.scene ?? ReadingScene.byId(s.scene), buy: v.buy), storeName: s.name));
+    } finally {
+      _serving = false;
+    }
+  }
+
+  ReadingScene? _env;
+  void _guideAsk() => _serve(come: _seated);
+
+  /// A free tile next to the reader (never on top of them).
+  (int, int) _besideReader() {
+    final x = _x.floor(), y = _y.floor();
+    for (final (dx, dy) in const [(-1, 0), (1, 0), (0, 1), (0, -1), (-1, 1), (1, 1), (-1, -1), (1, -1)]) {
+      final t = (x + dx, y + dy);
+      if (s.walkable(t.$1, t.$2) && s.at(t.$1, t.$2) != 'C') return t;
+    }
+    return (x, y);
   }
 
   @override
@@ -414,7 +449,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
       _path = const [];
       _yaw = -math.pi / 2;
     });
-    if (_guidePending) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _guideAsk() : null);
+    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _guideAsk() : null);
   }
 
   void _interact() {
@@ -455,32 +490,21 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
       _path = path;
     });
     // tapping a shelf / desk walks there and then opens it
-    if (c == 'S' || c == 'D') {
+    if (c == 'S' || c == 'D' || c == 'C') {
       Future.doWhile(() async {
         await Future<void>.delayed(const Duration(milliseconds: 120));
         if (!mounted) return false;
         if (_path.isNotEmpty) return true;
         if (c == 'S' && (_x.floor() - t.$1).abs() <= 1 && (_y.floor() - t.$2).abs() <= 1) _openShelf(t);
         if (c == 'D') _librarianDesk();
+        if (c == 'C' && _x.floor() == t.$1 && _y.floor() == t.$2) _sitDown();
         return false;
       });
     }
   }
 
   // ----------------------------------------------------------------- reading & shelves
-  Future<void> _read(Book b) async {
-    ref.read(readingSceneProvider.notifier).set(ReadingScene.byId(s.scene));
-    final owns = ref.read(ownsPdfProvider(b.id));
-    if (owns) {
-      context.push('/reader/${b.id}');
-    } else if (b.freeRead) {
-      context.push('/read-free/${b.id}');
-    } else {
-      // a book that has to be bought: the librarian takes it from here to the counter
-      ref.read(libraryBasketProvider.notifier).pick(b);
-      await showLibrarianCounter(context, ref, storeName: s.name);
-    }
-  }
+  Future<void> _read(Book b) => openLibraryBook(context, ref, (book: b, scene: _env ?? ReadingScene.byId(s.scene), buy: false), storeName: s.name);
 
   /// Desk: with books in hand → counter; otherwise the librarian helps find one (read free or buy).
   Future<void> _librarianDesk() async {
@@ -488,8 +512,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
       await showLibrarianCounter(context, ref, storeName: s.name);
       return;
     }
-    final b = await askLibraryBook(context, storeName: s.name);
-    if (b != null && mounted) _fetchThen(b, () => _read(b));
+    await _serve();
   }
 
   void _walkToDesk() {

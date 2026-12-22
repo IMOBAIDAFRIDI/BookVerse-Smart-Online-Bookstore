@@ -63,6 +63,7 @@ manager.onLoad = () => {
   el.style.opacity = '0';
   setTimeout(() => el.remove(), 700);
   post({ type: 'ready', scene: SCENE, mode: MODE, quality: Q });
+  setTimeout(() => { if (librarian && !job.path.length && player.seated === null) { gesture(librarian, 'Wave'); say('Welcome! Take any seat and I will come to you.', 7000); } }, 1500);
 };
 const loader = new THREE.TextureLoader(manager);
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -77,10 +78,10 @@ function pbr(name, rx, ry, extra = {}) {
 // ---------------------------------------------------------------- shared: galaxy sky + planet
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false,
-  uniforms: { uTime: { value: 0 }, uDome: { value: SCENE === 'dome' ? 1 : 0 } },
+  uniforms: { uTime: { value: 0 }, uDome: { value: SCENE === 'dome' ? 1 : 0 }, uTop: { value: new THREE.Color(0) }, uBot: { value: new THREE.Color(0) }, uMix: { value: 0 }, uScape: { value: 0 }, uRise: { value: 0 } },
   vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `
-    varying vec3 vDir; uniform float uTime; uniform float uDome;
+    varying vec3 vDir; uniform float uTime; uniform float uDome; uniform vec3 uTop; uniform vec3 uBot; uniform float uMix; uniform float uScape; uniform float uRise;
     float h(vec3 p){ p = fract(p*0.3183099+.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float n(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
       return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
@@ -90,6 +91,45 @@ const skyMat = new THREE.ShaderMaterial({
       vec3 cen = (c + .5 + .35*(vec3(h(c+1.3),h(c+2.7),h(c+5.1))-.5))/scale; float dist = length(d - normalize(cen))*scale;
       float tw = .7 + .3*sin(uTime*2.0 + r*40.0); float b = smoothstep(.6, .0, dist) * tw;
       vec3 tint = mix(vec3(.75,.85,1.), vec3(1.,.85,.7), h(c+9.0)); return tint * b * (r-thr)/(1.-thr) * 3.0; }
+    // ---- scenery on the horizon (az = unit circle, so it never shows a seam)
+    float ridge(vec2 c, float f, float o){ return fbm(vec3(c*f, o)); }
+    float trees(float az, float n, float o){ float x = az/6.2831853*n; float i = floor(x), q = fract(x); float a = h(vec3(mod(i,n),o,3.)); float b = h(vec3(mod(i+1.,n),o,3.));
+      return max((1.-abs(q-.5)*2.)*(.45+.55*a), max((.5-q)*(.4+.6*a), (q-.5)*(.4+.6*b))); }
+    vec3 scape(vec3 v, vec3 e){
+      float az = atan(v.x, -v.z) + 3.14159265, y = v.y; vec2 c = vec2(cos(az), sin(az)); float up = uRise;
+      if (uScape < 1.5) { // sea, sun and a far coast
+        vec3 sun = normalize(vec3(.35,.17,-1.)); float sd = max(dot(v,sun),0.);
+        e += vec3(1.,.62,.25)*(pow(sd,900.)*3. + pow(sd,40.)*.45)*up;
+        float isl = ridge(c,3.,2.)*.13 - .035; if (y < isl*up && y > -.004) e = mix(vec3(.10,.22,.30), e, .35);
+        if (y < 0.) { float dist = 1./max(-y,.004); float w = n(vec3(v.xz*dist*2.2, uTime*.7))*.6 + n(vec3(v.xz*dist*6., uTime*1.3))*.4;
+          vec3 sea = mix(vec3(.02,.22,.34), vec3(.10,.55,.62), clamp(-y*3.,0.,1.)); sea += smoothstep(.62,.9,w)*vec3(.5,.55,.5); sea += vec3(1.,.6,.3)*pow(max(dot(normalize(v.xz),normalize(sun.xz)),0.),60.)*w*.9; e = mix(e, sea, up); }
+      } else if (uScape < 2.5) { // forest: three misty tree lines
+        for (int i=0;i<3;i++){ float k=float(i); float t = (ridge(c, 2.+k, k*7.)*.10 + trees(az, 150.-k*42., k)*(.07+.055*k) + .09-.045*k)*up; if (y < t) e = mix(vec3(.45,.62,.50), vec3(.025,.10,.045), (k+.6)/2.6)*(.85+.3*n(v*90.)); }
+      } else if (uScape < 3.5) { // snowy mountains under the moon
+        vec3 mo = normalize(vec3(-.5,.42,-1.)); e += vec3(.8,.88,1.)*(smoothstep(.9993,.9996,dot(v,mo)) + pow(max(dot(v,mo),0.),120.)*.22)*up;
+        for (int i=0;i<3;i++){ float k=float(i); float r = abs(ridge(c, 3.2+k*1.7, k*5.)-.5)*2.; float t = ((1.-r)*(.34-.09*k) - .07)*up; if (y < t) { float sn = smoothstep(.0,.05, y - t + .10 + .05*n(v*60.)); e = mix(vec3(.10,.14,.24)*(1.-k*.22), vec3(.62,.72,.90)*(1.-k*.15), sn); } }
+        float tr = (trees(az, 110., 9.)*.09 + .02)*up; if (y < tr) e = vec3(.012,.022,.035);
+      } else if (uScape < 4.5) { // city skyline: neon (cyberpunk) or warm wet windows (café, room)
+        float neon = uScape < 4.1 ? 1. : 0.;
+        for (int i=0;i<3;i++){ float k=float(i), N = 120.-k*36.; float x = az/6.2831853*N; float id = mod(floor(x),N), q = fract(x); float a = h(vec3(id,k*3.,1.));
+          float t = (.05 + a*a*(.34-.07*k) )*up; if (y < t && q > .04) { vec3 b = mix(vec3(.07,.05,.13), vec3(.012,.012,.028), k/2.); if (neon < .5) b = mix(vec3(.13,.15,.19), vec3(.03,.035,.05), k/2.);
+            vec2 g = vec2(q*5., y*(150.-k*30.)); vec2 gi = floor(g), gf = fract(g); float on = step(.62, h(vec3(gi, id+k*31.))) * step(.22,gf.x)*step(gf.x,.8)*step(.3,gf.y)*step(gf.y,.8);
+            float hu = h(vec3(id,k,8.)); vec3 lit = neon > .5 ? mix(vec3(1.,.15,.8), vec3(.1,.85,1.), step(.5,hu)) : mix(vec3(1.,.62,.28), vec3(1.,.82,.55), hu);
+            b += lit*on*(.35+.25*k); if (neon > .5 && t - y < .006) b += lit*1.3; e = b; } }
+      } else if (uScape < 5.5) { // japanese garden: one great snow-capped peak, hills and blossom trees
+        float da = abs(atan(v.x,-v.z)); float pk = (.34*exp(-da*2.6) - .02)*up; if (y < pk) e = mix(vec3(.42,.47,.66), vec3(.97,.95,1.), smoothstep(.0,.04, y - .20*up + .03*n(vec3(az*40.,1.,1.))));
+        for (int i=0;i<2;i++){ float k=float(i); float t = (ridge(c,2.5+k*2.,k*4.)*.13 - .01 + (k>.5 ? n(vec3(c*26.,3.))*.075 : 0.))*up; if (y < t) e = k < .5 ? vec3(.50,.60,.62) : mix(vec3(.78,.30,.44), vec3(1.,.66,.78), n(v*70.)); }
+      } else if (uScape < 6.5) { // royal: sunset, rolling hills and a palace
+        vec3 sun = normalize(vec3(-.25,.10,-1.)); float sd = max(dot(v,sun),0.); e += vec3(1.,.55,.2)*(pow(sd,1200.)*3.+pow(sd,25.)*.35)*up;
+        float t0 = (ridge(c,2.2,1.)*.12)*up; if (y < t0) e = vec3(.42,.26,.34);
+        float x = mod(az, 1.5707963) - .785; float ax = abs(x); float ta = .10*step(ax,.36) + .05*step(ax,.10); for (int j=0;j<3;j++){ float cx = float(j)*.17; float r = .035 + (j==0?.03:0.); float ddx = abs(ax-cx); if (ddx < r) ta = max(ta, .13 + (j==0?.06:0.) + sqrt(max(r*r-ddx*ddx,0.))*1.1); if (ddx < .003) ta = max(ta, .20+(j==0?.10:0.)); }
+        if (y < ta*up) { e = vec3(.17,.09,.14); vec2 g = fract(vec2(ax*46., y*60.)); if (y < .095*up && g.x>.32 && g.x<.68 && g.y>.25 && g.y<.8) e += vec3(1.,.66,.25)*.75; }
+        float t1 = (ridge(c,4.,6.)*.09 - .005)*up; if (y < t1) e = vec3(.09,.06,.08);
+      } else { // ancient: dunes, pyramids and torchlight under the stars
+        float x = mod(az, 2.0943951) - 1.05; float py = max(.25 - abs(x)*.62, .15 - abs(x-.42)*.62); if (y < py*up) e = x + (y-.1)*.4 > 0. ? vec3(.10,.055,.03) : vec3(.26,.15,.075);
+        float t1 = (ridge(c,3.,2.)*.11 - .01)*up; if (y < t1) e = mix(vec3(.10,.055,.03), vec3(.20,.11,.05), n(v*30.));
+      }
+      return e; }
     void main(){
       vec3 d = normalize(vDir);
       // slow sky rotation
@@ -103,6 +143,10 @@ const skyMat = new THREE.ShaderMaterial({
       col += smoothstep(.6,1., neb2) * vec3(.05,.25,.45) * .45;
       col += band * vec3(1.,.9,.8) * pow(neb2, 4.0) * .9;
       col += stars(d, 220.0, .965) + stars(d, 90.0, .985) * 1.5 + band*stars(d, 420.0, .93)*.7;
+      if (uMix > 0.) { // environment sky: gradient with soft drifting clouds
+        vec3 v = normalize(vDir); float k = smoothstep(-.08, .65, v.y);
+        vec3 e = mix(uBot, uTop, k); float cl = smoothstep(.5, .8, fbm(v*vec3(3.,6.,3.) + vec3(uTime*.01,0.,0.)));
+        e = mix(e, e*1.25 + .04, cl*.5); col = mix(col, e, uMix); if (uRise > 0.) col = scape(v, col); }
       gl_FragColor = vec4(col, 1.0);
     }`,
 });
@@ -110,6 +154,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 48, 32), skyMat);
 sky.renderOrder = -10;
 scene.add(sky);
 
+const skyBodies = []; // planets & rings: hidden under a daytime / cloudy sky
 function makePlanet(radius, pos, colA, colB) {
   const g = new THREE.Group();
   const mat = new THREE.ShaderMaterial({
@@ -135,7 +180,7 @@ function makePlanet(radius, pos, colA, colB) {
   g.add(body, atm);
   g.position.copy(pos);
   g.userData.mat = mat;
-  scene.add(g);
+  scene.add(g); skyBodies.push(g);
   return g;
 }
 
@@ -397,19 +442,54 @@ const job = { path: [], after: null, speed: 1.5 };
 function robotRoute(tx, tz) {
   const p = librarian.position;
   if (SCENE === 'dome') {
-    const r = 7.4, a0 = Math.atan2(p.x, p.z), a1 = Math.atan2(tx, tz);
-    let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-    const pts = [];
-    for (let i = 0; i <= 12; i++) { const a = a0 + da * i / 12; pts.push({ x: Math.sin(a) * r, z: Math.cos(a) * r }); }
+    // walk on the glowing ring (r = 7.4); in and out of the centre only along the diagonals,
+    // so the robot never goes through a table
+    const R = 7.4, IN = 3, pts = [];
+    const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+    const arc = (r, from, to) => { const d = wrap(to - from), n = Math.max(2, Math.ceil(Math.abs(d) * 4)); for (let i = 0; i <= n; i++) { const a = from + d * i / n; pts.push({ x: Math.sin(a) * r, z: Math.cos(a) * r }); } };
+    const diag = (a, towards) => { const base = Math.floor((a - Math.PI / 4) / (Math.PI / 2)); const c = [0, 1].map((k) => Math.PI / 4 + (base + k) * Math.PI / 2); return Math.abs(wrap(c[0] - towards)) <= Math.abs(wrap(c[1] - towards)) ? c[0] : c[1]; };
+    let a = Math.atan2(p.x, p.z); const b = Math.atan2(tx, tz);
+    const pIn = Math.hypot(p.x, p.z) < 4.4, tIn = Math.hypot(tx, tz) < 4.4;
+    if (pIn && tIn) { arc(IN, a, b); return [...pts, { x: tx, z: tz }]; }
+    if (pIn) { const g = diag(a, b); arc(IN, a, g); a = g; }
+    if (tIn) { const g = diag(b, a); arc(R, a, g); arc(IN, g, b); } else arc(R, a, b);
     return [...pts, { x: tx, z: tz }];
   }
-  // station: cross the hall in the clear gap between the two rows of aisle cases (z = -0.8),
-  // use free columns to go up and down, keep clear of the centre tables (|x| < 1.4)
+  // station: same open lane between the tables and the aisle cases -> straight there
+  const lane = (x) => Math.abs(x) >= 1.25 && Math.abs(x) < 4.95;
+  if (lane(p.x) && lane(tx) && Math.sign(p.x) === Math.sign(tx)) return [{ x: tx, z: tz }];
+  // otherwise cross the hall in the clear gap (z = -0.3) and use free columns to go up and down
   const clearX = (x) => (Math.abs(x) < 1.4 ? (x < 0 ? -1.4 : 1.4) : x);
   const ax = clearX(p.x), bx = clearX(tx);
-  return [{ x: ax, z: p.z }, { x: ax, z: -0.8 }, { x: bx, z: -0.8 }, { x: bx, z: tz }, { x: tx, z: tz }];
+  return [{ x: ax, z: p.z }, { x: ax, z: -0.3 }, { x: bx, z: -0.3 }, { x: bx, z: tz }, { x: tx, z: tz }];
 }
-function robotGo(points, after) { job.path = points.slice(); job.after = after; }
+function robotGo(points, after, speed = 2.1) { job.path = points.slice(); job.after = after; job.speed = speed; }
+let fetching = false;
+let attending = null; // chair index the librarian is looking after
+function goHome() { attending = null; librarian.userData.book.visible = false; robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; }); }
+const faceTo = (x, z) => { librarian.rotation.y = Math.atan2(x - librarian.position.x, z - librarian.position.z); };
+/** Where the librarian stands at the reader's table: beside it, in view, never in a bookcase. */
+function besideReader(c) {
+  const dx = -Math.sin(c.yaw), dz = -Math.cos(c.yaw), lx = -Math.cos(c.yaw), lz = Math.sin(c.yaw);
+  const at = (k) => ({ x: c.table.x - dx * .15 + lx * 1.35 * k, z: c.table.z - dz * .15 + lz * 1.35 * k, side: k > 0 ? 'left' : 'right' });
+  const l = at(1), r = at(-1);
+  if (SCENE === 'dome') return Math.hypot(l.x, l.z) > Math.hypot(r.x, r.z) ? l : r; // the ring side
+  return free(l.x, l.z) || !free(r.x, r.z) ? l : r;
+}
+/** The reader sat down: the librarian walks over, greets them, and the app starts the 5 steps. */
+function attendReader(i) {
+  if (!librarian) { post({ type: 'sit', chair: i, side: 'left' }); return; }
+  attending = i;
+  const c = chairs[i], to = besideReader(c);
+  say('Please make yourself comfortable – I am coming!', 5000);
+  robotGo(robotRoute(to.x, to.z), () => {
+    if (player.seated !== i) { if (attending === i) goHome(); return; }
+    faceTo(player.x, player.z);
+    gesture(librarian, 'Wave');
+    say('Hello! Welcome to the library.', 5000);
+    setTimeout(() => { if (player.seated === i && !fetching) post({ type: 'sit', chair: i, side: to.side }); }, 1100);
+  }, 2.6);
+}
 /** The book the librarian leaves on the reader's table. */
 let tableBook = null;
 function placeTableBook(c, colorHex) {
@@ -448,40 +528,26 @@ function fetchBook(i, colorHex) {
   }
   const spot = shelfSpots[i % Math.max(1, shelfSpots.length)] || { x: 0, z: 0 };
   if (colorHex) librarian.userData.book.material.color.set(colorHex);
-  showLine('Please have a seat – the librarian is fetching your book…');
+  fetching = true;
+  say('Certainly! I will bring it to your table.', 3500);
+  showLine('The librarian is fetching your book…');
   robotGo(robotRoute(spot.x, spot.z), () => {
     librarian.userData.book.visible = true;
     gesture(librarian, 'Yes');
     setTimeout(() => {
       const c = player.seated !== null ? chairs[player.seated] : null;
-      let fx, fz;
-      if (c) {
-        // stand at the end of the reader's table, beside them
-        const dx = c.table.x - c.seat.x, dz = c.table.z - c.seat.z, d = Math.hypot(dx, dz) || 1;
-        const px = dz / d, pz = -dx / d;
-        fx = c.seat.x + dx / d * .45 + px * .85; fz = c.seat.z + dz / d * .45 + pz * .85;
-      } else {
-        fx = player.x - Math.sin(player.yaw) * 1.1; fz = player.z - Math.cos(player.yaw) * 1.1;
-      }
-      robotGo(robotRoute(fx, fz), () => {
+      const to = c ? besideReader(c) : { x: player.x - Math.sin(player.yaw) * 1.1, z: player.z - Math.cos(player.yaw) * 1.1 };
+      robotGo(robotRoute(to.x, to.z), () => {
         const c2 = player.seated !== null ? chairs[player.seated] : null;
-        if (c2) {
-          librarian.rotation.y = Math.atan2(c2.table.x - librarian.position.x, c2.table.z - librarian.position.z);
-          librarian.userData.book.visible = false;
-          placeTableBook(c2, colorHex);
-          showLine('Here is your book on your table – happy reading!');
-        } else {
-          showLine('Here is your book!');
-        }
+        faceTo(player.x, player.z);
+        librarian.userData.book.visible = false;
+        if (c2) placeTableBook(c2, colorHex);
+        say(c2 ? 'Here is your book. Happy reading!' : 'Here is your book!', 5000);
         gesture(librarian, 'ThumbsUp');
-        setTimeout(() => {
-          librarian.userData.book.visible = false;
-          post({ type: 'fetched', index: i });
-          robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; });
-        }, 1800);
-      });
-    }, 700);
-  });
+        setTimeout(() => { fetching = false; post({ type: 'fetched', index: i }); setTimeout(() => { if (!fetching) goHome(); }, 2500); }, 1700);
+      }, 2.6);
+    }, 600);
+  }, 2.6);
 }
 /** Walk the reader's books to the counter and pack them (the app shows the parcel). */
 function packAtDesk() {
@@ -491,10 +557,24 @@ function packAtDesk() {
 }
 const home = { x: 0, z: 0, yaw: 0 };
 function showLine(text) { const h = document.getElementById('hint'); h.textContent = text; clearTimeout(showLine.t); showLine.t = setTimeout(() => (h.textContent = 'Drag to look · tap the floor to walk · tap a shelf to browse · tap a chair to sit'), 4000); }
+// ---- speech bubble above the librarian
+const bubble = document.getElementById('say');
+let sayT = 0;
+function say(text, ms = 4000) { if (!bubble || !librarian || MODE !== 'walk') return; bubble.textContent = String(text).slice(0, 160); bubble.dataset.on = '1'; clearTimeout(sayT); sayT = setTimeout(() => { bubble.dataset.on = ''; }, ms); }
+const sayPos = new THREE.Vector3();
+function placeBubble() {
+  if (!bubble) return;
+  sayPos.set(librarian.position.x, 2.0, librarian.position.z).project(camera);
+  const on = bubble.dataset.on === '1' && sayPos.z < 1 && Math.abs(sayPos.x) < 1.05;
+  bubble.style.opacity = on ? '1' : '0';
+  if (on) { bubble.style.left = `${Math.max(130, Math.min(innerWidth - 130, (sayPos.x * .5 + .5) * innerWidth))}px`; bubble.style.top = `${Math.max(56, (-sayPos.y * .5 + .5) * innerHeight)}px`; }
+}
 let lastRobotT = 0;
 function robotTick(t) {
   const dt = Math.min(.1, Math.max(0, t - lastRobotT)); lastRobotT = t;
-  if (!librarian || !job.path.length) return;
+  if (!librarian) return;
+  placeBubble();
+  if (!job.path.length) return;
   const p = librarian.position, q = job.path[0];
   const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
   if (d < .08) { job.path.shift(); if (!job.path.length && job.after) { const a = job.after; job.after = null; a(); } return; }
@@ -533,7 +613,7 @@ function buildStation() {
   box(W, .6, .4, frame, 0, .3, -D / 2); box(W, .5, .4, frame, 0, H - .25, -D / 2);
   for (let i = 0; i <= 8; i++) box(.14, H, .3, frame, -W / 2 + i * (W / 8), H / 2, -D / 2);
   box(W, .06, .1, frame, 0, H * .62, -D / 2);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshPhysicalMaterial({ color: 0x9fd8ff, transparent: true, opacity: .08, roughness: 0, metalness: 0, envMapIntensity: 1.5 }));
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshPhysicalMaterial({ color: 0x9fd8ff, transparent: true, depthWrite: false, opacity: .08, roughness: 0, metalness: 0, envMapIntensity: 1.5 }));
   glass.position.set(0, H / 2, -D / 2 + .05); scene.add(glass);
   colliders.push({ minX: -W, maxX: W, minZ: -D / 2 - 5, maxZ: -D / 2 + .4 });
   bounds = (x, z) => x > -W / 2 + .5 && x < W / 2 - .5 && z > -D / 2 + .6 && z < D / 2 - .5;
@@ -595,7 +675,7 @@ function buildDome() {
   const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.3, 128, 1, true), plaster);
   wallRing.material.side = THREE.DoubleSide; wallRing.position.y = .65; wallRing.receiveShadow = true; scene.add(wallRing);
   // glass dome + ribs
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, transparent: true, opacity: .07, roughness: 0, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 2 }));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, transparent: true, depthWrite: false, opacity: .07, roughness: 0, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 2 }));
   dome.position.y = 1.3; scene.add(dome);
   for (let i = 0; i < 16; i++) {
     const rib = new THREE.Mesh(new THREE.TorusGeometry(R, .06, 8, 96, Math.PI), metal);
@@ -654,7 +734,7 @@ function buildDome() {
   animated.push((t) => { if (!job.path.length) bot.userData.head.rotation.y = Math.sin(t * .5) * .6; });
   const ringed = makePlanet(14, new THREE.Vector3(-90, 55, -130), 0x9c7a4a, 0xbfa77c);
   const rings = new THREE.Mesh(new THREE.RingGeometry(18, 28, 128), new THREE.MeshBasicMaterial({ color: 0x9c8e74, transparent: true, opacity: .35, side: THREE.DoubleSide }));
-  rings.position.copy(ringed.position); rings.rotation.set(1.2, .3, 0); scene.add(rings);
+  rings.position.copy(ringed.position); rings.rotation.set(1.2, .3, 0); scene.add(rings); skyBodies.push(rings);
   animated.push((t) => { ringed.userData.mat.uniforms.uTime.value = t; });
   start = { x: 0, z: 11, yaw: 0 };
   views = [{ x: 0, z: 11, yaw: 0 }, { x: 6.5, z: 3, yaw: 1.1 }, { x: -4, z: -7, yaw: -2.6 }];
@@ -672,6 +752,95 @@ if (Q !== 'low') {
   scene.add(dust);
   animated.push((t) => { dust.position.y = Math.sin(t * .2) * .1; dust.rotation.y = t * .01; });
 }
+
+// ---------------------------------------------------------------- reading environments
+// The reader's chosen environment changes the whole library: sky, light, weather and particles.
+// out = weather beyond the glass, inn = gentle particles in the room.
+const ENV = {
+  space: { mix: 0, exp: 1, hemi: 0xffffff, lamp: 0x7dd3fc, li: 0 },
+  rainy_cafe: { sc: 4.2, top: 0x222c38, bot: 0x5d6b7a, mix: .95, exp: .9, hemi: 0xffd7ad, lamp: 0xffa95a, li: 14, out: 'rain', oc: 0xa9c4dd },
+  forest: { sc: 2, top: 0x4f9fd8, bot: 0xd6e8dc, mix: 1, exp: 1.02, hemi: 0xd4f5c0, lamp: 0xd9f99d, li: 7, inn: 'leaf', ic: 0x8fbf4d },
+  beach: { sc: 1, top: 0x1f7fcf, bot: 0xffdca6, mix: 1, exp: 1.12, hemi: 0xfff0d2, lamp: 0xffe2a8, li: 9, inn: 'mote', ic: 0xfff3c4 },
+  royal: { sc: 6, top: 0x4a4f94, bot: 0xf2b48c, mix: .95, exp: 1, hemi: 0xffdfae, lamp: 0xffc46b, li: 16, inn: 'mote', ic: 0xffd98a },
+  mountain_cabin: { sc: 3, top: 0x0c1836, bot: 0x3d5080, mix: .85, exp: .92, hemi: 0xffcf9e, lamp: 0xff7a2f, li: 24, flick: 1, out: 'snow', oc: 0xffffff },
+  japanese_garden: { sc: 5, top: 0x7fb4dc, bot: 0xffcadb, mix: 1, exp: 1.05, hemi: 0xffe6ee, lamp: 0xffc2d6, li: 8, inn: 'petal', ic: 0xffa9c6 },
+  cyberpunk: { sc: 4, top: 0x0d0322, bot: 0x5a1068, mix: .9, exp: .88, hemi: 0xc4a4ff, lamp: 0xff2fd0, lamp2: 0x22e0ff, li: 26, out: 'rain', oc: 0x66e6ff },
+  ancient: { sc: 7, top: 0x0d0a10, bot: 0x6b3a1c, mix: .72, exp: 1.05, hemi: 0xffc78a, lamp: 0xff9a3c, li: 22, flick: 1, inn: 'mote', ic: 0xffb866 },
+  personal_room: { sc: 4.2, top: 0x151a26, bot: 0x39405a, mix: .8, exp: .95, hemi: 0xffe2bd, lamp: 0xffd08a, li: 14 },
+};
+let envNow = 'space', envFrom = null, envTo = null, envK = 1, envBits = [];
+const hemis = []; scene.traverse((o) => { if (o.isHemisphereLight) hemis.push({ l: o, c: o.color.clone() }); });
+const suns = []; scene.traverse((o) => { if (o.isDirectionalLight) suns.push({ l: o, c: o.color.clone() }); });
+const baseExp = renderer.toneMappingExposure;
+// created dark up front so choosing an environment never recompiles the scene's materials
+const envLamps = MODE === 'walk' ? (SCENE === 'dome' ? [[0, 4.6, 5], [0, 4.6, -5]] : [[0, 3.8, 3.5], [0, 3.8, -4]]).map((q) => { const l = new THREE.PointLight(0xffffff, 0, 16, 1.6); l.position.set(...q); scene.add(l); return l; }) : [];
+function weather(kind, color, outside) {
+  const rain = kind === 'rain', heavy = Q === 'low' ? .35 : Q === 'med' ? .7 : 1;
+  const n = Math.round((outside ? (rain ? 5200 : 3200) : kind === 'mote' ? 420 : 420) * heavy);
+  const per = rain ? 2 : 1, pos = new Float32Array(n * per * 3), aux = new Float32Array(n * per * 2);
+  const dome = SCENE === 'dome', H = outside ? (dome ? 24 : 13) : (dome ? 9 : 4.8);
+  for (let i = 0; i < n; i++) {
+    let x, z;
+    if (outside && dome) { const a = Math.random() * 6.283, r = 3 + Math.random() * 30; x = Math.sin(a) * r; z = Math.cos(a) * r; }
+    else if (outside) { x = (Math.random() - .5) * 44; z = -10.8 - Math.random() * 18; }
+    else if (dome) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 11.5; x = Math.sin(a) * r; z = Math.cos(a) * r; }
+    else { x = (Math.random() - .5) * 24; z = (Math.random() - .5) * 18; }
+    const y = Math.random() * H, sd = Math.random();
+    for (let k = 0; k < per; k++) { const j = i * per + k; pos.set([x, y, z], j * 3); aux.set([sd, k], j * 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aux', new THREE.BufferAttribute(aux, 2));
+  const speed = { rain: 13, snow: 1.1, leaf: .55, petal: .5, mote: -.07 }[kind], sway = { rain: 0, snow: .5, leaf: .7, petal: .8, mote: .35 }[kind], size = { rain: 1, snow: 70, leaf: 95, petal: 85, mote: 26 }[kind];
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: kind === 'mote' || rain ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(color) }, uA: { value: 0 }, uPx: { value: renderer.getPixelRatio() * innerHeight / 900 } },
+    vertexShader: `attribute vec2 aux; uniform float uT; uniform float uPx; varying float vS;
+      void main(){ vS = aux.x; vec3 p = position; float sp = ${speed.toFixed(2)} * (.7 + .6*aux.x);
+        p.y = mod(p.y - uT*sp, ${H.toFixed(1)}) ${rain ? '+ aux.y*.8' : ''} ${outside && !dome ? '- 4.' : ''};
+        p.x += sin(uT*(.5+aux.x) + aux.x*40.) * ${sway.toFixed(2)}; p.z += cos(uT*(.4+aux.x) + aux.x*70.) * ${sway.toFixed(2)};
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+        ${outside && dome ? 'if (length(vec3(p.x, p.y - 1.3, p.z)) < 15.3) gl_Position = vec4(2., 2., 2., 1.);' : ''}
+        ${rain ? '' : `gl_PointSize = clamp(${size.toFixed(1)} * uPx * (.6+.8*aux.x) / max(gl_Position.w, .6), 1.5, 26.);`} }`,
+    fragmentShader: `uniform vec3 uC; uniform float uA; uniform float uT; varying float vS;
+      void main(){ ${rain ? 'gl_FragColor = vec4(uC, uA*.6);' : kind === 'leaf' || kind === 'petal'
+        ? 'float a = uT*(1.+vS) + vS*30.; vec2 q = gl_PointCoord - .5; q = vec2(q.x*cos(a)-q.y*sin(a), q.x*sin(a)+q.y*cos(a)); float d = length(q*vec2(1., 2.1)); if (d > .46) discard; gl_FragColor = vec4(uC*(.75+.5*vS), uA*.95);'
+        : `float d = length(gl_PointCoord - .5); gl_FragColor = vec4(uC, uA * smoothstep(.5, .1, d) * ${kind === 'mote' ? '(.35 + .35*sin(uT*1.5 + vS*50.))' : '.9'});`} }`,
+  });
+  const o = rain ? new THREE.LineSegments(g, mat) : new THREE.Points(g, mat);
+  o.frustumCulled = false; o.renderOrder = 3; o.userData.t0 = Math.random() * 100; scene.add(o); return o;
+}
+function setEnvironment(id) {
+  const e = ENV[id]; if (!e || MODE !== 'walk' || id === envNow) return;
+  const u = skyMat.uniforms;
+  envFrom = { top: u.uTop.value.clone(), bot: u.uBot.value.clone(), mix: u.uMix.value, exp: renderer.toneMappingExposure, hemi: hemis.map((h) => h.l.color.clone()), sun: suns.map((h) => h.l.color.clone()), sc: u.uScape.value, rise: u.uRise.value, li: envLamps.map((l) => l.userData.i || 0), lc: envLamps.map((l) => l.color.clone()) };
+  if (u.uMix.value < .02 && e.top !== undefined) { envFrom.top.set(e.top); envFrom.bot.set(e.bot); }
+  envNow = id; envTo = e; envK = 0;
+  envBits.forEach((b) => { b.userData.dying = true; });
+  if (e.out) envBits.push(weather(e.out, e.oc, true));
+  if (e.inn) envBits.push(weather(e.inn, e.ic, false));
+}
+let envLast = 0;
+animated.push((t) => {
+  const dt = Math.min(.1, Math.max(0, t - envLast)); envLast = t;
+  if (envTo && envK < 1) {
+    envK = Math.min(1, envK + dt / 2.6); const k = envK * envK * (3 - 2 * envK), u = skyMat.uniforms, e = envTo, c = new THREE.Color();
+    if (e.top !== undefined) { u.uTop.value.copy(envFrom.top).lerp(c.set(e.top), k); u.uBot.value.copy(envFrom.bot).lerp(c.set(e.bot), k); }
+    u.uMix.value = envFrom.mix + (e.mix - envFrom.mix) * k;
+    renderer.toneMappingExposure = envFrom.exp + (baseExp * e.exp - envFrom.exp) * k;
+    hemis.forEach((h, i) => { h.l.color.copy(envFrom.hemi[i]).lerp(e.mix ? c.set(e.hemi) : c.copy(h.c), k); });
+    suns.forEach((h, i) => { h.l.color.copy(envFrom.sun[i]).lerp(e.mix ? c.set(e.hemi) : c.copy(h.c), k); });
+    // the old scenery sinks, then the new one rises
+    const rise = envFrom.rise * Math.max(0, 1 - k * 2.5);
+    if (envFrom.sc && rise > 0) { u.uScape.value = envFrom.sc; u.uRise.value = rise; } else { u.uScape.value = e.sc || 0; u.uRise.value = e.sc ? (envFrom.rise > 0 ? Math.max(0, (k - .4) / .6) : k) : 0; }
+    envLamps.forEach((l, i) => { l.color.copy(envFrom.lc[i]).lerp(c.set(i && e.lamp2 ? e.lamp2 : e.lamp), k); l.userData.i = envFrom.li[i] + (e.li - envFrom.li[i]) * k; });
+    skyBodies.forEach((b) => { b.visible = u.uMix.value < .45; });
+  }
+  envLamps.forEach((l, i) => { l.intensity = (l.userData.i || 0) * (envTo && envTo.flick ? .82 + .12 * Math.sin(t * 9 + i * 2) + .08 * Math.sin(t * 23 + i) : 1); });
+  for (let i = envBits.length - 1; i >= 0; i--) {
+    const b = envBits[i], u = b.material.uniforms; u.uT.value = t + b.userData.t0;
+    u.uA.value = Math.max(0, Math.min(1, u.uA.value + (b.userData.dying ? -dt : dt) / 1.8));
+    if (b.userData.dying && u.uA.value <= 0) { scene.remove(b); b.geometry.dispose(); b.material.dispose(); envBits.splice(i, 1); }
+  }
+});
 
 // ---------------------------------------------------------------- post-processing
 let composer = null;
@@ -737,7 +906,7 @@ function sit(i, quiet) {
   player.seated = i; player.target = null;
   player.x = c.seat.x; player.z = c.seat.z; player.yaw = c.yaw; player.pitch = -.32;
   document.getElementById('stand').style.display = 'block';
-  if (!quiet) post({ type: 'sit', chair: i });
+  if (!quiet && !fetching) attendReader(i);
 }
 function stand() {
   if (player.seated === null) return;
@@ -746,6 +915,7 @@ function stand() {
   if (tableBook) tableBook.visible = false;
   player.x = c.seat.x + Math.sin(c.yaw) * .7; player.z = c.seat.z + Math.cos(c.yaw) * .7;
   document.getElementById('stand').style.display = 'none';
+  if (librarian && attending !== null && !fetching) goHome();
   post({ type: 'stand' });
 }
 document.getElementById('stand').onclick = stand;
@@ -888,6 +1058,9 @@ function handleApp(d) {
   if (d.bvStand) stand();
   if (d.bvFetch !== undefined) fetchBook(d.bvFetch, d.color);
   if (d.bvPack) packAtDesk();
+  if (d.bvEnv !== undefined) setEnvironment(d.bvEnv);
+  if (d.bvSay) say(d.bvSay, 6000);
+  if (d.bvHome && librarian && !fetching) { say('Call me whenever you need me.', 3500); goHome(); }
   if (d.bvPeers) setPeers(d.bvPeers);
 }
 addEventListener('message', (e) => { if (e.origin === location.origin) handleApp(e.data); });
@@ -898,6 +1071,8 @@ window.bvSetPeers = (json) => { try { setPeers(JSON.parse(json)); } catch (_) {}
 window.bvRobotAt = () => librarian ? [+librarian.position.x.toFixed(2), +librarian.position.z.toFixed(2), librarian.userData.book.visible] : null;
 window.bvSetBooks = (json) => { try { setBooks(JSON.parse(json)); } catch (_) {} };
 window.bvStand = stand;
+window.bvSit = (i) => { const c = chairs[i | 0]; if (c) sit(i | 0); };
+window.bvState = () => ({ seated: player.seated, robot: window.bvRobotAt(), walking: job.path.length > 0, fetching, env: envNow, book: !!(tableBook && tableBook.visible) });
 window.bvShelfCount = () => shelfCount;
 
 // ---------------------------------------------------------------- loop
