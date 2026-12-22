@@ -15,6 +15,7 @@ import 'core/theme/active_theme.dart';
 import 'core/theme/theme_background.dart';
 import 'core/animations/ambient_3d.dart';
 import 'core/animations/immersive.dart';
+import 'core/widgets/key_nav.dart';
 import 'core/animations/game_fx.dart';
 import 'core/animations/space_fx.dart';
 import 'core/services/web_head/web_head.dart';
@@ -157,7 +158,7 @@ class BookVerseApp extends ConsumerWidget {
                         // living 3D particles & tumbling books behind every page
                         // Robot World paints its own sky – skip the ambient layer there to save GPU
                         if (cfg.feature('ambient_motion') && variantId != 'robot_world') Positioned.fill(child: ValueListenableBuilder<int>(valueListenable: immersive3d, builder: (_, n, _) => n > 0 ? const SizedBox() : const Ambient3D())),
-                        Positioned.fill(child: KeyedSubtree(key: ValueKey('theme-$textsSig-${spec.id}-${spec.primary}-${spec.secondary}-${spec.accent}-${spec.radius}-${spec.displayFont}-${spec.bodyFont}'), child: child ?? const SizedBox())),
+                        Positioned.fill(child: KeyedSubtree(key: ValueKey('theme-$textsSig-${spec.id}-${spec.primary}-${spec.secondary}-${spec.accent}-${spec.radius}-${spec.displayFont}-${spec.bodyFont}'), child: KeyNav(child: child ?? const SizedBox()))),
                       ]),
                       ),
                       ));

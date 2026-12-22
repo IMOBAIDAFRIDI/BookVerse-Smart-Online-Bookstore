@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 
+import '../../../core/widgets/key_nav.dart';
 import '../../../core/animations/motion.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -315,7 +316,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AmbienceScope(child: _build(context));
+  Widget build(BuildContext context) => AmbienceScope(child: ReaderKeys(onNext: () => _goTo(_page + 1), onPrevious: () => _goTo(_page - 1), onMenu: _menu, child: _build(context)));
 
   Widget _build(BuildContext context) {
     if (_uri != null && _pc != null && widget.librarian && !_menuShown) {

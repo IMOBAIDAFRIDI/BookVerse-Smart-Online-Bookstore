@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/router/route_cover.dart';
 import '../../../core/web/splash.dart';
+import '../../../core/widgets/key_nav.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../../core/animations/immersive.dart';
@@ -253,6 +254,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
 
   void _onMessage(Map<String, dynamic> m) {
     if (!mounted || !_alive) return;
+    if (m['key'] == true) KeyNav.active.value = true; // the dialog that follows starts on its first choice
     final t = m['type'];
     if ((t == 'shelf' || t == 'sit' || t == 'librarian') && _covered) return;
     switch (t) {

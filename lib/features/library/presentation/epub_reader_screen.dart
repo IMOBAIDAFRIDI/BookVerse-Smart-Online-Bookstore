@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/key_nav.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
@@ -65,6 +66,7 @@ class _EpubReaderState extends ConsumerState<EpubReaderScreen> {
   }
 
   void _go(int i) {
+    if (_book == null) return;
     final b = _book!;
     setState(() => _chapter = i.clamp(0, b.chapters.length - 1));
     ref.read(sharedPrefsProvider).setInt(_posKey, _chapter);
@@ -90,7 +92,7 @@ class _EpubReaderState extends ConsumerState<EpubReaderScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AmbienceScope(child: _build(context));
+  Widget build(BuildContext context) => AmbienceScope(child: ReaderKeys(onNext: () => _go(_chapter + 1), onPrevious: () => _go(_chapter - 1), onMenu: _menu, child: _build(context)));
 
   Widget _build(BuildContext context) {
     final b = _book;

@@ -109,6 +109,9 @@ class _FreeReaderScreenState extends ConsumerState<FreeReaderScreen> {
       autofocus: true,
       onKeyEvent: (e) {
         if (e is! KeyDownEvent) return;
+        if (!_focus.hasPrimaryFocus) return;
+        if (e.logicalKey == LogicalKeyboardKey.enter) _menu();
+        if (e.logicalKey == LogicalKeyboardKey.escape && Navigator.canPop(context)) Navigator.maybePop(context);
         if (e.logicalKey == LogicalKeyboardKey.arrowRight || e.logicalKey == LogicalKeyboardKey.pageDown) _go(_page + 1);
         if (e.logicalKey == LogicalKeyboardKey.arrowLeft || e.logicalKey == LogicalKeyboardKey.pageUp) _go(_page - 1);
       },

@@ -150,6 +150,10 @@ class _UniverseViewState extends State<UniverseView> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.interactive && _frame.style.pointerEvents != 'none') {
+      // a dialog opened above the library: the keyboard belongs to the app now
+      (web.document.querySelector('flutter-view') as web.HTMLElement?)?.focus(web.FocusOptions(preventScroll: true));
+    }
     _frame.style.pointerEvents = widget.interactive ? 'auto' : 'none';
     return HtmlElementView(viewType: _type);
   }

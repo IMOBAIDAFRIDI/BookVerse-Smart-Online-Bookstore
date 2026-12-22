@@ -33,7 +33,9 @@ let Q = P.get('q') || (store && store.getItem('bv_lib_q3')) || 'med';
 if (MODE === 'capture') Q = 'high';
 if (!['low', 'med', 'high'].includes(Q)) Q = 'med';
 
+let byKey = false; // the last thing the reader used was the keyboard
 const post = (msg) => {
+  if (byKey) msg = { ...msg, key: true };
   try {
     if (window.BV && window.BV.postMessage) window.BV.postMessage(JSON.stringify(msg));
     else if (window.parent !== window) window.parent.postMessage({ bv: 1, ...msg }, '*');
@@ -592,7 +594,9 @@ function packAtDesk() {
   robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; gesture(librarian, 'Yes'); post({ type: 'atDesk' }); });
 }
 const home = { x: 0, z: 0, yaw: 0 };
-function showLine(text) { const h = document.getElementById('hint'); h.textContent = text; clearTimeout(showLine.t); showLine.t = setTimeout(() => (h.textContent = 'Drag to look · tap the floor to walk · tap a shelf to browse · tap a chair to sit'), 4000); }
+const HINT = matchMedia('(pointer: coarse)').matches || P.get('touch') === '1' ? 'Joystick to walk · drag to look · button to sit or open' : 'Arrow keys to walk · Enter to sit or open · Esc to stand up · or use the mouse';
+if (MODE === 'walk') document.getElementById('hint').textContent = HINT;
+function showLine(text) { const h = document.getElementById('hint'); h.textContent = text; clearTimeout(showLine.t); showLine.t = setTimeout(() => (h.textContent = HINT), 4000); }
 // ---- speech bubble above the librarian
 const bubble = document.getElementById('say');
 let sayT = 0;
@@ -942,6 +946,7 @@ setupComposer();
 // ---------------------------------------------------------------- player / camera
 const player = { x: start.x, z: start.z, yaw: start.yaw, pitch: -0.04, eye: 1.62, seated: null, target: null, after: null };
 const keys = new Set();
+let paused = false; // another page covers the library
 // ---- the reader's own robot (third-person) and other readers in this library
 const PALETTE = [0x6c4cf5, 0xe53935, 0x43a047, 0xfb8c00, 0x00acc1, 0x8d6e63, 0xf5f5f5, 0xd81b60];
 const myColor = PALETTE[Math.max(0, Math.min(7, parseInt(P.get('color') || '0', 10) || 0))];
@@ -1046,8 +1051,78 @@ function callLibrarian(extra) { if (player.seated !== null && !fetching) attendR
 const callBtn = document.getElementById('call');
 callBtn.onclick = () => callLibrarian();
 animated.push(() => { callBtn.style.display = attending === null && !fetching ? '' : 'none'; });
-addEventListener('keydown', (e) => { keys.add(e.code); if (player.seated !== null && /Arrow|Key[WASD]/.test(e.code)) stand(); });
-addEventListener('keyup', (e) => keys.delete(e.code));
+// ---------------------------------------------------------------- keyboard, joystick and the action button
+// Arrows / WASD walk, Enter does the obvious next thing, Esc stands up. The website passes keys on
+// to this page while it is on top (window.bvKey), so nobody has to click into the 3D view first.
+const MOVE = /^(Arrow(Up|Down|Left|Right)|Key[WASD]|ShiftLeft)$/;
+const covered = () => { try { return !!window.frameElement && (window.frameElement.style.pointerEvents === 'none' || paused); } catch (_) { return false; } };
+window.bvKey = (type, code, repeat) => {
+  if (MODE !== 'walk' || !loaded || covered()) return false;
+  if (type === 'up') { keys.delete(code); return false; }
+  if (MOVE.test(code)) { byKey = true; keys.add(code); return true; }
+  if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { if (!repeat) { byKey = true; act(); } return true; }
+  if (code === 'Escape' && player.seated !== null) { byKey = true; stand(); return true; }
+  return false;
+};
+addEventListener('keydown', (e) => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (window.bvKey('down', e.code, e.repeat)) e.preventDefault(); });
+addEventListener('keyup', (e) => window.bvKey('up', e.code));
+addEventListener('blur', () => keys.clear());
+addEventListener('pointerdown', () => { byKey = false; }, true);
+const joy = { x: 0, y: 0 };
+const TOUCH = MODE === 'walk' && (matchMedia('(pointer: coarse)').matches || P.get('touch') === '1');
+if (TOUCH) {
+  document.body.classList.add('touch');
+  const base = document.getElementById('joy'), knob = base.firstElementChild; let id = null;
+  const move = (e) => { const r = base.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * .8), y = (e.clientY - r.top - R) / (R * .8); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = Math.abs(x) < .16 ? 0 : x; joy.y = Math.abs(y) < .16 ? 0 : y; knob.style.transform = `translate(${x * R * .55}px, ${y * R * .55}px)`; };
+  const end = (e) => { if (e.pointerId !== id) return; id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+  base.addEventListener('pointerdown', (e) => { id = e.pointerId; base.setPointerCapture(id); move(e); e.preventDefault(); });
+  base.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+  base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end); base.addEventListener('lostpointercapture', end);
+}
+/** What Enter (or the action button) would do right now. */
+let near = null;
+function lookAround() {
+  if (player.seated !== null) return attending === null && !fetching ? { kind: 'call', label: 'Call the librarian' } : null;
+  let best = null, bs = 1e9;
+  const see = (kind, index, x, z, reach, label) => {
+    const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz); if (d > reach) return;
+    const ahead = d < .3 ? 1 : (-Math.sin(player.yaw) * dx - Math.cos(player.yaw) * dz) / d, s = d - ahead * .9;
+    if (ahead > -.35 && s < bs) { bs = s; best = { kind, index, x, z, label }; }
+  };
+  chairs.forEach((c, i) => { if (!c.taken) see('chair', i, c.seat.x, c.seat.z, 2.1, 'Sit here'); });
+  shelfSpots.forEach((s, i) => { if (s) see('shelf', i, s.x, s.z, 1.7, 'Open this shelf'); });
+  if (librarian) see('librarian', 0, librarian.position.x, librarian.position.z, 2.6, 'Talk to the librarian');
+  return best || { kind: 'seat', label: 'Take me to a free seat' };
+}
+function act() {
+  if (player.after && player.target) return; // already on the way
+  const n = lookAround(); if (!n) return;
+  if (n.kind === 'call') callLibrarian();
+  else if (n.kind === 'chair') walkToChair(n.index);
+  else if (n.kind === 'seat') { const i = nearestChair(); if (i >= 0) walkToChair(i); }
+  else if (n.kind === 'shelf') post({ type: 'shelf', index: n.index });
+  else if (n.kind === 'librarian') { gesture(librarian, 'Wave'); post({ type: 'librarian' }); }
+}
+const actBtn = document.getElementById('act');
+actBtn.onclick = () => act();
+const ring = new THREE.Mesh(new THREE.TorusGeometry(.42, .025, 8, 40), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: .9 }));
+ring.rotation.x = Math.PI / 2; ring.visible = false; if (MODE === 'walk') scene.add(ring);
+let usedKeys = false, lastLook = -1;
+animated.push((t) => {
+  if (MODE !== 'walk') return;
+  if (keys.size && covered()) keys.clear(); // a dialog opened while a key was held
+  usedKeys ||= byKey; // the prompt appears once the reader touches the keyboard (or always on phones)
+  if (t - lastLook > .12) {
+    lastLook = t; near = lookAround();
+    const on = (TOUCH || usedKeys) && near && !(player.target && player.after) && !(near.kind === 'call' && !byKey);
+    actBtn.style.display = on ? 'block' : 'none';
+    if (on) { const s = (TOUCH ? '' : '⏎ ') + near.label; if (actBtn.textContent !== s) actBtn.textContent = s; }
+    ring.visible = !!(on && near.x !== undefined);
+    if (ring.visible) ring.position.set(near.x, .03, near.z);
+  }
+  if (ring.visible) ring.scale.setScalar(1 + .08 * Math.sin(t * 5));
+  document.body.classList.toggle('seated', player.seated !== null);
+});
 
 // pointer: drag to look, tap to act
 const ray = new THREE.Raycaster();
@@ -1088,7 +1163,7 @@ function tap(e) {
   if (player.seated !== null) { // the reader stays seated; the librarian does the walking
     if (d.kind === 'shelf') post({ type: 'shelf', index: d.index, seated: true });
     else if (d.kind === 'librarian') callLibrarian();
-    else if (d.kind === 'floor') showLine('Stay seated – the librarian brings you everything. Press "Stand up" to walk.');
+    else if (d.kind === 'floor') showLine('Stay seated – the librarian brings you everything. Press "Stand up" (Esc) to walk.');
     return;
   }
   if (d.kind === 'chair' && chairs[d.index].taken) { showLine('Someone is reading here – please choose a free chair'); return; }
@@ -1223,7 +1298,7 @@ window.bvShelfCount = () => shelfCount;
 const clock = new THREE.Clock();
 if (MODE === 'pano') startPanoViewer();
 renderer.shadowMap.autoUpdate = MODE !== 'walk';
-let frameNo = 0, paused = false;
+let frameNo = 0, going = false, push = 1;
 function frame() {
   if (paused) { setTimeout(() => requestAnimationFrame(frame), 120); return; } // another page covers the library
   if (frameNo++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
@@ -1234,10 +1309,15 @@ function frame() {
   for (let i = people.length - 1; i >= 0; i--) { const g = people[i]; if (!g.parent) people.splice(i, 1); else g.userData.person.update(dt, t); }
   if (MODE === 'walk' && player.seated === null) {
     let fx = 0, fz = 0;
-    const fw = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-    const st = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
-    player.yaw -= ((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)) * 1.9 * dt;
-    if (fw || st) { player.target = null; fx = -Math.sin(player.yaw) * fw + Math.cos(player.yaw) * st; fz = -Math.cos(player.yaw) * fw - Math.sin(player.yaw) * st; }
+    const fw = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - joy.y;
+    // left / right walk to that side while the view swings round, so one hand is enough to go anywhere
+    const turn = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0) + joy.x;
+    const st = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + turn * .55;
+    player.yaw -= turn * 1.5 * dt;
+    push = Math.min(1, Math.hypot(fw, st));
+    if (fw || st) {
+      if (attending !== null && !fetching && librarian) goHome(); // changed their mind on the way to the chair
+      player.after = null; player.target = null; fx = -Math.sin(player.yaw) * fw + Math.cos(player.yaw) * st; fz = -Math.cos(player.yaw) * fw - Math.sin(player.yaw) * st; }
     else if (player.target) {
       const tg = player.target, way = tg.pts && tg.pts.length ? tg.pts[0] : tg;
       const dx = way.x - player.x, dz = way.z - player.z, d = Math.hypot(dx, dz);
@@ -1251,8 +1331,9 @@ function frame() {
         player.yaw += Math.max(-3 * dt, Math.min(3 * dt, diff));
       }
     }
+    going = !!(fx || fz);
     if (fx || fz) {
-      const sp = (keys.has('ShiftLeft') ? 3.4 : player.target ? (HUMANS ? 2.1 : 2.5) : 1.9) * dt, l = Math.hypot(fx, fz);
+      const sp = (keys.has('ShiftLeft') ? 3.4 : player.target ? (HUMANS ? 2.1 : 2.5) : 1.9) * dt * (player.target ? 1 : push), l = Math.hypot(fx, fz);
       const nx = player.x + fx / l * sp, nz = player.z + fz / l * sp;
       const force = player.target && player.target.force && !(player.target.pts && player.target.pts.length) && (player.target.ghost || Math.hypot(player.target.x - player.x, player.target.z - player.z) < 1.2);
       if (force || free(nx, player.z)) player.x = nx;
@@ -1260,8 +1341,12 @@ function frame() {
       player.bob = (player.bob || 0) + sp * 5.5;
     }
   }
+  if (MODE === 'walk' && player.seated !== null) { // seated: the arrows (or the joystick) look around
+    player.yaw -= ((keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0)) * 1.2 * dt;
+    player.pitch = Math.max(-.7, Math.min(.35, player.pitch + ((keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0)) * .7 * dt));
+  }
   if (me) {
-    const moving = !!(player.target || keys.size);
+    const moving = !!(player.target || going);
     me.userData.walking = moving && player.seated === null;
     me.userData.seated = player.seated !== null;
     me.userData.reading = player.seated !== null && !!(tableBook && tableBook.visible);

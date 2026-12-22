@@ -2,6 +2,21 @@
 <html>
 <head>
   <script>
+    // While a 3D library is on top (no dialog, no text box), the arrow keys, Enter and Esc belong to
+    // it. Registered before anything else so the page underneath does not scroll or react too.
+    ['keydown', 'keyup'].forEach(function (type) {
+      window.addEventListener(type, function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+        var f = document.querySelector('iframe[src*="/universe/index.html"]'); if (!f || f.style.pointerEvents === 'none') return;
+        try {
+          if (getComputedStyle(f).visibility === 'hidden' || !f.contentWindow.bvKey) return;
+          if (f.contentWindow.bvKey(type === 'keyup' ? 'up' : 'down', e.code, e.repeat)) { e.preventDefault(); e.stopImmediatePropagation(); }
+        } catch (_) {}
+      }, true);
+    });
+  </script>
+  <script>
     // Version-aware clean-up: only when this browser last ran a DIFFERENT build are old service
     // workers / caches from earlier versions removed (reload once). Normal visits touch nothing.
     (function () {
