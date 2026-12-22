@@ -171,7 +171,7 @@ class _StepState extends ConsumerState<_Step> with _Voice<_Step> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     alignment: widget.alignment,
-    icon: const Icon(Icons.smart_toy_rounded, size: 36),
+    icon: const Center(child: LibrarianFace()),
     title: Text(widget.title),
     content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final (i, e) in widget.options.entries.indexed)
@@ -225,7 +225,7 @@ class _BookStepState extends ConsumerState<_BookStep> with _Voice<_BookStep> {
     final last = lib.where((e) => e.percent > 0 && e.percent < 100).firstOrNull;
     final results = _q.isEmpty ? null : ref.watch(searchResultsProvider(SearchFilters(query: _q)));
     return AlertDialog(
-      icon: const Icon(Icons.smart_toy_rounded, size: 36),
+      icon: const Center(child: LibrarianFace()),
       title: Text(bvT('Excellent choice! What would you like to read today?')),
       content: SizedBox(
         width: 520,
@@ -342,7 +342,7 @@ class _StoreStepState extends ConsumerState<_StoreStep> with _Voice<_StoreStep> 
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        icon: const Icon(Icons.smart_toy_rounded, size: 36),
+        icon: const Center(child: LibrarianFace()),
         title: Text(bvT('Which library would you like to read in?')),
         content: SizedBox(
           width: 560,
@@ -547,7 +547,7 @@ class _LibraryBookStepState extends ConsumerState<_LibraryBookStep> with _Voice<
     final shown = _recs ?? books;
     return AlertDialog(
       alignment: widget.alignment,
-      icon: const Icon(Icons.smart_toy_rounded, size: 36),
+      icon: const Center(child: LibrarianFace()),
       title: Text(_recs != null
           ? bvT('Recommended for you')
           : _cat == null
@@ -770,7 +770,7 @@ class _SceneStepState extends ConsumerState<_SceneStep> with _Voice<_SceneStep> 
     final cam = ref.watch(cameraMoodAvailableProvider);
     return AlertDialog(
       alignment: widget.alignment,
-      icon: const Icon(Icons.smart_toy_rounded, size: 36),
+      icon: const Center(child: LibrarianFace()),
       title: Text(bvT('Wonderful! What kind of environment would you like to read in?')),
       content: SizedBox(
         width: 640,

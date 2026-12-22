@@ -17,6 +17,20 @@ import '../../cart/data/cart_repository.dart';
 import '../../catalog/domain/book.dart';
 import 'reading_scenes.dart';
 
+// ---------------------------------------------------------------- who the librarian is
+/// Admin → Libraries: real people (default) or robots.
+bool librariansAreRobots(WidgetRef ref) => ref.watch(configProvider).design['library_people'] == 'robot';
+
+/// The librarian's face in dialogs: a portrait, or the robot icon when the admin chose robots.
+class LibrarianFace extends ConsumerWidget {
+  const LibrarianFace({super.key, this.size = 56});
+  final double size;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => librariansAreRobots(ref)
+      ? Icon(Icons.smart_toy_rounded, size: size * .65)
+      : ClipOval(child: Image.asset('assets/images/librarian.webp', width: size, height: size, fit: BoxFit.cover, semanticLabel: 'Librarian'));
+}
+
 // ---------------------------------------------------------------- environments chosen by the admin
 /// The reading environments readers may use (Admin → Community & reading). Default: all ten.
 List<ReadingScene> enabledScenes(WidgetRef ref) {
@@ -257,7 +271,7 @@ class _ReadingMenuState extends ConsumerState<_ReadingMenu> {
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const CircleAvatar(child: Icon(Icons.smart_toy_rounded)),
+              const LibrarianFace(size: 40),
               const SizedBox(width: 12),
               Expanded(child: Text(bvT('Would you like to read yourself, or shall I read it for you?'), style: Theme.of(context).textTheme.titleMedium)),
             ]),

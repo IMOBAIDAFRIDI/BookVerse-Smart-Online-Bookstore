@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/web/splash.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
+import '../../../core/config/site_config.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../auth/data/auth_repository.dart' show isAdminProvider;
@@ -16,7 +17,7 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/book.dart';
 import '../../home/presentation/librarian_flow.dart';
 import '../../library/data/library_repository.dart';
-import '../../library/presentation/reading_companion.dart' show ambienceProvider;
+import '../../library/presentation/reading_companion.dart' show LibrarianFace, ambienceProvider, librariansAreRobots;
 import '../../library/presentation/reading_scenes.dart';
 import 'embed/universe_view.dart';
 import 'library_counter.dart';
@@ -84,6 +85,16 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
       'color': _colorIndex, 'emoji': 0, 't': DateTime.now().millisecondsSinceEpoch,
       'name': (name.isEmpty ? 'Reader' : name).substring(0, math.min(14, name.isEmpty ? 6 : name.length)),
     }).catchError((_) {});
+  }
+
+  /// The person who represents this reader, following their avatar (hijab, kurta, hair…).
+  String get _person {
+    final a = AvatarSpec.fromMap(ref.read(myProfileProvider).value?['avatar'] as Map?);
+    if (a.hair == 'hijab') return 'hijab';
+    if (a.hair == 'long' || a.hair == 'bun') return 'woman';
+    if (a.outfit == 'kurta') return 'kurta';
+    if (a.outfit == 'suit') return 'man_b';
+    return 'man_a';
   }
 
   int get _colorIndex {
@@ -253,7 +264,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   Widget build(BuildContext context) {
     ref.watch(allBooksProvider); // shelves are stocked from the catalogue – keep it loaded
     final basket = ref.watch(libraryBasketProvider);
-    final path = '/universe/index.html?scene=${widget.scene}${widget.panorama ? '&mode=pano' : ''}&color=$_colorIndex${ref.watch(isAdminProvider) ? '&admin=1' : ''}';
+    final path = '/universe/index.html?scene=${widget.scene}${widget.panorama ? '&mode=pano' : ''}&color=$_colorIndex&me=$_person&people=${ref.watch(configProvider).design['library_people'] == 'robot' ? 'robot' : 'human'}${ref.watch(isAdminProvider) ? '&admin=1' : ''}';
     return Scaffold(
       backgroundColor: const Color(0xFF02030A),
       body: Stack(fit: StackFit.expand, children: [
@@ -266,7 +277,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
               padding: const EdgeInsets.all(10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (!widget.asHome) ...[IconButton.filledTonal(tooltip: 'Leave', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded)), const SizedBox(width: 8)],
-                IconButton.filledTonal(tooltip: 'Ask the librarian', onPressed: _desk, icon: const Icon(Icons.smart_toy_rounded)),
+                IconButton.filledTonal(tooltip: 'Ask the librarian', onPressed: _desk, icon: librariansAreRobots(ref) ? const Icon(Icons.smart_toy_rounded) : const LibrarianFace(size: 28)),
               ]),
             )),
           ),

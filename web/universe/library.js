@@ -12,12 +12,18 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { addPerson } from './people.js?v=202612221024';
 
 // fully rigged, animated robot (CC0, Quaternius) – falls back to the built-in robot if it can't load
-const robotAsset = MODE_EARLY() === 'capture' ? null : await new GLTFLoader().loadAsync('models/robot.glb').catch(() => null);
+// used when the admin chose robots, or if the people cannot be loaded
+const loadRobot = () => new GLTFLoader().loadAsync('models/robot.glb').catch(() => null);
+const HUMANS = new URLSearchParams(location.search).get('people') !== 'robot' && !['pano', 'capture'].includes(MODE_EARLY());
+let robotAsset = MODE_EARLY() === 'capture' || HUMANS ? null : await loadRobot();
 function MODE_EARLY() { return new URLSearchParams(location.search).get('mode'); }
 
 const P = new URLSearchParams(location.search);
+const PEOPLE = ['man_a', 'woman', 'kurta', 'hijab', 'man_b'];
+const myPerson = PEOPLE.includes(P.get('me')) ? P.get('me') : 'man_a';
 const SCENE = P.get('scene') === 'dome' ? 'dome' : 'station';
 const MODE = ['pano', 'capture'].includes(P.get('mode')) ? P.get('mode') : 'walk';
 const VIEW = Math.max(0, Math.min(2, parseInt(P.get('view') || '0', 10) || 0));
@@ -63,7 +69,7 @@ manager.onLoad = () => {
   el.style.opacity = '0';
   setTimeout(() => el.remove(), 700);
   post({ type: 'ready', scene: SCENE, mode: MODE, quality: Q });
-  setTimeout(() => { if (librarian && !job.path.length && player.seated === null) { gesture(librarian, 'Wave'); say('Welcome! Take any seat and I will come to you.', 7000); } }, 1500);
+  (HUMANS ? librarianIn : Promise.resolve()).then(() => setTimeout(() => { if (librarian && !job.path.length && player.seated === null) { gesture(librarian, 'Wave'); say('Welcome! Take any seat and I will come to you.', 7000); } }, 1200));
 };
 const loader = new THREE.TextureLoader(manager);
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -308,13 +314,13 @@ function readingTable(x, z, rotY, wood, fabric, metal, withLamp = true) {
     const sh = new THREE.Mesh(new THREE.CylinderGeometry(.06, .16, .1, 24, 1, true, 0, Math.PI * 2), shade); sh.position.set(0, 1.12, 0); g.add(sh);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), new THREE.MeshBasicMaterial({ color: 0xc9a36b })); bulb.position.set(0, 1.08, 0); g.add(bulb);
     if (Q !== 'low') {
-      const l = new THREE.PointLight(0xffd9a0, Q === 'high' ? 2.2 : 1.6, 4.5, 2);
+      const l = new THREE.PointLight(0xffd9a0, Q === 'high' ? .9 : .7, 4.5, 2);
       l.position.set(0, 1.05, 0);
       g.add(l);
     }
   }
   // open book on the table
-  const pages = new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: .9 });
+  const pages = new THREE.MeshStandardMaterial({ color: 0xb9b09c, roughness: .95 });
   box(.22, .015, .3, pages, -.12, .79, .1, { parent: g, rotY: .12 });
   box(.22, .015, .3, pages, .11, .79, .1, { parent: g, rotY: -.12 });
   collide(x, z, 1.9, 1.0, rotY);
@@ -333,11 +339,12 @@ function readingTable(x, z, rotY, wood, fabric, metal, withLamp = true) {
     const face = new THREE.Vector3(); g.getWorldPosition(face);
     const yaw = Math.atan2(-(face.x - seat.x), -(face.z - seat.z));
     hit.userData = { kind: 'chair', index: chairs.length, label: 'Sit and read' };
-    chairs.push({ seat, yaw, table: face.clone() });
+    chairs.push({ seat, yaw, table: face.clone(), hit });
     clickables.push(hit);
   }
 }
 
+/** The librarian, the reader, other visitors: a real person, or a robot when the admin chose robots. */
 function robotLibrarian(x, z, rotY, accent, opts = {}) {
   const isLib = opts.reader !== true;
   const g = new THREE.Group();
@@ -388,9 +395,28 @@ function robotLibrarian(x, z, rotY, accent, opts = {}) {
   const book = new THREE.Mesh(new THREE.BoxGeometry(.16, .24, .05), new THREE.MeshStandardMaterial({ color: 0x7b1f2b, roughness: .7 }));
   book.position.set(0, 1.12, .34); book.visible = false; g.add(book);
   g.userData.book = book;
-  if (robotAsset) attachRig(g, opts.shell ?? 0xe8edf2, isLib ? 1.62 : 1.5);
+  if (HUMANS) attachPerson(g, isLib ? 'librarian' : opts.person || 'man_a', isLib ? ['idle', 'walk', 'wave'] : opts.clips || ['idle', 'walk', 'sit'], opts);
+  else if (robotAsset) attachRig(g, opts.shell ?? 0xe8edf2, isLib ? 1.62 : 1.5);
   if (isLib) librarian = g;
   return g;
+}
+const people = []; // groups with a loaded person
+let librarianReady = null; const librarianIn = new Promise((r) => { librarianReady = r; });
+function attachPerson(g, name, clips, opts) {
+  g.children.forEach((c) => { if (!(c.userData && c.userData.kind)) c.visible = false; }); // no robot body
+  addPerson(g, name, clips, { low: Q === 'low' }).then((r) => {
+    g.userData.person = r.p;
+    g.userData.rig = { mixer: r.mixer, actions: r.actions, current: null };
+    // the carried book lies in the right hand
+    const hand = r.bones.Bip01_R_Hand, b = new THREE.Mesh(new THREE.BoxGeometry(24, 4, 17), new THREE.MeshStandardMaterial({ color: g.userData.book.material.color, roughness: .6 }));
+    b.position.set(11, 4.5, 0); b.visible = g.userData.book.visible; b.castShadow = Q !== 'low'; hand.add(b); g.userData.book = b;
+    people.push(g);
+    play(g, g.userData.seated ? 'Sitting' : 'Idle', 0);
+    if (opts.offset) r.mixer.setTime(opts.offset);
+    if (g === librarian) librarianReady();
+  }).catch(async () => { // people could not be loaded: show the robot instead of nobody
+    robotAsset ||= await loadRobot(); if (robotAsset) attachRig(g, opts.shell ?? 0xe8edf2, 1.55); if (g === librarian) librarianReady();
+  });
 }
 const mixers = [];
 function attachRig(g, shellColor, height) {
@@ -430,6 +456,7 @@ function play(g, name, fade = .3) {
 }
 /** One-shot gesture, then back to idle. */
 function gesture(g, name) {
+  if (g.userData.person && name !== 'Wave') { g.userData.person.nod = 1.25; return; } // people nod
   const r = g.userData.rig; if (!r || !r.actions[name]) return;
   play(g, name, .2);
   const done = (e) => { if (e.action === r.actions[name]) { r.mixer.removeEventListener('finished', done); r.current = null; play(g, 'Idle'); } };
@@ -463,7 +490,7 @@ function robotRoute(tx, tz) {
   const ax = clearX(p.x), bx = clearX(tx);
   return [{ x: ax, z: p.z }, { x: ax, z: -0.3 }, { x: bx, z: -0.3 }, { x: bx, z: tz }, { x: tx, z: tz }];
 }
-function robotGo(points, after, speed = 2.1) { job.path = points.slice(); job.after = after; job.speed = speed; }
+function robotGo(points, after, speed = 2.1) { job.path = points.slice(); job.after = after; job.speed = HUMANS ? Math.min(speed, 2) : speed; }
 let fetching = false;
 let attending = null; // chair index the librarian is looking after
 function goHome() { attending = null; librarian.userData.book.visible = false; robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; }); }
@@ -521,7 +548,7 @@ function placeTableBook(c, colorHex) {
 /** Nearest chair to the reader (for seating them before the book arrives). */
 function nearestChair() {
   let best = -1, bd = 1e9;
-  chairs.forEach((c, i) => { const d = Math.hypot(c.seat.x - player.x, c.seat.z - player.z); if (d < bd) { bd = d; best = i; } });
+  chairs.forEach((c, i) => { if (c.taken) return; const d = Math.hypot(c.seat.x - player.x, c.seat.z - player.z); if (d < bd) { bd = d; best = i; } });
   return best;
 }
 /** The reader asked for a book from shelf i: seat the reader, walk to the shelf, take the book
@@ -571,7 +598,7 @@ function say(text, ms = 4000) { if (!bubble || !librarian || MODE !== 'walk') re
 const sayPos = new THREE.Vector3();
 function placeBubble() {
   if (!bubble) return;
-  sayPos.set(librarian.position.x, 2.0, librarian.position.z).project(camera);
+  sayPos.set(librarian.position.x, HUMANS ? 2.12 : 2.0, librarian.position.z).project(camera);
   const on = bubble.dataset.on === '1' && sayPos.z < 1 && Math.abs(sayPos.x) < 1.05;
   bubble.style.opacity = on ? '1' : '0';
   if (on) { bubble.style.left = `${Math.max(130, Math.min(innerWidth - 130, (sayPos.x * .5 + .5) * innerWidth))}px`; bubble.style.top = `${Math.max(56, (-sayPos.y * .5 + .5) * innerHeight)}px`; }
@@ -587,7 +614,7 @@ function robotTick(t) {
   if (d < .08) { job.path.shift(); if (!job.path.length && job.after) { const a = job.after; job.after = null; a(); } return; }
   p.x += dx / d * Math.min(d, job.speed * dt); p.z += dz / d * Math.min(d, job.speed * dt);
   librarian.rotation.y = Math.atan2(dx, dz);
-  librarian.position.y = Math.abs(Math.sin(t * 9)) * .03;
+  if (!HUMANS) librarian.position.y = Math.abs(Math.sin(t * 9)) * .03;
 }
 
 let animated = []; // functions(t)
@@ -760,6 +787,44 @@ if (Q !== 'low') {
   animated.push((t) => { dust.position.y = Math.sin(t * .2) * .1; dust.rotation.y = t * .01; });
 }
 
+// ---------------------------------------------------------------- people already reading at the tables
+/** An open book on the table in front of chair [c]; pages turn now and then. */
+function openBook(c, cover) {
+  const g = new THREE.Group(), dx = c.table.x - c.seat.x, dz = c.table.z - c.seat.z, d = Math.hypot(dx, dz) || 1;
+  g.position.set(c.seat.x + dx / d * .47, .787, c.seat.z + dz / d * .47); g.rotation.y = Math.atan2(-dx, -dz); scene.add(g);
+  const paper = new THREE.MeshStandardMaterial({ color: 0xf6efdd, roughness: .95, side: THREE.DoubleSide }), ink = new THREE.MeshStandardMaterial({ map: inkTex(), roughness: .95 });
+  box(.33, .008, .235, new THREE.MeshStandardMaterial({ color: cover, roughness: .6 }), 0, .004, 0, { parent: g });
+  for (const s of [-1, 1]) {
+    const b = box(.155, .016, .22, [paper, paper, ink, paper, paper, paper], s * .079, .015, 0, { parent: g }); b.rotation.z = -s * .05;
+  }
+  const leaf = new THREE.Group(); leaf.position.y = .024; g.add(leaf);
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(.152, .215), paper); l.rotation.x = -Math.PI / 2; l.position.x = .077; leaf.add(l); leaf.visible = false;
+  let next = 4 + Math.random() * 14, t0 = -1;
+  animated.push((t) => {
+    if (t0 < 0 && t > next) { t0 = t; leaf.visible = true; }
+    if (t0 >= 0) { const k = (t - t0) / 1.1; if (k >= 1) { t0 = -1; next = t + 9 + Math.random() * 16; leaf.visible = false; } else leaf.rotation.z = Math.PI * (k * k * (3 - 2 * k)); }
+  });
+}
+let inkT = null;
+function inkTex() {
+  if (inkT) return inkT;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 180; const g = c.getContext('2d'); g.fillStyle = '#f6efdd'; g.fillRect(0, 0, 128, 180); g.fillStyle = '#6b6457';
+  for (let y = 18; y < 166; y += 7) g.fillRect(14, y, (y % 35 === 4 ? 60 : 92) + (y * 7) % 9, 2);
+  inkT = new THREE.CanvasTexture(c); inkT.colorSpace = THREE.SRGBColorSpace; inkT.anisotropy = 4; return inkT;
+}
+if (MODE === 'walk') {
+  const seats = (SCENE === 'dome' ? [1, 2, 6, 5] : [7, 3, 4, 0]).slice(0, Q === 'low' ? 2 : Q === 'med' ? 3 : 4);
+  const who = ['kurta', 'woman', 'hijab', 'man_b', 'man_a'].filter((n) => n !== myPerson);
+  seats.forEach((i, n) => {
+    const c = chairs[i]; if (!c) return;
+    c.taken = true; c.hit.userData.label = 'Someone is reading here';
+    openBook(c, [0x7b1f2b, 0x1f3a5f, 0x243b2a, 0x6d2e46][n]);
+    // the library and the librarian come first; visitors walk into view a moment later
+    const add = () => { const g = robotLibrarian(c.seat.x, c.seat.z, c.yaw + Math.PI, 0x5eead4, { reader: true, shell: [0x8d6e63, 0x43a047, 0xd81b60, 0x00acc1][n], person: who[n], clips: ['sit'], offset: 1.7 + n * 2.9 }); g.userData.seated = true; g.userData.reading = true; if (!HUMANS) g.scale.setScalar(.92); };
+    HUMANS ? librarianIn.then(() => setTimeout(add, 150 + n * 250)) : add();
+  });
+}
+
 // ---------------------------------------------------------------- reading environments
 // The reader's chosen environment changes the whole library: sky, light, weather and particles.
 // out = weather beyond the glass, inn = gentle particles in the room.
@@ -867,8 +932,8 @@ const keys = new Set();
 // ---- the reader's own robot (third-person) and other readers in this library
 const PALETTE = [0x6c4cf5, 0xe53935, 0x43a047, 0xfb8c00, 0x00acc1, 0x8d6e63, 0xf5f5f5, 0xd81b60];
 const myColor = PALETTE[Math.max(0, Math.min(7, parseInt(P.get('color') || '0', 10) || 0))];
-const me = MODE === 'walk' ? robotLibrarian(player.x, player.z, player.yaw + Math.PI, 0x5eead4, { reader: true, shell: myColor }) : null;
-if (me) me.scale.setScalar(.92);
+const me = MODE === 'walk' ? robotLibrarian(player.x, player.z, player.yaw + Math.PI, 0x5eead4, { reader: true, shell: myColor, person: myPerson }) : null;
+if (me && !HUMANS) me.scale.setScalar(.92);
 function nameTag(text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
   g.fillStyle = 'rgba(11,16,34,.75)'; g.beginPath(); g.roundRect(8, 10, 240, 44, 22); g.fill();
@@ -883,7 +948,7 @@ function setPeers(list) {
     if (!p || !p.id) continue;
     seen.add(p.id);
     let e = peers.get(p.id);
-    if (!e) { const g = robotLibrarian(p.x, p.z, 0, 0x5eead4, { reader: true, shell: PALETTE[(p.color | 0) % 8] }); g.scale.setScalar(.92); g.add(nameTag(p.name || 'Reader')); e = { g, tx: p.x, tz: p.z }; peers.set(p.id, e); }
+    if (!e) { const g = robotLibrarian(p.x, p.z, 0, 0x5eead4, { reader: true, shell: PALETTE[(p.color | 0) % 8], person: PEOPLE[(p.color | 0) % PEOPLE.length], clips: ['idle', 'walk'] }); if (!HUMANS) g.scale.setScalar(.92); g.add(nameTag(p.name || 'Reader')); e = { g, tx: p.x, tz: p.z }; peers.set(p.id, e); }
     e.tx = p.x; e.tz = p.z;
   }
   for (const [id, e] of peers) if (!seen.has(id)) { scene.remove(e.g); peers.delete(id); }
@@ -996,6 +1061,7 @@ function tap(e) {
   const h = pick(e);
   if (!h) return;
   const d = h.object.userData;
+  if (d.kind === 'chair' && chairs[d.index].taken) { showLine('Someone is reading here – please choose a free chair'); return; }
   if (d.kind !== 'chair' && attending !== null && player.seated === null && !fetching && librarian) goHome();
   if (d.kind === 'floor') { if (player.seated !== null) stand(); walkTo(h.point.x, h.point.z); return; }
   if (player.seated !== null) stand();
@@ -1112,6 +1178,7 @@ window.bvSetBooks = (json) => { try { setBooks(JSON.parse(json)); } catch (_) {}
 window.bvStand = stand;
 window.bvChairScreen = (i) => { const c = chairs[i], v = new THREE.Vector3(c.seat.x, .6, c.seat.z).project(camera); return v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95 ? [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight] : null; };
 window.bvSit = (i) => { const c = chairs[i | 0]; if (c) sit(i | 0); };
+window.bvPeople = () => people.length;
 window.bvState = () => ({ seated: player.seated, robot: window.bvRobotAt(), walking: job.path.length > 0, fetching, env: envNow, book: !!(tableBook && tableBook.visible) });
 window.bvShelfCount = () => shelfCount;
 
@@ -1123,6 +1190,7 @@ function frame() {
   skyMat.uniforms.uTime.value = t;
   animated.forEach((f) => f(t));
   for (const m of mixers) m.update(dt);
+  for (let i = people.length - 1; i >= 0; i--) { const g = people[i]; if (!g.parent) people.splice(i, 1); else g.userData.person.update(dt, t); }
   if (MODE === 'walk' && player.seated === null) {
     let fx = 0, fz = 0;
     const fw = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
@@ -1143,7 +1211,7 @@ function frame() {
       }
     }
     if (fx || fz) {
-      const sp = (keys.has('ShiftLeft') ? 3.4 : player.target ? 2.5 : 1.9) * dt, l = Math.hypot(fx, fz);
+      const sp = (keys.has('ShiftLeft') ? 3.4 : player.target ? (HUMANS ? 2.1 : 2.5) : 1.9) * dt, l = Math.hypot(fx, fz);
       const nx = player.x + fx / l * sp, nz = player.z + fz / l * sp;
       const force = player.target && player.target.force && !(player.target.pts && player.target.pts.length) && (player.target.ghost || Math.hypot(player.target.x - player.x, player.target.z - player.z) < 1.2);
       if (force || free(nx, player.z)) player.x = nx;
@@ -1155,6 +1223,7 @@ function frame() {
     const moving = !!(player.target || keys.size);
     me.userData.walking = moving && player.seated === null;
     me.userData.seated = player.seated !== null;
+    me.userData.reading = player.seated !== null && !!(tableBook && tableBook.visible);
     me.position.set(player.x, 0, player.z);
     me.rotation.y = player.yaw + Math.PI;
     // camera behind and above the reader's robot, never inside a wall

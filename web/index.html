@@ -332,7 +332,9 @@
       if (libRoute()) {
         var pre = ['three/three.module.js', 'three/addons/postprocessing/EffectComposer.js', 'three/addons/postprocessing/RenderPass.js',
           'three/addons/postprocessing/UnrealBloomPass.js', 'three/addons/postprocessing/OutputPass.js', 'three/addons/environments/RoomEnvironment.js',
-          'three/addons/loaders/GLTFLoader.js', 'three/addons/utils/SkeletonUtils.js', 'models/robot.glb'];
+          'three/addons/loaders/GLTFLoader.js', 'three/addons/utils/SkeletonUtils.js'];
+        var robots = false; try { robots = cfg.design.library_people === 'robot'; } catch (e) {}
+        pre = pre.concat(robots ? ['models/robot.glb'] : ['three/addons/loaders/FBXLoader.js', 'models/people/librarian.fbx', 'models/people/man_a.fbx', 'models/people/anim_idle.fbx', 'models/people/anim_walk.fbx']);
         ['dark_wood', 'grey_plaster', 'large_floor_tiles_02', 'marble_tiles', 'metal_plate', 'oak_veneer_01'].forEach(function (t) { pre.push('tex/' + t + '_diff.jpg', 'tex/' + t + '_nor.jpg'); });
         pre.forEach(function (u) { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'universe/' + u; document.head.appendChild(l); });
       }

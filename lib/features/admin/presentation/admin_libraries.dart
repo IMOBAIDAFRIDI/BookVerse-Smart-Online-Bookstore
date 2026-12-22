@@ -160,6 +160,19 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Inside the library', style: t.titleLarge),
               const SizedBox(height: 8),
+              Text('Who do readers meet in the library?', style: t.titleMedium),
+              const SizedBox(height: 6),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'human', icon: Icon(Icons.person_rounded), label: Text('Humans')),
+                  ButtonSegment(value: 'robot', icon: Icon(Icons.smart_toy_rounded), label: Text('Robots')),
+                ],
+                selected: {(d['library_people'] as String?) ?? 'human'},
+                onSelectionChanged: _busy ? null : (v) => setState(() => d['library_people'] = v.first),
+              ),
+              const SizedBox(height: 4),
+              Text('Used for the librarian, the reader and the people reading at the tables in the Universe libraries.', style: t.bodySmall),
+              const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 initialValue: (d['library_view'] as String?) ?? 'walk',
                 decoration: const InputDecoration(labelText: 'Walk-in library camera'),

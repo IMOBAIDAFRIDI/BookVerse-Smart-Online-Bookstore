@@ -117,7 +117,7 @@ class _FreeReaderScreenState extends ConsumerState<FreeReaderScreen> {
         appBar: AppBar(
           title: Text(_title?.isNotEmpty == true ? _title! : bvT('Read for Free')),
           actions: [
-            IconButton(tooltip: bvT('Librarian'), onPressed: _menu, icon: const Icon(Icons.smart_toy_rounded)),
+            IconButton(tooltip: bvT('Librarian'), onPressed: _menu, icon: const LibrarianFace(size: 26)),
             IconButton(
               tooltip: bvT('Reading setting'),
               icon: const Icon(Icons.landscape_rounded),

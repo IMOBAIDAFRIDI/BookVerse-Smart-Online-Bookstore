@@ -100,7 +100,7 @@ class _EpubReaderState extends ConsumerState<EpubReaderScreen> {
       appBar: AppBar(
         title: Text(b?.title ?? 'EPUB'),
         actions: [
-          IconButton(tooltip: 'Librarian', onPressed: _menu, icon: const Icon(Icons.smart_toy_rounded)),
+          IconButton(tooltip: 'Librarian', onPressed: _menu, icon: const LibrarianFace(size: 26)),
           IconButton(tooltip: 'Smaller text', onPressed: b == null ? null : () => _setFont(_font - 1), icon: const Icon(Icons.text_decrease_rounded)),
           IconButton(tooltip: 'Larger text', onPressed: b == null ? null : () => _setFont(_font + 1), icon: const Icon(Icons.text_increase_rounded)),
           IconButton(
