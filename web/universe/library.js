@@ -12,6 +12,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addPerson } from './people.js?v=202612221024';
 
 // fully rigged, animated robot (CC0, Quaternius) – falls back to the built-in robot if it can't load
@@ -28,7 +29,7 @@ const SCENE = P.get('scene') === 'dome' ? 'dome' : 'station';
 const MODE = ['pano', 'capture'].includes(P.get('mode')) ? P.get('mode') : 'walk';
 const VIEW = Math.max(0, Math.min(2, parseInt(P.get('view') || '0', 10) || 0));
 const store = (() => { try { return window.localStorage; } catch (_) { return null; } })();
-let Q = P.get('q') || (store && store.getItem('bv_lib_q')) || (matchMedia('(pointer: coarse)').matches ? 'med' : 'high');
+let Q = P.get('q') || (store && store.getItem('bv_lib_q3')) || 'med';
 if (MODE === 'capture') Q = 'high';
 if (!['low', 'med', 'high'].includes(Q)) Q = 'med';
 
@@ -41,7 +42,7 @@ const post = (msg) => {
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ antialias: Q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: MODE === 'capture' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, Q === 'high' ? 1.6 : Q === 'med' ? 1.15 : 0.8));
+renderer.setPixelRatio(Math.min(devicePixelRatio, Q === 'high' ? 1.6 : Q === 'med' ? 1.15 : 1));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -157,7 +158,7 @@ const skyMat = new THREE.ShaderMaterial({
     }`,
 });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 48, 32), skyMat);
-sky.renderOrder = -10;
+sky.renderOrder = 10; // drawn after the room, so hidden sky costs nothing
 scene.add(sky);
 
 const skyBodies = []; // planets & rings: hidden under a daytime / cloudy sky
@@ -204,6 +205,7 @@ function box(w, h, d, mat, x, y, z, { cast = true, receive = true, parent = scen
   m.rotation.y = rotY;
   m.castShadow = cast && Q !== 'low';
   m.receiveShadow = receive && Q !== 'low';
+  m.userData.fixed = true; // may be merged with other furniture of the same material
   parent.add(m);
   return m;
 }
@@ -776,6 +778,17 @@ function buildDome() {
 
 (SCENE === 'dome' ? buildDome : buildStation)();
 finishBooks();
+// one draw call per material for all fixed furniture and walls, instead of one per plank
+(function mergeFixed() {
+  const byMat = new Map(); scene.updateMatrixWorld(true);
+  scene.traverse((o) => { if (o.isMesh && o.userData.fixed && !Array.isArray(o.material) && !clickables.includes(o) && !o.children.length) { const k = o.material.uuid + o.castShadow + o.receiveShadow; (byMat.get(k) || byMat.set(k, []).get(k)).push(o); } });
+  for (const list of byMat.values()) {
+    if (list.length < 2) continue;
+    const g = mergeGeometries(list.map((o) => o.geometry.clone().applyMatrix4(o.matrixWorld)), false); if (!g) continue;
+    const m = new THREE.Mesh(g, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; scene.add(m);
+    list.forEach((o) => { o.removeFromParent(); o.geometry.dispose(); });
+  }
+})();
 animated.push(robotTick);
 // floating dust in the light
 if (Q !== 'low') {
@@ -813,7 +826,7 @@ function inkTex() {
   inkT = new THREE.CanvasTexture(c); inkT.colorSpace = THREE.SRGBColorSpace; inkT.anisotropy = 4; return inkT;
 }
 if (MODE === 'walk') {
-  const seats = (SCENE === 'dome' ? [1, 2, 6, 5] : [7, 3, 4, 0]).slice(0, Q === 'low' ? 2 : Q === 'med' ? 3 : 4);
+  const seats = (SCENE === 'dome' ? [1, 2, 6, 5] : [7, 3, 4, 0]).slice(0, 4);
   const who = ['kurta', 'woman', 'hijab', 'man_b', 'man_a'].filter((n) => n !== myPerson);
   seats.forEach((i, n) => {
     const c = chairs[i]; if (!c) return;
@@ -1079,7 +1092,7 @@ function tap(e) {
 const hudBtns = [...document.querySelectorAll('#hud button')];
 const markQ = () => hudBtns.forEach((b) => b.classList.toggle('on', b.dataset.q === Q));
 markQ();
-hudBtns.forEach((b) => (b.onclick = () => { try { store && store.setItem('bv_lib_q', b.dataset.q); } catch (_) {} post({ type: 'quality', quality: b.dataset.q }); const u = new URL(location.href); u.searchParams.set('q', b.dataset.q); location.replace(u); }));
+hudBtns.forEach((b) => (b.onclick = () => { try { store && store.setItem('bv_lib_q3', b.dataset.q); } catch (_) {} post({ type: 'quality', quality: b.dataset.q }); const u = new URL(location.href); u.searchParams.set('q', b.dataset.q); location.replace(u); }));
 if (MODE !== 'walk' || P.get('admin') !== '1') { document.getElementById('hud').style.display = 'none'; }
 let frames = 0, acc = 0, downgraded = !!P.get('q');
 
@@ -1185,7 +1198,10 @@ window.bvShelfCount = () => shelfCount;
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 if (MODE === 'pano') startPanoViewer();
+renderer.shadowMap.autoUpdate = MODE !== 'walk';
+let frameNo = 0;
 function frame() {
+  if (frameNo++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   skyMat.uniforms.uTime.value = t;
   animated.forEach((f) => f(t));
@@ -1239,16 +1255,16 @@ function frame() {
   }
   if (composer) composer.render(); else renderer.render(scene, camera);
   // auto quality (first visit only): drop a level when the frame rate stays low
-  if (loaded && !downgraded && MODE === 'walk') {
+  if (loaded && !downgraded && MODE === 'walk' && t > 10) {
     frames++; acc += dt;
     if (acc > 4) {
       const fps = frames / acc; frames = 0; acc = 0;
-      if (fps < 26 && Q !== 'low') {
+      if (fps < 18 && Q !== 'low') {
         // lighten the picture in place – never reload (that would lose the reader's spot)
         downgraded = true;
         Q = Q === 'high' ? 'med' : 'low';
-        try { store && store.setItem('bv_lib_q', Q); } catch (_) {}
-        renderer.setPixelRatio(Math.min(devicePixelRatio, Q === 'med' ? 1.0 : 0.75));
+        try { store && store.setItem('bv_lib_q3', Q); } catch (_) {}
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 1));
         renderer.setSize(innerWidth, innerHeight);
         if (Q === 'low') { composer = null; scene.traverse((o) => { if (o.isLight && o.castShadow) o.castShadow = false; }); }
         markQ();
