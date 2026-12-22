@@ -771,6 +771,9 @@ function pick(e) {
   return hits.find((h) => h.object.userData.kind) || null;
 }
 const tip = document.getElementById('tip');
+// hide the label when the pointer leaves the 3D view (a dialog opens over it, or the reader sits)
+const hideTip = () => { tip.style.display = 'none'; };
+addEventListener('pointerleave', hideTip); addEventListener('blur', hideTip); addEventListener('pointerdown', hideTip);
 function hover(e) {
   if (MODE !== 'walk') return;
   const h = pick(e);

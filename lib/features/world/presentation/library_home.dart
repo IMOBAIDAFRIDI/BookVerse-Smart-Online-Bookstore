@@ -10,10 +10,26 @@ import 'universe_library_screen.dart';
 
 /// Home page when the admin chose "Library" (Admin → Libraries → Home page shows).
 /// Shows the one library the admin picked, with a Classic view button.
-class LibraryHome extends ConsumerWidget {
+class LibraryHome extends ConsumerStatefulWidget {
   const LibraryHome({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryHome> createState() => _LibraryHomeState();
+}
+
+class _LibraryHomeState extends ConsumerState<LibraryHome> {
+  // first visit (no saved settings yet): wait briefly for the admin's library choice instead of
+  // flashing a default library; the site splash keeps covering the page meanwhile
+  bool _gaveUp = false;
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(seconds: 5), () { if (mounted) setState(() => _gaveUp = true); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = ref.watch(configProvider).design;
+    if (!_gaveUp && d['library_mode'] == null && d['home_experience'] == null) return const ColoredBox(color: Color(0xFF05060F));
     var mode = ref.watch(configProvider).design['library_mode'] as String? ?? 'store:oak_ember';
     if (mode == 'classic') mode = 'store:oak_ember';
     final Widget library = mode.startsWith('realtime_') || mode.startsWith('panorama_')

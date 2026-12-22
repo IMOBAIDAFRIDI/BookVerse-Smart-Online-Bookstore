@@ -170,7 +170,8 @@ class ConfigPreview extends Notifier<SiteConfig?> {
 final configProvider = Provider<SiteConfig>((ref) {
   final preview = ref.watch(configPreviewProvider);
   if (preview != null) return preview;
-  return ref.watch(siteConfigProvider).value ?? SiteConfig.empty;
+  // until the stream's first event, use this device's saved copy (never a blank default for a frame)
+  return ref.watch(siteConfigProvider).value ?? savedSiteConfig(ref.read(sharedPrefsProvider));
 });
 
 /// Synchronous read of the device copy (used before the first frame).

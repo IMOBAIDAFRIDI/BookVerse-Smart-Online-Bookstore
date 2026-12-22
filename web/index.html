@@ -326,7 +326,16 @@
       var ready = false, timeUp = false, skipped = false;
       // On the home / library routes the splash stays until the library itself has loaded
       // (the app calls bvReleaseSplash), so the reader never sees a half-built library.
-      var libRoute = function () { return /^(#\/?(home)?\/?)?$|^#\/(universe|stores|library)/.test(location.hash.split('?')[0]); };
+      // '#/splash' is where the router starts a fresh visit, so it counts as the library route too
+      var libRoute = function () { return /^(#\/?(home|splash)?\/?)?$|^#\/(universe|stores|library)/.test(location.hash.split('?')[0]); };
+      // while the splash plays, download the 3D library's files so it opens straight away
+      if (libRoute()) {
+        var pre = ['three/three.module.js', 'three/addons/postprocessing/EffectComposer.js', 'three/addons/postprocessing/RenderPass.js',
+          'three/addons/postprocessing/UnrealBloomPass.js', 'three/addons/postprocessing/OutputPass.js', 'three/addons/environments/RoomEnvironment.js',
+          'three/addons/loaders/GLTFLoader.js', 'three/addons/utils/SkeletonUtils.js', 'models/robot.glb'];
+        ['dark_wood', 'grey_plaster', 'large_floor_tiles_02', 'marble_tiles', 'metal_plate', 'oak_veneer_01'].forEach(function (t) { pre.push('tex/' + t + '_diff.jpg', 'tex/' + t + '_nor.jpg'); });
+        pre.forEach(function (u) { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'universe/' + u; document.head.appendChild(l); });
+      }
       var libReady = !libRoute();
       window.bvReleaseSplash = function () { libReady = true; done(); };
       var libPoll = setInterval(function () { if (!libRoute()) { libReady = true; done(); } if (libReady) clearInterval(libPoll); }, 300);
