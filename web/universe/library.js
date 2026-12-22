@@ -61,8 +61,6 @@ scene.environmentIntensity = SCENE === 'dome' ? 0.35 : 0.55;
 
 // ---------------------------------------------------------------- loading
 const manager = new THREE.LoadingManager();
-const bar = document.getElementById('loadBar');
-manager.onProgress = (_u, l, t) => { bar.style.width = `${Math.round((l / t) * 100)}%`; };
 let loaded = false;
 manager.onLoad = () => {
   loaded = true;
