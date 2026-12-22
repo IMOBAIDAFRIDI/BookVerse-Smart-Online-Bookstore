@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/web/splash.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
+import '../../../core/animations/immersive.dart';
 import '../../../core/config/site_config.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../../../core/widgets/book_cover.dart';
@@ -53,6 +54,11 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     _fs;
     _uid;
     _amb;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _counted = true;
+      immersive3d.value++;
+    });
     // other readers in this library (same presence system as the 3D world; signed-in readers only)
     final u = ref.read(currentUserProvider);
     if (u != null && !widget.panorama) {
@@ -70,6 +76,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
 
   @override
   void dispose() {
+    if (_counted) Future.microtask(() => immersive3d.value--);
     _presence?.cancel();
     if (_env != null) _amb.stop();
     if (_uid != null && !widget.panorama) _fs.doc('worldPresence/${_uid}_$_device').delete().catchError((_) {});
@@ -128,7 +135,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
 
   ReadingScene? _env; // environment chosen in this visit (changes the 3D library itself)
   late final _amb = ref.read(ambienceProvider);
-  bool _serving = false;
+  bool _serving = false, _counted = false;
 
   /// The five steps at the reader's table (or at the desk).
   Future<void> _serve({Alignment side = Alignment.centerRight}) async {

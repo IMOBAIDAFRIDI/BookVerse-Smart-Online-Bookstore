@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'space_fx.dart';
 
+import 'immersive.dart';
+
 /// Motion tokens. Every animation in the app reads its duration from here
 /// so "reduce motion" (OS accessibility setting) disables them globally.
 abstract final class Motion {
@@ -426,7 +428,11 @@ class _AuroraBackgroundState extends State<AuroraBackground>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (Motion.reduced(context)) {
+    _sync();
+  }
+
+  void _sync() {
+    if (Motion.reduced(context) || immersive3d.value > 0) {
       _c.stop();
     } else if (!_c.isAnimating) {
       _c.repeat();
@@ -434,7 +440,14 @@ class _AuroraBackgroundState extends State<AuroraBackground>
   }
 
   @override
+  void initState() {
+    super.initState();
+    immersive3d.addListener(_sync);
+  }
+
+  @override
   void dispose() {
+    immersive3d.removeListener(_sync);
     _c.dispose();
     super.dispose();
   }

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../animations/immersive.dart';
 import '../animations/motion.dart';
 import 'themes.dart';
 
@@ -21,6 +22,12 @@ class _ThemeBackgroundState extends State<ThemeBackground> with SingleTickerProv
   bool get _animated => const {BackgroundStyle.glassMesh, BackgroundStyle.neonGrid, BackgroundStyle.pastelBlobs, BackgroundStyle.vignetteGold}.contains(widget.spec.background);
 
   @override
+  void initState() {
+    super.initState();
+    immersive3d.addListener(_sync);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _sync();
@@ -33,7 +40,7 @@ class _ThemeBackgroundState extends State<ThemeBackground> with SingleTickerProv
   }
 
   void _sync() {
-    if (!_animated || Motion.reduced(context)) {
+    if (!_animated || Motion.reduced(context) || immersive3d.value > 0) {
       _c.stop();
     } else if (!_c.isAnimating) {
       _c.repeat();
@@ -42,6 +49,7 @@ class _ThemeBackgroundState extends State<ThemeBackground> with SingleTickerProv
 
   @override
   void dispose() {
+    immersive3d.removeListener(_sync);
     _c.dispose();
     super.dispose();
   }
