@@ -20,13 +20,16 @@ class DeferredScreen extends StatefulWidget {
 class _DeferredScreenState extends State<DeferredScreen> {
   static final Map<Object, Future<void>> _cache = {};
   static final Set<Object> _loaded = {};
+  // decided once: switching later would change the widget tree and throw away the screen's state
+  // (scroll position, a seat in the library…) as soon as another page is opened above it
+  late final bool _direct = _loaded.contains(widget.load);
   late Future<void> _future = _start();
 
   Future<void> _start() => _cache.putIfAbsent(widget.load, () => widget.load().then((_) => _loaded.add(widget.load)));
 
   @override
   Widget build(BuildContext context) {
-    if (_loaded.contains(widget.load)) return widget.builder();
+    if (_direct) return widget.builder();
     return FutureBuilder<void>(
       future: _future,
       builder: (context, snap) {
