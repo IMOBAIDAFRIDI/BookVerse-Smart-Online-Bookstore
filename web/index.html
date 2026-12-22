@@ -281,7 +281,6 @@
           f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9998;background:#02030a';
           document.body.appendChild(f);
           boot = window.bvPreboot = { frame: f, msgs: [], ready: false, adopted: false,
-            move: function (slot) { slot.moveBefore(f, null); },
             drop: function () { if (boot && !boot.adopted) { f.remove(); boot = window.bvPreboot = null; startApp(); } } };
           window.addEventListener('message', function (e) {
             if (!boot || boot.adopted || e.source !== f.contentWindow || !e.data || e.data.bv !== 1) return;
@@ -293,6 +292,8 @@
           var bootPoll = setInterval(function () { if (!boot || boot.adopted) clearInterval(bootPoll); else if (!onLib()) boot.drop(); }, 200);
         }
       } catch (e) {}
+      // moves a running iframe to another place in the page without reloading it (false: not possible)
+      window.bvMove = function (slot, frame) { try { if (!slot.moveBefore || !slot.isConnected || !frame.isConnected) return false; slot.moveBefore(frame, null); return true; } catch (e) { return false; } };
       if (!boot) window.addEventListener('DOMContentLoaded', startApp);
       window.bvReleaseSplash = function () { libReady = true; done(); if (boot) boot.drop(); };
       if (!enabled) { el.remove(); return; }

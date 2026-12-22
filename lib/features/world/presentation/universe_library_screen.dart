@@ -76,7 +76,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
 
   @override
   void dispose() {
-    if (_counted) Future.microtask(() => immersive3d.value--);
+    if (_counted && _onScreen) Future.microtask(() => immersive3d.value--);
     _presence?.cancel();
     if (_env != null) _amb.stop();
     if (_uid != null && !widget.panorama) _fs.doc('worldPresence/${_uid}_$_device').delete().catchError((_) {});
@@ -206,6 +206,16 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   }
 
   bool get _covered => !(ModalRoute.of(context)?.isCurrent ?? true);
+
+  bool _onScreen = true;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final on = TickerMode.valuesOf(context).enabled;
+    if (on == _onScreen) return;
+    _onScreen = on;
+    if (_counted) Future.microtask(() => immersive3d.value += on ? 1 : -1); // backgrounds run again on the page above
+  }
 
   bool _alive = true;
   @override

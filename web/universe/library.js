@@ -1195,6 +1195,7 @@ function handleApp(d) {
   if (d.bvPack) packAtDesk();
   if (d.bvEnv !== undefined) setEnvironment(d.bvEnv);
   if (d.bvSay) say(d.bvSay, 6000);
+  if (d.bvPause !== undefined) { paused = !!d.bvPause; if (!paused) clock.getDelta(); }
   if (d.bvAttend) callLibrarian({ again: true });
   if (d.bvMe) setMe(d.bvMe);
   if (d.bvAdmin && MODE === 'walk') document.getElementById('hud').style.display = 'flex';
@@ -1221,8 +1222,9 @@ window.bvShelfCount = () => shelfCount;
 const clock = new THREE.Clock();
 if (MODE === 'pano') startPanoViewer();
 renderer.shadowMap.autoUpdate = MODE !== 'walk';
-let frameNo = 0;
+let frameNo = 0, paused = false;
 function frame() {
+  if (paused) { setTimeout(() => requestAnimationFrame(frame), 120); return; } // another page covers the library
   if (frameNo++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   skyMat.uniforms.uTime.value = t;
