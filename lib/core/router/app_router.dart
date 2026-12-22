@@ -29,6 +29,7 @@ import '../../features/search/presentation/search_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../config/site_config.dart';
 import '../web/splash.dart';
+import 'route_cover.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/refunds/presentation/refund_screens.dart';
 import '../../features/pages/presentation/site_pages.dart';
@@ -71,6 +72,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
+    observers: [RootRouteObserver()],
     initialLocation: '/splash',
     refreshListenable: refresh,
     redirect: (context, state) {

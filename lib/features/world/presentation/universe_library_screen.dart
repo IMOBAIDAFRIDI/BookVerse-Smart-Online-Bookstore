@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../core/router/route_cover.dart';
 import '../../../core/web/splash.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
@@ -57,6 +58,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _counted = true;
+      rootRouteTicks.addListener(_routesChanged);
       immersive3d.value++;
     });
     // other readers in this library (same presence system as the 3D world; signed-in readers only)
@@ -77,6 +79,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   @override
   void dispose() {
     if (_counted && _onScreen) Future.microtask(() => immersive3d.value--);
+    rootRouteTicks.removeListener(_routesChanged);
     _presence?.cancel();
     if (_env != null) _amb.stop();
     if (_uid != null && !widget.panorama) _fs.doc('worldPresence/${_uid}_$_device').delete().catchError((_) {});
@@ -205,7 +208,11 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     }
   }
 
-  bool get _covered => !(ModalRoute.of(context)?.isCurrent ?? true);
+  bool get _covered => isRouteCovered(context);
+  void _routesChanged() {
+    if (mounted && _alive) setState(() {});
+  }
+
 
   bool _onScreen = true;
   @override
