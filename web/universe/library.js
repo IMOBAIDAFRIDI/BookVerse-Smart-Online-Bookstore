@@ -479,16 +479,25 @@ function besideReader(c) {
 /** The reader sat down: the librarian walks over, greets them, and the app starts the 5 steps. */
 function attendReader(i) {
   if (!librarian) { post({ type: 'sit', chair: i, side: 'left' }); return; }
+  const c = chairs[i], to = besideReader(c), onWay = attending === i;
   attending = i;
-  const c = chairs[i], to = besideReader(c);
-  say('Please make yourself comfortable – I am coming!', 5000);
-  robotGo(robotRoute(to.x, to.z), () => {
+  if (!onWay || job.path.length) say('Please make yourself comfortable – I am coming!', 5000);
+  const greet = () => {
     if (player.seated !== i) { if (attending === i) goHome(); return; }
     faceTo(player.x, player.z);
     gesture(librarian, 'Wave');
     say('Hello! Welcome to the library.', 5000);
     setTimeout(() => { if (player.seated === i && !fetching) post({ type: 'sit', chair: i, side: to.side }); }, 1100);
-  }, 2.6);
+  };
+  if (onWay && job.path.length) job.after = greet; // already walking here
+  else if (onWay && Math.hypot(librarian.position.x - to.x, librarian.position.z - to.z) < .4) greet();
+  else robotGo(robotRoute(to.x, to.z), greet, 2.6);
+}
+/** The reader picked chair i: set off at once, so nobody has to wait at the table. */
+function headToChair(i) {
+  if (!librarian || fetching) return;
+  attending = i; const to = besideReader(chairs[i]);
+  robotGo(robotRoute(to.x, to.z), () => faceTo(chairs[i].seat.x, chairs[i].seat.z), 2.6);
 }
 /** The book the librarian leaves on the reader's table. */
 let tableBook = null;
@@ -522,9 +531,7 @@ function fetchBook(i, colorHex) {
   if (tableBook) tableBook.visible = false;
   // seat the reader at the nearest table first (quietly – they have already chosen a book)
   if (player.seated === null && chairs.length) {
-    const ci = nearestChair(), c = chairs[ci];
-    walkTo(c.seat.x, c.seat.z, () => sit(ci, true));
-    player.target = { x: c.seat.x, z: c.seat.z, force: true, ghost: true }; // glide straight to the chair, never get stuck
+    walkToChair(nearestChair(), true);
   }
   const spot = shelfSpots[i % Math.max(1, shelfSpots.length)] || { x: 0, z: 0 };
   if (colorHex) librarian.userData.book.material.color.set(colorHex);
@@ -895,11 +902,42 @@ function free(x, z) {
   for (const c of colliders) if (x > c.minX - .28 && x < c.maxX + .28 && z > c.minZ - .28 && z < c.maxZ + .28) return false;
   return true;
 }
+/** Shortest walkable way (A* on a 0.35 m grid, then straightened), or null when there is none. */
+function findWay(x0, z0, x1, z1) {
+  const G = .35, key = (i, j) => (i + 64) * 256 + (j + 64), at = (i, j) => free(i * G, j * G);
+  const snap = (x, z) => { const ci = Math.round(x / G), cj = Math.round(z / G); let best = null, bd = 1e9; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (at(ci + i, cj + j)) { const d = Math.hypot((ci + i) * G - x, (cj + j) * G - z); if (d < bd) { bd = d; best = [ci + i, cj + j]; } } return best; };
+  const s0 = snap(x0, z0), g = snap(x1, z1); if (!s0 || !g) return null;
+  const cost = new Map([[key(...s0), 0]]), from = new Map(), done = new Set(), open = [[0, s0]];
+  while (open.length) {
+    let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
+    const [, [i, j]] = open.splice(bi, 1)[0], k = key(i, j); if (done.has(k)) continue; done.add(k);
+    if (i === g[0] && j === g[1]) {
+      const pts = []; let c = [i, j]; while (c) { pts.unshift({ x: c[0] * G, z: c[1] * G }); c = from.get(key(...c)); }
+      const clear = (p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / .12); for (let m = 1; m < n; m++) if (!free(p.x + (q.x - p.x) * m / n, p.z + (q.z - p.z) * m / n)) return false; return true; };
+      const out = []; let cur = { x: x0, z: z0 }, n = 0;
+      while (n < pts.length) { let m = pts.length - 1; while (m > n && !clear(cur, pts[m])) m--; out.push(pts[m]); cur = pts[m]; n = m + 1; }
+      return out;
+    }
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (!at(ni, nj) || (di && dj && (!at(ni, j) || !at(i, nj)))) continue;
+      const nk = key(ni, nj), nc = cost.get(k) + (di && dj ? 1.414 : 1); if (nc >= (cost.get(nk) ?? 1e9)) continue;
+      cost.set(nk, nc); from.set(nk, [i, j]); open.push([nc + Math.hypot(g[0] - ni, g[1] - nj), [ni, nj]]);
+    }
+  }
+  return null;
+}
 function walkTo(x, z, after) {
   // stop just outside the obstacle if the point itself is blocked
   let tx = x, tz = z;
   for (let i = 0; i < 40 && !free(tx, tz); i++) { tx += (player.x - tx) * .08; tz += (player.z - tz) * .08; }
-  player.target = { x: tx, z: tz }; player.after = after || null;
+  player.target = { x: tx, z: tz, pts: (findWay(player.x, player.z, tx, tz) || []).slice(0, -1) }; player.after = after || null;
+}
+/** Walk round the furniture to the back of chair [i], then sit down. */
+function walkToChair(i, quiet) {
+  const c = chairs[i], bx = c.seat.x + Math.sin(c.yaw) * .8, bz = c.seat.z + Math.cos(c.yaw) * .8;
+  player.target = { x: c.seat.x, z: c.seat.z, force: true, ghost: true, pts: findWay(player.x, player.z, bx, bz) || [] };
+  player.after = () => sit(i, quiet);
+  if (!quiet) headToChair(i);
 }
 function sit(i, quiet) {
   const c = chairs[i];
@@ -958,6 +996,7 @@ function tap(e) {
   const h = pick(e);
   if (!h) return;
   const d = h.object.userData;
+  if (d.kind !== 'chair' && attending !== null && player.seated === null && !fetching && librarian) goHome();
   if (d.kind === 'floor') { if (player.seated !== null) stand(); walkTo(h.point.x, h.point.z); return; }
   if (player.seated !== null) stand();
   const close = Math.hypot(h.point.x - player.x, h.point.z - player.z) < 2.2;
@@ -966,7 +1005,7 @@ function tap(e) {
     post({ type: 'shelf', index: d.index, titles: shelfBooks[d.index] || null });
     if (!close) { const s = shelfSpots[d.index]; if (s) walkTo(s.x, s.z); }
   }
-  if (d.kind === 'chair') { const c = chairs[d.index]; walkTo(c.seat.x, c.seat.z, () => sit(d.index)); player.target = { x: c.seat.x, z: c.seat.z, force: true }; }
+  if (d.kind === 'chair') walkToChair(d.index);
   if (d.kind === 'librarian') { gesture(librarian, 'Wave'); const go = () => post({ type: 'librarian' }); close ? go() : walkTo(h.point.x, h.point.z, go); }
 }
 
@@ -1071,6 +1110,7 @@ window.bvSetPeers = (json) => { try { setPeers(JSON.parse(json)); } catch (_) {}
 window.bvRobotAt = () => librarian ? [+librarian.position.x.toFixed(2), +librarian.position.z.toFixed(2), librarian.userData.book.visible] : null;
 window.bvSetBooks = (json) => { try { setBooks(JSON.parse(json)); } catch (_) {} };
 window.bvStand = stand;
+window.bvChairScreen = (i) => { const c = chairs[i], v = new THREE.Vector3(c.seat.x, .6, c.seat.z).project(camera); return v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95 ? [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight] : null; };
 window.bvSit = (i) => { const c = chairs[i | 0]; if (c) sit(i | 0); };
 window.bvState = () => ({ seated: player.seated, robot: window.bvRobotAt(), walking: job.path.length > 0, fetching, env: envNow, book: !!(tableBook && tableBook.visible) });
 window.bvShelfCount = () => shelfCount;
@@ -1090,8 +1130,12 @@ function frame() {
     player.yaw -= ((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)) * 1.9 * dt;
     if (fw || st) { player.target = null; fx = -Math.sin(player.yaw) * fw + Math.cos(player.yaw) * st; fz = -Math.cos(player.yaw) * fw - Math.sin(player.yaw) * st; }
     else if (player.target) {
-      const dx = player.target.x - player.x, dz = player.target.z - player.z, d = Math.hypot(dx, dz);
-      if (d < .12) { if (player.target.force) { player.x = player.target.x; player.z = player.target.z; } player.target = null; const a = player.after; player.after = null; if (a) a(); }
+      const tg = player.target, way = tg.pts && tg.pts.length ? tg.pts[0] : tg;
+      const dx = way.x - player.x, dz = way.z - player.z, d = Math.hypot(dx, dz);
+      // never stay stuck behind something: after a second without progress go on to the next point
+      if (tg.best === undefined || d < tg.best - .02) { tg.best = d; tg.stuck = 0; } else tg.stuck = (tg.stuck || 0) + dt;
+      if (way !== tg && (d < .18 || tg.stuck > 1)) { tg.pts.shift(); tg.best = undefined; }
+      else if (d < .12 || (!tg.force && tg.stuck > 1)) { if (player.target.force) { player.x = player.target.x; player.z = player.target.z; } player.target = null; const a = player.after; player.after = null; if (a) a(); }
       else {
         fx = dx / d; fz = dz / d;
         const want = Math.atan2(-dx, -dz); let diff = ((want - player.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
@@ -1099,9 +1143,9 @@ function frame() {
       }
     }
     if (fx || fz) {
-      const sp = (keys.has('ShiftLeft') ? 3.4 : 1.9) * dt, l = Math.hypot(fx, fz);
+      const sp = (keys.has('ShiftLeft') ? 3.4 : player.target ? 2.5 : 1.9) * dt, l = Math.hypot(fx, fz);
       const nx = player.x + fx / l * sp, nz = player.z + fz / l * sp;
-      const force = player.target && player.target.force && (player.target.ghost || Math.hypot(player.target.x - player.x, player.target.z - player.z) < 1.2);
+      const force = player.target && player.target.force && !(player.target.pts && player.target.pts.length) && (player.target.ghost || Math.hypot(player.target.x - player.x, player.target.z - player.z) < 1.2);
       if (force || free(nx, player.z)) player.x = nx;
       if (force || free(player.x, nz)) player.z = nz;
       player.bob = (player.bob || 0) + sp * 5.5;
