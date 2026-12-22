@@ -171,7 +171,13 @@ final configProvider = Provider<SiteConfig>((ref) {
   final preview = ref.watch(configPreviewProvider);
   if (preview != null) return preview;
   // until the stream's first event, use this device's saved copy (never a blank default for a frame)
-  return ref.watch(siteConfigProvider).value ?? savedSiteConfig(ref.read(sharedPrefsProvider));
+  final live = ref.watch(siteConfigProvider).value;
+  if (live != null) return live;
+  try {
+    return savedSiteConfig(ref.read(sharedPrefsProvider));
+  } catch (_) {
+    return SiteConfig.empty; // tests / no device storage
+  }
 });
 
 /// Synchronous read of the device copy (used before the first frame).
