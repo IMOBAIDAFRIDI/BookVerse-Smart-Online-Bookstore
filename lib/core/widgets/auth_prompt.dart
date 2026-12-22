@@ -10,7 +10,9 @@ import '../theme/app_colors.dart';
 /// account. Returns true when the user is (already) signed in.
 Future<bool> requireSignIn(BuildContext context, WidgetRef ref, {String reason = 'continue'}) async {
   if (ref.read(isSignedInProvider)) return true;
-  final from = GoRouterState.of(context).uri.toString();
+  // also works from inside a dialog or sheet
+  final from = GoRouter.of(context).routerDelegate.currentConfiguration.uri.toString();
+  final router = GoRouter.of(context);
   await showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -30,7 +32,7 @@ Future<bool> requireSignIn(BuildContext context, WidgetRef ref, {String reason =
             child: FilledButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                context.push('/login?from=${Uri.encodeComponent(from)}');
+                router.push('/login?from=${Uri.encodeComponent(from)}');
               },
               child: Text(bvT('Sign in')),
             ),
@@ -41,7 +43,7 @@ Future<bool> requireSignIn(BuildContext context, WidgetRef ref, {String reason =
             child: OutlinedButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                context.push('/register');
+                router.push('/register');
               },
               child: Text(bvT('Create an account')),
             ),

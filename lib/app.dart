@@ -142,14 +142,25 @@ class BookVerseApp extends ConsumerWidget {
                       if (cfg.maintenanceOn && !isAdmin && !authPage) {
                         return MaintenanceView(message: cfg.maintenanceMessage, appName: cfg.appName, onAdminLogin: () => router.go('/login'));
                       }
-                      return GameFxLayer(
+                      // This outer Scaffold sits above every page, dialog and sheet, so messages
+                      // ("Sign in first", errors…) are shown on top of them and never hidden behind.
+                      final theme = Theme.of(context);
+                      return Theme(
+                        // on phones messages float above the bottom dock
+                        data: MediaQuery.sizeOf(context).width < 900 ? theme.copyWith(snackBarTheme: theme.snackBarTheme.copyWith(insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 96))) : theme,
+                        child: Scaffold(
+                        backgroundColor: Colors.transparent,
+                        resizeToAvoidBottomInset: false,
+                        primary: false,
+                        body: GameFxLayer(
                         child: Stack(children: [
                         // living 3D particles & tumbling books behind every page
                         // Robot World paints its own sky – skip the ambient layer there to save GPU
                         if (cfg.feature('ambient_motion') && variantId != 'robot_world') Positioned.fill(child: ValueListenableBuilder<int>(valueListenable: immersive3d, builder: (_, n, _) => n > 0 ? const SizedBox() : const Ambient3D())),
                         Positioned.fill(child: KeyedSubtree(key: ValueKey('theme-$textsSig-${spec.id}-${spec.primary}-${spec.secondary}-${spec.accent}-${spec.radius}-${spec.displayFont}-${spec.bodyFont}'), child: child ?? const SizedBox())),
                       ]),
-                      );
+                      ),
+                      ));
                     },
                   ),
                 ),

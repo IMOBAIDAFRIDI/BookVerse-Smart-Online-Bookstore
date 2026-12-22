@@ -813,7 +813,7 @@ class _SceneStepState extends ConsumerState<_SceneStep> with _Voice<_SceneStep> 
               Card(
                 clipBehavior: Clip.antiAlias,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  SizedBox(height: 170, child: ReadingSceneView(scene: _rec!)),
+                  SizedBox(height: (MediaQuery.sizeOf(context).height * .2).clamp(84.0, 170.0), child: ReadingSceneView(scene: _rec!)),
                   Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

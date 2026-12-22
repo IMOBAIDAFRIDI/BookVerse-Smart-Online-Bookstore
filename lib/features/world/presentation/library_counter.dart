@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/auth_prompt.dart';
+import '../../library/presentation/reading_companion.dart' show LibrarianFace;
 import '../../../core/errors/app_exception.dart';
 import '../../../core/pricing/pricing.dart';
 import '../../../core/utils/money.dart';
@@ -54,6 +56,7 @@ class _CounterState extends ConsumerState<_Counter> {
   bool _can(Book b, BookFormat f) => f == BookFormat.hard ? b.inStock : b.pdfAvailable;
 
   Future<void> _packAndPay(List<Book> books) async {
+    if (!await requireSignIn(context, ref, reason: 'buy your books') || !mounted) return;
     setState(() => _busy = true);
     try {
       final cart = ref.read(cartRepositoryProvider);
@@ -89,7 +92,7 @@ class _CounterState extends ConsumerState<_Counter> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const CircleAvatar(child: Icon(Icons.smart_toy_rounded)),
+            const LibrarianFace(size: 40),
             const SizedBox(width: 12),
             Expanded(child: Text(books.isEmpty ? 'The librarian\'s counter' : 'Let me check these out for you', style: t.titleLarge)),
           ]),
