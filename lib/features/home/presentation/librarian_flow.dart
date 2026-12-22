@@ -9,6 +9,7 @@ import '../../../core/config/texts.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../../../core/theme/theme_controller.dart' show sharedPrefsProvider;
 import '../../../core/widgets/book_cover.dart';
+import '../../../core/widgets/key_nav.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/book.dart';
 import '../../library/data/library_repository.dart';
@@ -412,7 +413,7 @@ Future<LibraryVisit?> runLibraryService(
 }) async {
   final wide = MediaQuery.sizeOf(context).width >= 900;
   final at = wide ? dialogSide : Alignment.bottomCenter;
-  Future<T?> ask<T>(Widget w) => showDialog<T>(context: context, barrierDismissible: false, barrierColor: Colors.black26, builder: (_) => w);
+  Future<T?> ask<T>(Widget w) => showDialog<T>(context: context, barrierDismissible: false, routeSettings: KeyNav.escSkips, barrierColor: Colors.black26, builder: (_) => w);
 
   // 1. welcome
   final go = !askWelcome ? 'read' : await ask<String>(_Step(

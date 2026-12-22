@@ -13,6 +13,9 @@ class KeyNav extends StatefulWidget {
   /// keyboard handling). Touching or clicking anything turns it off.
   static final active = ValueNotifier<bool>(false);
 
+  /// A dialog that ignores clicks beside it, but where Esc means the same as its "Skip" button.
+  static const escSkips = RouteSettings(name: 'esc-skips');
+
   @override
   State<KeyNav> createState() => _KeyNavState();
 }
@@ -141,6 +144,10 @@ class _KeyNavState extends State<KeyNav> with SingleTickerProviderStateMixin {
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
     final f = FocusManager.instance.primaryFocus;
     if (e is KeyUpEvent || !_inPopup(f)) return KeyEventResult.ignored;
+    if (e.logicalKey == LogicalKeyboardKey.escape && e is KeyDownEvent && ModalRoute.of(f!.context!)?.settings.name == KeyNav.escSkips.name) {
+      Navigator.of(f.context!).pop();
+      return KeyEventResult.handled;
+    }
     final dir = _dirs[e.logicalKey];
     if (dir != null) {
       if (_typing(f!) && (dir == TraversalDirection.left || dir == TraversalDirection.right)) return KeyEventResult.ignored;

@@ -70,4 +70,17 @@ void main() {
     }
     expect(log, ['d']);
   });
+
+  testWidgets('Esc skips a librarian step even though clicking beside it does not', (t) async {
+    final nav = GlobalKey<NavigatorState>();
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, builder: (_, c) => KeyNav(child: c!), home: const Scaffold(body: Text('page'))));
+    showDialog<void>(context: nav.currentContext!, barrierDismissible: false, routeSettings: KeyNav.escSkips, builder: (_) => const AlertDialog(content: Text('welcome')));
+    await t.pumpAndSettle();
+    await t.tapAt(const Offset(5, 5));
+    await t.pumpAndSettle();
+    expect(find.text('welcome'), findsOneWidget);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(find.text('welcome'), findsNothing);
+  });
 }

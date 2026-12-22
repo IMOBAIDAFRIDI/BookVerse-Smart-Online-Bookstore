@@ -1070,6 +1070,7 @@ addEventListener('blur', () => keys.clear());
 addEventListener('pointerdown', () => { byKey = false; }, true);
 const joy = { x: 0, y: 0 };
 const TOUCH = MODE === 'walk' && (matchMedia('(pointer: coarse)').matches || P.get('touch') === '1');
+if (!TOUCH) callBtn.textContent = '⏎ Call the librarian';
 if (TOUCH) {
   document.body.classList.add('touch');
   const base = document.getElementById('joy'), knob = base.firstElementChild; let id = null;
@@ -1115,7 +1116,7 @@ animated.push((t) => {
   if (t - lastLook > .12) {
     lastLook = t; near = lookAround();
     const on = (TOUCH || usedKeys) && near && !(player.target && player.after) && !(near.kind === 'call' && !byKey);
-    actBtn.style.display = on ? 'block' : 'none';
+    actBtn.style.display = on && near.kind !== 'call' ? 'block' : 'none';
     if (on) { const s = (TOUCH ? '' : '⏎ ') + near.label; if (actBtn.textContent !== s) actBtn.textContent = s; }
     ring.visible = !!(on && near.x !== undefined);
     if (ring.visible) ring.position.set(near.x, .03, near.z);
