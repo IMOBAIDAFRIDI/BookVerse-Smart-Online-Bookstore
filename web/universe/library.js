@@ -762,8 +762,8 @@ function buildDome() {
   }
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const galaxy = new THREE.Points(gg, new THREE.PointsMaterial({ size: .016, vertexColors: true, transparent: true, opacity: .42, blending: THREE.AdditiveBlending, depthWrite: false }));
-  galaxy.position.y = 1.9; galaxy.rotation.x = .35; scene.add(galaxy);
-  const core = new THREE.Mesh(new THREE.SphereGeometry(.06, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe2b0 })); core.position.y = 1.9; scene.add(core);
+  galaxy.position.y = 3.6; galaxy.rotation.x = .35; scene.add(galaxy);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(.06, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe2b0 })); core.position.y = 3.6; scene.add(core);
   animated.push((t) => { galaxy.rotation.y = t * .15; });
   const bot = robotLibrarian(0, 2.2, 0, 0x67e8f9);
   Object.assign(home, { x: 0, z: 2.2, yaw: 0 });
