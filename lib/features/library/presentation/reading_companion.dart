@@ -128,7 +128,7 @@ Future<void> cinematicEnter(BuildContext context, ReadingScene? scene, String ti
     barrierDismissible: false,
     barrierColor: Colors.black,
     transitionDuration: const Duration(milliseconds: 350),
-    pageBuilder: (ctx, _, _) => _Cinematic(scene: scene, title: title),
+    pageBuilder: (ctx, _, _) => Material(type: MaterialType.transparency, child: _Cinematic(scene: scene, title: title)),
   );
 }
 

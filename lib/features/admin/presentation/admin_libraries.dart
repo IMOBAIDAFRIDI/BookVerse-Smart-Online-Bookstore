@@ -29,7 +29,7 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
   bool _busy = false;
 
   static const _universe = [
-    ('realtime_station', 'Orbital Station', 'Real-time 3D · galaxy window, planets, robots', Icons.rocket_launch_rounded, '/universe/station'),
+    ('realtime_station', 'Orbital Station', 'Real-time 3D · galaxy window, planets, people reading', Icons.rocket_launch_rounded, '/universe/station'),
     ('realtime_dome', 'Glass Dome', 'Real-time 3D · sci-fi dome under the stars', Icons.public_rounded, '/universe/dome'),
     ('panorama_station', 'Orbital Station 360°', 'Photo-like 360° views, jump between spots', Icons.panorama_photosphere_rounded, '/universe/station?view=360'),
     ('panorama_dome', 'Glass Dome 360°', 'Photo-like 360° views, jump between spots', Icons.panorama_photosphere_select_rounded, '/universe/dome?view=360'),
@@ -177,7 +177,7 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
                 initialValue: (d['library_view'] as String?) ?? 'walk',
                 decoration: const InputDecoration(labelText: 'Walk-in library camera'),
                 items: const [
-                  DropdownMenuItem(value: 'walk', child: Text('Real library view (behind the reader\'s robot)')),
+                  DropdownMenuItem(value: 'walk', child: Text('Real library view (behind the reader)')),
                   DropdownMenuItem(value: 'top', child: Text('Top view (3D overview)')),
                 ],
                 onChanged: _busy ? null : (v) => setState(() => d['library_view'] = v),
