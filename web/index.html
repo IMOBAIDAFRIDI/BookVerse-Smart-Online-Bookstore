@@ -37,6 +37,36 @@
     })();
   </script>
   <script>
+    // Phones keep a tab for days and show the old page again without asking the server. Whenever the
+    // page comes back to the front, ask which build is live and load it if this one is older.
+    (function () {
+      var build = '__BV_BUILD__', last = Date.now(), old = null;
+      if (!/^\d+$/.test(build)) return; // local development
+      function busy() { // never interrupt a payment, an admin form, an open book or typing
+        var a = document.activeElement;
+        return /checkout|payment|admin|reader|sample|epub|login|register/.test(location.hash) || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+      }
+      function load() {
+        if (!old || busy()) return;
+        try { if (sessionStorage.getItem('bv_upd') === old) return; sessionStorage.setItem('bv_upd', old); } catch (e) { return; }
+        location.reload();
+      }
+      function check(force) {
+        if (document.visibilityState !== 'visible') return;
+        if (old) return load();
+        if (!force && Date.now() - last < 15000) return;
+        last = Date.now();
+        fetch('/build.json?t=' + last, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+          if (d && /^\d+$/.test(d.build) && d.build > build) { old = d.build; load(); }
+        }).catch(function () {});
+      }
+      document.addEventListener('visibilitychange', function () { check(false); });
+      window.addEventListener('pageshow', function (e) { if (e.persisted) check(true); });
+      window.addEventListener('focus', function () { check(false); });
+      window.addEventListener('online', function () { check(false); });
+    })();
+  </script>
+  <script>
     // Website address changes (Admin → Website address): visitors arriving on a
     // previous address are sent to the same page on the new one.
     (function () {

@@ -55,7 +55,7 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
     if (live != null && _design == null) _design = Map<String, dynamic>.from(live['design'] as Map? ?? {});
     final d = _design ?? {};
     final t = Theme.of(context).textTheme;
-    var mode = (d['library_mode'] as String?) ?? 'store:oak_ember';
+    var mode = (d['library_mode'] as String?) ?? 'realtime_station';
     if (mode == 'classic') mode = 'store:oak_ember';
     final scenes = (d['reading_scenes'] as List?)?.cast<String>() ?? ReadingScene.values.map((e) => e.id).toList();
     final w = MediaQuery.sizeOf(context).width;

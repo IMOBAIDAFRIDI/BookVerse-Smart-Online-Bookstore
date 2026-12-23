@@ -30,7 +30,7 @@ class _LibraryHomeState extends ConsumerState<LibraryHome> {
   Widget build(BuildContext context) {
     final d = ref.watch(configProvider).design;
     if (!_gaveUp && d['library_mode'] == null && d['home_experience'] == null) return const ColoredBox(color: Color(0xFF05060F));
-    var mode = ref.watch(configProvider).design['library_mode'] as String? ?? 'store:oak_ember';
+    var mode = ref.watch(configProvider).design['library_mode'] as String? ?? 'realtime_station';
     if (mode == 'classic') mode = 'store:oak_ember';
     final Widget library = mode.startsWith('realtime_') || mode.startsWith('panorama_')
         ? UniverseLibraryScreen(key: ValueKey(mode), scene: mode.split('_').last == 'dome' ? 'dome' : 'station', panorama: mode.startsWith('panorama_'), asHome: true)

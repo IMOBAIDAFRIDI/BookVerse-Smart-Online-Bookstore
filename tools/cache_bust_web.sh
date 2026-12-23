@@ -8,6 +8,7 @@ cp flutter_bootstrap.js "flutter_bootstrap.$V.js"
 sed -i "s#\"mainJsPath\":\"main.dart.js\"#\"mainJsPath\":\"main.$V.dart.js\"#" "flutter_bootstrap.$V.js"
 sed -i "s#src=\"flutter_bootstrap.js\"#src=\"flutter_bootstrap.$V.js\"#" index.html
 sed -i "s/__BV_BUILD__/$V/" index.html
+echo "{\"build\":\"$V\"}" > build.json # open tabs compare themselves with this (index.html)
 echo "cache-busted build $V"
 # start downloading the app code immediately, in parallel with the loader
 sed -i "s#</head>#  <link rel=\"preload\" href=\"main.$V.dart.js\" as=\"script\">\n</head>#" index.html
