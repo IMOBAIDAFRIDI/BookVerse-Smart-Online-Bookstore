@@ -278,7 +278,7 @@
       var el = document.getElementById('bv-splash');
       // ---- Library first: the 3D library starts right now, behind the splash, before the app itself.
       // The app takes this very iframe over when it is ready (see universe_view_web.dart).
-      var ready = false, timeUp = false, skipped = false, libReady = false, boot = null;
+      var ready = false, timeUp = false, libReady = false, boot = null;
       var startApp = function () {
         if (startApp.done) return; startApp.done = true;
         var t = document.getElementById('bv-app'), a = document.createElement('script'); a.src = t.getAttribute('src'); document.body.appendChild(a);
@@ -390,12 +390,6 @@
       libReady = !libRoute();
       var libPoll = setInterval(function () { if (!libRoute()) { libReady = true; done(); } if (libReady) clearInterval(libPoll); }, 300);
       setTimeout(function () { libReady = true; done(); }, 25000);
-      // Skip Intro: hides the intro at once (the app keeps loading underneath)
-      var skip = document.createElement('button');
-      skip.textContent = 'Skip intro'; skip.setAttribute('aria-label', 'Skip the intro animation');
-      skip.style.cssText = 'position:absolute;right:18px;bottom:18px;z-index:3;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer';
-      skip.onclick = function () { skipped = true; timeUp = true; libReady = true; if (ready || (boot && boot.ready)) done(); else skip.textContent = 'Loading…'; };
-      el.appendChild(skip);
       // loading recovery: if the app has not started after 20 s, offer Retry instead of waiting forever
       setTimeout(function () {
         if (ready || !document.body.contains(el)) return;
@@ -412,7 +406,7 @@
         setTimeout(function () { el.remove(); }, 900);
       }
       setTimeout(function () { timeUp = true; done(); }, Math.max(0, ms - (performance.now() - t0)));
-      window.addEventListener('flutter-first-frame', function () { ready = true; if (skipped) timeUp = true; done(); });
+      window.addEventListener('flutter-first-frame', function () { ready = true; done(); });
     })();
   </script>
   <script src="face_mood.js" defer></script>

@@ -10,7 +10,7 @@
     canvas { display: block; outline: none; }
     /* no loading screen of its own: the website's splash covers the first visit; later the room just fades in */
     #load { position: fixed; inset: 0; background: #02030a; transition: opacity .6s; z-index: 5; }
-    #hud { position: fixed; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 3; }
+    #hud { position: fixed; right: 10px; top: 66px; display: flex; gap: 6px; z-index: 3; }
     #hud button { background: #0b1022cc; color: #dbeafe; border: 1px solid #ffffff2a; border-radius: 16px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
     #hud button.on { background: #5eead4; color: #04121a; }
     #hint { position: fixed; left: 50%; bottom: calc(14px + var(--inset, 0px)); transform: translateX(-50%); background: #0b1022b3; color: #e2e8f0; padding: 8px 14px; border-radius: 18px; font-size: 13px; z-index: 3; pointer-events: none; text-align: center; width: max-content; max-width: 90vw; box-sizing: border-box; }
@@ -44,6 +44,6 @@
   <button id="act"></button>
   <div id="joy" role="application" aria-label="Walk"><i></i></div>
   <div id="seat"><button id="call">Call the librarian</button><button id="stand">Stand up</button></div>
-  <script type="module" src="./library.js?v=202612221634"></script>
+  <script type="module" src="./library.js?v=202612231330"></script>
 </body>
 </html>

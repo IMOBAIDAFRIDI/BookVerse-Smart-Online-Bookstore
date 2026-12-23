@@ -1,9 +1,9 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../animations/motion.dart';
 
 import 'app_colors.dart';
+import 'fonts.dart';
 import 'themes.dart';
 
 /// Centralised Material 3 theme.
@@ -33,13 +33,7 @@ abstract final class AppTheme {
     AppColors.brandGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [s.secondary, s.forced == Brightness.dark ? s.darkBackground : s.primary]);
   }
 
-  static TextTheme _font(String name, TextTheme base) {
-    try {
-      return GoogleFonts.getTextTheme(name, base);
-    } catch (_) {
-      return GoogleFonts.interTextTheme(base);
-    }
-  }
+  static TextTheme _font(String name, TextTheme base) => themeFontText(hasThemeFont(name) ? name : 'Inter', base);
 
   /// Tests disable runtime font fetching; production loads Google Fonts.
   static bool useGoogleFonts = true;

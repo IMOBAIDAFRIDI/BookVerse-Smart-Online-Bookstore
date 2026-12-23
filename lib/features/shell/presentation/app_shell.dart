@@ -37,7 +37,10 @@ const _dests = [
   _Dest('Profile', Icons.person_outline_rounded, Icons.person_rounded),
 ];
 
+final _contentKey = GlobalKey(); // the pages keep their state when the menu around them changes
+
 /// Floating glass bottom bar on phones; top navigation on desktop/tablet.
+/// Inside the library there is no bar at all, only the small [LibraryMenu] in the corner.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -54,7 +57,17 @@ class AppShell extends ConsumerWidget {
     final forcedNav = ns0.startsWith('classic_') ? NavStyle.values.where((n) => n.name == ns0.substring(8)).firstOrNull : null;
     final nav = forcedNav ?? BookVerseStyle.of(context).nav;
     final navVariant = spaceVariantById(ns0);
-    final content = TabSwing3D(index: shell.currentIndex, child: shell);
+    final content = TabSwing3D(key: _contentKey, index: shell.currentIndex, child: shell);
+    // The library fills the whole screen: the way out is a small menu and the cart.
+    final inLibrary = shell.currentIndex == 0 && (cfg.design['home_experience'] as String? ?? 'library') == 'library' && !ref.watch(classicHomeProvider);
+    if (inLibrary) {
+      return Scaffold(
+        body: Stack(fit: StackFit.expand, children: [
+          Positioned.fill(child: content),
+          Positioned(top: 10, right: 10, child: SafeArea(child: OverLibrary(child: LibraryMenu(onTap: _go, cartCount: cartCount)))),
+        ]),
+      );
+    }
     // Admin → Themes → Navbar style: auto follows the 3D space style, simple keeps
     // the theme's classic bar, dock is the slim space dock, galaxy / planets / warp
     // force that space navbar.
@@ -251,6 +264,74 @@ class AppShell extends ConsumerWidget {
           : null,
       bottomNavigationBar: flatBar ? OverLibrary(child: SpaceNavBar(child: _FlatBar(index: shell.currentIndex, onTap: _go, nav: nav))) : OverLibrary(child: SpaceNavBar(child: _FloatingBar(index: shell.currentIndex, onTap: _go))),
     );
+  }
+}
+
+/// Menu and cart in the corner of the library, instead of a navigation bar.
+class LibraryMenu extends ConsumerWidget {
+  const LibraryMenu({super.key, required this.onTap, required this.cartCount});
+  final ValueChanged<int> onTap;
+  final int cartCount;
+
+  /// The 3D page opens the menu with the M key.
+  static final menuKey = GlobalKey<PopupMenuButtonState<VoidCallback>>();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadCountProvider);
+    PopupMenuItem<VoidCallback> item(String label, IconData icon, VoidCallback go, {bool on = false}) => PopupMenuItem(
+          value: go,
+          child: Row(children: [
+            Icon(icon, size: 20, color: on ? AppColors.secondary : null),
+            const SizedBox(width: 14),
+            Text(label, style: on ? const TextStyle(fontWeight: FontWeight.w700) : null),
+          ]),
+        );
+    const shape = StadiumBorder(side: BorderSide(color: Color(0x40FFFFFF)));
+    Widget pill(Widget child) => DecoratedBox(
+          decoration: const ShapeDecoration(color: Color(0xE60B1022), shape: shape, shadows: [BoxShadow(color: Color(0x55000000), blurRadius: 12, offset: Offset(0, 3))]),
+          child: child,
+        );
+    Widget inside(Widget icon, String label) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            icon,
+            const SizedBox(width: 8),
+            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
+          ]),
+        );
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      pill(PopupMenuButton<VoidCallback>(
+        key: menuKey,
+        tooltip: bvT('Menu'),
+        useRootNavigator: true,
+        position: PopupMenuPosition.under,
+        offset: const Offset(0, 8),
+        borderRadius: BorderRadius.circular(30),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        onSelected: (go) => go(),
+        itemBuilder: (_) => [
+          for (var i = 0; i < _dests.length; i++) item(bvT(_dests[i].label), i == 0 ? _dests[i].active : _dests[i].icon, () => onTap(i), on: i == 0),
+          const PopupMenuDivider(),
+          item(unread > 0 ? '${bvT('Notifications')} ($unread)' : bvT('Notifications'), Icons.notifications_none_rounded, () => context.push('/notifications')),
+          if (ref.read(configProvider).feature('assistant')) item(bvT('AI assistant'), Icons.auto_awesome_rounded, () => context.push('/assistant')),
+          if (ref.read(isAdminProvider)) item(bvT('Admin'), Icons.dashboard_customize_rounded, () => context.go('/admin')),
+        ],
+        child: inside(CountBadge(count: unread, child: const Icon(Icons.menu_rounded, size: 20, color: Colors.white)), bvT('Menu')),
+      )),
+      const SizedBox(width: 8),
+      Tooltip(
+        message: bvT('Cart'),
+        child: pill(Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => context.push('/cart'),
+            child: inside(CountBadge(count: cartCount, child: Icon(Icons.shopping_bag_rounded, key: cartIconKey, size: 20, color: Colors.white)), bvT('Cart')),
+          ),
+        )),
+      ),
+    ]);
   }
 }
 

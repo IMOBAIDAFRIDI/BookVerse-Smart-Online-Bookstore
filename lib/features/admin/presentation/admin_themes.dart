@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +7,7 @@ import '../../../core/config/site_config.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/active_theme.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/fonts.dart';
 import '../../../core/theme/themes.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/web_frame/web_frame.dart';
@@ -168,13 +168,7 @@ class ThemeThumbnail extends StatelessWidget {
     final bg = dark ? spec.darkBackground : spec.lightBackground;
     final fg = dark ? Colors.white : spec.primary;
     final surface = dark ? (spec.darkSurface.a < 1 ? Color.alphaBlend(spec.darkSurface, bg) : spec.darkSurface) : spec.lightSurface;
-    TextStyle font(String f, double size, {FontWeight w = FontWeight.w700, Color? c}) {
-      try {
-        return GoogleFonts.getFont(f, fontSize: size, fontWeight: w, color: c ?? fg);
-      } catch (_) {
-        return TextStyle(fontSize: size, fontWeight: w, color: c ?? fg);
-      }
-    }
+    TextStyle font(String f, double size, {FontWeight w = FontWeight.w700, Color? c}) => themeFont(f, fontSize: size, fontWeight: w, color: c ?? fg);
 
     final r = BorderRadius.circular(spec.radius / 3);
     Widget book(int i) => Expanded(

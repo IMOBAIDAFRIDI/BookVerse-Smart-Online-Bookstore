@@ -594,7 +594,7 @@ function packAtDesk() {
   robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; gesture(librarian, 'Yes'); post({ type: 'atDesk' }); });
 }
 const home = { x: 0, z: 0, yaw: 0 };
-const HINT = matchMedia('(pointer: coarse)').matches || P.get('touch') === '1' ? 'Joystick to walk · drag to look · button to sit or open' : 'Arrow keys to walk · Enter to sit or open · Esc to stand up · or use the mouse';
+const HINT = matchMedia('(pointer: coarse)').matches || P.get('touch') === '1' ? 'Joystick to walk · drag to look · button to sit or open' : 'Arrow keys to walk · Enter to sit or open · Esc to stand up · M for the menu';
 if (MODE === 'walk') document.getElementById('hint').textContent = HINT;
 function showLine(text) { const h = document.getElementById('hint'); h.textContent = text; clearTimeout(showLine.t); showLine.t = setTimeout(() => (h.textContent = HINT), 4000); }
 // ---- speech bubble above the librarian
@@ -1061,6 +1061,7 @@ window.bvKey = (type, code, repeat) => {
   if (type === 'up') { keys.delete(code); return false; }
   if (MOVE.test(code)) { byKey = true; keys.add(code); return true; }
   if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { if (!repeat) { byKey = true; act(); } return true; }
+  if (code === 'KeyM') { if (!repeat) { byKey = true; post({ type: 'menu' }); } return true; }
   if (code === 'Escape' && player.seated !== null) { byKey = true; stand(); return true; }
   return false;
 };

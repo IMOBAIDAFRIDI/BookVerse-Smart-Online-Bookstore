@@ -22,6 +22,7 @@ import '../../home/presentation/librarian_flow.dart';
 import '../../library/data/library_repository.dart';
 import '../../library/presentation/reading_companion.dart' show LibrarianFace, ambienceProvider, librariansAreRobots;
 import '../../library/presentation/reading_scenes.dart';
+import '../../shell/presentation/app_shell.dart' show LibraryMenu;
 import 'embed/universe_view.dart';
 import 'library_counter.dart';
 
@@ -215,7 +216,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   }
 
 
-  /// Tells the 3D page how much of its bottom edge is under our own menu, so its buttons
+  /// Tells the 3D page how much of its bottom edge is under our "Classic view" button, so its buttons
   /// ("Stand up", "Call the librarian") stay visible above it.
   double? _sentInset;
   void _sendInset() {
@@ -262,6 +263,8 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         releaseSplash();
         _sentInset = null;
         _sendInset();
+      case 'menu':
+        if (!_covered && widget.asHome) LibraryMenu.menuKey.currentState?.showButtonMenu();
       case 'pos':
         _publish(m['x'] as num, m['z'] as num);
       case 'fetched':

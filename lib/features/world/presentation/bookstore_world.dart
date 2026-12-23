@@ -687,7 +687,8 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
                     right: 0,
                     child: SafeArea(
                       child: Padding(
-                        padding: const EdgeInsets.all(12),
+                        // on the home page the Menu and Cart buttons are above this row
+                        padding: EdgeInsets.fromLTRB(12, widget.asHome ? 64 : 12, 12, 12),
                         child: Row(
                           children: [
                             if (!widget.asHome) IconButton.filledTonal(tooltip: 'Leave', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded)),
@@ -723,7 +724,7 @@ class _BookstoreState extends ConsumerState<BookstoreScreen> with SingleTickerPr
                   ),
                   if (ref.watch(libraryBasketProvider).isNotEmpty)
                     Positioned(
-                      top: 70,
+                      top: widget.asHome ? 122 : 70,
                       right: 12,
                       child: SafeArea(
                         child: FilledButton.icon(
