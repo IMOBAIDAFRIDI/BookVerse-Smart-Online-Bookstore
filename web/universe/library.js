@@ -791,7 +791,7 @@ function buildStation() {
   if (Q === 'low') scene.add(new THREE.AmbientLight(0xffffff, .5));
 
   // warm light of the reading area
-  if (Q !== 'low') for (const [x, z] of [[-3.2, -8], [3.2, -8], [-3.2, 3], [3.2, 3]]) { const l = new THREE.PointLight(0xffd9a0, 5, 11, 1.7); l.position.set(x, 2.8, z); scene.add(l); }
+  if (Q !== 'low') for (const z of [-8, 3]) { const l = new THREE.PointLight(0xffd9a0, 11, 15, 1.6); l.position.set(0, 3.4, z); scene.add(l); }
 
   // bookcases: all along the side walls and the back wall, and rows of double-sided ones
   for (let k = -5; k <= 5; k++) {
@@ -897,7 +897,7 @@ function buildDome() {
   // long reading tables in two circles around the centre
   for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; readingTable(Math.sin(a) * 5.3, Math.cos(a) * 5.3, a + Math.PI / 2, dark, fabric, metal); }
   for (let i = 0; i < 8; i++) { const a = ((i + .5) / 8) * Math.PI * 2; readingTable(Math.sin(a) * 10, Math.cos(a) * 10, a + Math.PI / 2, dark, fabric, metal); }
-  if (Q !== 'low') for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + .39; const l = new THREE.PointLight(0xffd9a0, 5, 12, 1.7); l.position.set(Math.sin(a) * 8, 2.8, Math.cos(a) * 8); scene.add(l); }
+  if (Q !== 'low') for (let i = 0; i < 2; i++) { const a = i * Math.PI + .39; const l = new THREE.PointLight(0xffd9a0, 9, 16, 1.6); l.position.set(Math.sin(a) * 8, 2.8, Math.cos(a) * 8); scene.add(l); }
   // centre: holographic spiral galaxy above a pedestal
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, .9, 64), new THREE.MeshStandardMaterial({ color: 0x1b2230, metalness: .8, roughness: .25 }));
   ped.position.y = .45; ped.castShadow = Q !== 'low'; scene.add(ped); collide(0, 0, 2.4, 2.4);
@@ -977,6 +977,8 @@ function inkTex() {
   for (let y = 18; y < 166; y += 7) g.fillRect(14, y, (y % 35 === 4 ? 60 : 92) + (y * 7) % 9, 2);
   inkT = new THREE.CanvasTexture(c); inkT.colorSpace = THREE.SRGBColorSpace; inkT.anisotropy = 4; return inkT;
 }
+// visitors wait until the app around the library is running (its first message), so its menu comes up quickly
+let hostHere = null; const hostIn = new Promise((r) => { hostHere = r; setTimeout(() => { r(); hostHere = null; }, 9000); });
 if (MODE === 'walk') {
   // spread over the hall, some next to each other; the first rows stay free for the reader
   const seats = (SCENE === 'dome' ? [5, 9, 18, 24, 31, 38, 21, 44] : [10, 13, 8, 23, 28, 31, 37, 46]).slice(0, LITE ? 5 : 8);
@@ -988,7 +990,7 @@ if (MODE === 'walk') {
     if (!c.pc) openBook(c, [0x7b1f2b, 0x1f3a5f, 0x243b2a, 0x6d2e46][n % 4]);
     // the library and the librarian come first; visitors walk into view a moment later
     const add = () => { const g = robotLibrarian(c.seat.x, c.seat.z, c.yaw + Math.PI, 0x5eead4, { reader: true, shell: [0x8d6e63, 0x43a047, 0xd81b60, 0x00acc1][n % 4], person: who[n], clips: ['sit'], offset: 1.7 + n * 1.45 }); g.userData.seated = true; g.userData.reading = !c.pc; if (!HUMANS) g.scale.setScalar(.92); };
-    HUMANS ? librarianIn.then(() => setTimeout(add, 150 + n * 250)) : add();
+    HUMANS ? Promise.all([librarianIn, hostIn]).then(() => setTimeout(add, 300 + n * 350)) : add();
   });
 }
 
@@ -1453,6 +1455,7 @@ function handleApp(d) {
   if (d.bvEnv !== undefined) setEnvironment(d.bvEnv);
   if (d.bvSay) say(d.bvSay, 6000);
   if (d.bvInset !== undefined) document.documentElement.style.setProperty('--inset', `${Math.max(0, +d.bvInset || 0)}px`);
+  if (hostHere) { hostHere(); hostHere = null; }
   if (d.bvPause !== undefined) { paused = !!d.bvPause; if (!paused) clock.getDelta(); }
   if (d.bvAttend) callLibrarian({ again: true });
   if (d.bvMe) setMe(d.bvMe);
@@ -1475,6 +1478,7 @@ window.bvChairScreen = (i) => { const c = chairs[i], v = new THREE.Vector3(c.sea
 window.bvSit = (i) => { const c = chairs[i | 0]; if (c) sit(i | 0); };
 window.bvPeople = () => people.length;
 window.bvState = () => ({ seated: player.seated, robot: window.bvRobotAt(), walking: job.path.length > 0, fetching, env: envNow, book: !!(tableBook && tableBook.visible) });
+window.bvRes = () => +renderer.getPixelRatio().toFixed(2);
 window.bvPcs = () => ({ seats: pcs, open: pc.open, door: pcDoor && +pcDoor.open.toFixed(2), inside: !!(pcDoor && pcDoor.inside), at: [+player.x.toFixed(2), +player.z.toFixed(2)] });
 window.bvShelfCount = () => shelfCount;
 
@@ -1482,9 +1486,13 @@ window.bvShelfCount = () => shelfCount;
 const clock = new THREE.Clock();
 if (MODE === 'pano') startPanoViewer();
 renderer.shadowMap.autoUpdate = MODE !== 'walk';
-let frameNo = 0, going = false, push = 1;
+let frameNo = 0, going = false, push = 1, sN = 0, sT = 0, slow = 0, lastAt = 0, drawnAt = 0, heavy = false;
 function frame() {
   if (paused || pc.open) { setTimeout(() => requestAnimationFrame(frame), 120); return; } // another page covers the library
+  // a slow computer cannot draw the hall and start the app at the same time: the app goes first
+  const now = performance.now(), gap = now - lastAt; lastAt = now;
+  if (hostHere && loaded && frameNo > 3 && (heavy ||= gap > 70) && now - drawnAt < 450) { requestAnimationFrame(frame); return; }
+  drawnAt = now;
   if (frameNo++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   skyMat.uniforms.uTime.value = t;
@@ -1550,6 +1558,14 @@ function frame() {
   }
   if (composer) composer.render(); else renderer.render(scene, camera);
   // auto quality (first visit only): drop a level when the frame rate stays low
+  // smooth walking first: on a slower graphics card the picture gets a little softer, step by step
+  if (loaded && MODE === 'walk' && t > 9 && Q !== 'high') {
+    sN++; sT += dt;
+    if (sT > 2.5) {
+      const fps = sN / sT; sN = 0; sT = 0; const r = renderer.getPixelRatio();
+      if (fps < 40 && r > .72 && ++slow > 1) { slow = 0; renderer.setPixelRatio(Math.max(.72, r * .86)); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } } else if (fps >= 40) slow = 0;
+    }
+  }
   if (loaded && !downgraded && MODE === 'walk' && t > 10) {
     frames++; acc += dt;
     if (acc > 4) {
