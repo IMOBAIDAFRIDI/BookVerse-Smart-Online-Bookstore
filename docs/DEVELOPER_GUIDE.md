@@ -1,5 +1,10 @@
 # Developer guide
 
+## Generated files
+- `lib/core/theme/fonts.dart`: run `python3 tools/make_fonts.py` after adding a font to `fontChoices`. Do not import `google_fonts.dart` directly, it adds about 8 MB to the web app.
+- `web/universe/models/people/anim_*.json`: made from the Rocketbox FBX animations with `tools/make_people_clips.mjs`.
+- Deploy the website with `sh tools/release_web.sh` after `flutter build web --release`.
+
 ## Architecture
 - **Flutter app:** feature-first Clean Architecture. Each feature has `data/` (repositories that talk to Firebase), `domain/` (models) and `presentation/` (screens and widgets).
 - **State:** Riverpod 3 (Notifier, AsyncNotifier, FutureProvider.family, StreamProvider).

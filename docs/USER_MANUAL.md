@@ -1,12 +1,26 @@
 # User manual
 
 ## 1. Getting started
-- **Open the app:** https://bookverse-1214-13658.web.app, or the Android app. New users see three onboarding slides.
+- **Open the app:** https://bookverse-books.web.app, or the Android app. New users see three onboarding slides.
 - **Browse as a guest:** you can browse without an account. Buying, wishlist and the library need an account.
 - **Create an account:** enter your name, email and a strong password. Open the verification link in your email, then tap **I've verified my email**. Or use **Continue with Google**.
 - **Forgot password:** enter your email and you receive a reset link.
 
-## 2. Home page
+## 2. The library (home page)
+The site opens inside a 3D library. **Classic view** (bottom left) shows the ordinary home page instead.
+
+| Computer | Phone | What it does |
+|---|---|---|
+| Arrow keys | Joystick (left) | Walk |
+| Mouse drag | Drag the screen | Look around |
+| Enter | Green button (right) | Sit on the chair, open the shelf or talk to the librarian in front of you |
+| Arrow keys + Enter | Tap | Choose in the librarian's questions and book lists |
+| Esc | Skip / Stand up | Skip a question, stand up |
+| M | Menu (top right) | Home, Search, Library, Wishlist, Profile, Notifications |
+
+Sit down and the librarian comes to you, brings the book you choose, and helps again when you finish reading. In a book, ← and → turn the page.
+
+## 2b. Classic home page
 - The home page shows **section cards** in three groups:
   - **Browse by field:** Programming, Electrical Engineering, Mathematics, Science, Business & Economics, Philosophy & Psychology, History.
   - **Stories:** Horror, Mystery & Suspense, Adventure, Romance, Science Fiction & Fantasy, Classic Novels, Short Stories, Children's Books, Poetry, Drama & Plays.

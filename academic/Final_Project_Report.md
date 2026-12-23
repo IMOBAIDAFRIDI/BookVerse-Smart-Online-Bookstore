@@ -10,7 +10,7 @@ date: "15 December 2026"
 | **Enrollment no.** | ______________________ |
 | **Batch / Group** | ______________________ |
 | **Centre** | ______________________ |
-| **Live system** | https://bookverse-1214-13658.web.app |
+| **Live system** | https://bookverse-books.web.app |
 
 # 1. Introduction
 **BookVerse** is a smart online bookstore for Android and the web.

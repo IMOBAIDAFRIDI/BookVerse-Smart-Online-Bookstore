@@ -1,7 +1,7 @@
 # Installation guide
 
 ## A. Running the delivered app (no setup)
-- **Web:** open https://bookverse-1214-13658.web.app in any modern browser.
+- **Web:** open https://bookverse-books.web.app in any modern browser.
 - **Android:**
   1. Copy `BookVerse.apk` to the phone.
   2. Allow *Install unknown apps* for your file manager.
@@ -25,7 +25,7 @@ flutter pub get
 flutter analyze && flutter test
 flutter run -d chrome
 flutter build web --release
-flutter build apk --release --target-platform android-arm64
+flutter build apk --release --target-platform android-arm,android-arm64
 ```
 
 ## C. Deploying to your own Firebase project

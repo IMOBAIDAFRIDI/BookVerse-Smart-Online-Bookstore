@@ -6,7 +6,7 @@ BookVerse is a Flutter bookstore for **Android and the web**. It runs on **Googl
 
 | | |
 |---|---|
-| **Live web app** | https://bookverse-1214-13658.web.app |
+| **Live web app** | https://bookverse-books.web.app |
 | **Android app** | `BookVerse.apk` (in the submission folder) |
 | **Catalogue** | 982 real, complete books in 25 sections (fields, story genres and famous authors) |
 | **Backend** | Firebase Auth, Cloud Firestore, Cloud Functions (Node 22, asia-south1), Cloud Storage, Hosting, FCM, Vertex AI Gemini |
@@ -63,7 +63,7 @@ test/                   Flutter unit & widget tests
 ```bash
 flutter pub get
 flutter run -d chrome            # web
-flutter build apk --release      # Android
+flutter build apk --release --target-platform android-arm,android-arm64      # Android phones
 cd firebase/functions && npm ci && npm test
 ```
 For a full walkthrough, including deploying your own Firebase project, see [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).

@@ -7,7 +7,7 @@
 | Suite | Command | Result |
 |---|---|---|
 | Static analysis | `flutter analyze` | **0 issues** |
-| Flutter unit and widget tests, incl. card validation (Luhn, networks, expiry, CVV, PK mobile, sandbox tokens) | `flutter test` | **57 / 57 passed** |
+| Flutter unit and widget tests, incl. card validation (Luhn, networks, expiry, CVV, PK mobile, sandbox tokens) | `flutter test` | **78 / 78 passed** (23-Dec-2026) |
 | Cloud Functions unit tests (pricing, AI constraints, payment core: signatures, merchant/amount checks, status machine, rate limit, refund maths, JazzCash hash) | `npm test` | **23 / 23 passed** |
 | Payment integration tests on the Firestore emulator | `firebase emulators:exec --only firestore "npm run test:integration"` | **18 / 18 passed** |
 

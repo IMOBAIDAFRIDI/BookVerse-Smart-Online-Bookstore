@@ -58,11 +58,19 @@ After Phase 2: `flutter test` 65 passed · functions 51 passed · analyze clean.
 - Real payment gateway: sandbox only, by the owner's decision.
 - Camera mood: 6 moods only; trained on synthetic faces; real-webcam accuracy not measured.
 - Intent and recommender models did not pass their gates (not used).
-- Robots are CC0 stylised robots with metallic materials, not photoreal humans (paid assets would need approval).
+- The 10 walk-in libraries still use robots; the 360° libraries have no people.
 - Reading preferences are remembered per device, not yet synced to the account.
 
-## Spec items not done (honest list)
-10 new 3D bookstore worlds with navmesh; avatar editor; friends / chat / clubs; EPUB; new themes; transactional emails; further admin modules (only the switches above added); real payment gateway (sandbox only, as before).
+## Library update (2026-12-22/23) – live
+| Area | Delivered | Evidence |
+|---|---|---|
+| People | Real human librarian, reader and visitors who read at the tables (Microsoft Rocketbox, MIT); admin chooses Humans or Robots | screenshots |
+| Service at the chair | The librarian walks to the reader's chair, asks, fetches the book from the shelf, puts it on the table, and helps again after reading | real-mouse and keyboard-only browser tests |
+| Controls | Arrow keys walk, Enter sits / opens / chooses, Esc skips or stands up, M opens the menu; joystick and action button on phones | 5 widget tests + browser tests (desktop and phone size) |
+| Navigation | No navigation bar inside the library, only Menu and Cart; the bar is unchanged in Classic view and on other pages | browser test |
+| Loading | Library starts before the app; app code 13.9 → 5.1 MB, people animations 6.3 → 0.4 MB; intro at most 3 s, no "Skip intro" button needed | timings of the live site |
+
+Checked: `flutter test` 78 passed · analyze clean. Joystick was tested at phone size in a browser, not on a physical phone.
 
 ## Deployment
-Nothing from Phases 2–10 is on the live site. Production deploy (functions + rules + hosting) needs the owner's approval.
+Everything above is on https://bookverse-books.web.app. Earlier addresses redirect there.
