@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/animations/immersive.dart';
 import '../../../core/widgets/over_library.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../../core/animations/motion.dart';
@@ -64,7 +65,7 @@ class AppShell extends ConsumerWidget {
       return Scaffold(
         body: Stack(fit: StackFit.expand, children: [
           Positioned.fill(child: content),
-          Positioned(top: 10, right: 10, child: SafeArea(child: OverLibrary(child: LibraryMenu(onTap: _go, cartCount: cartCount)))),
+          Positioned(top: 10, right: 10, child: ValueListenableBuilder(valueListenable: libraryPcOpen, builder: (_, pc, child) => pc ? const SizedBox.shrink() : child!, child: SafeArea(child: OverLibrary(child: LibraryMenu(onTap: _go, cartCount: cartCount))))),
         ]),
       );
     }

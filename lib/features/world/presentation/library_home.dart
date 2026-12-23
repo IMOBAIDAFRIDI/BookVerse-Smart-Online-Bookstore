@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
+import '../../../core/animations/immersive.dart';
 import '../../../core/config/site_config.dart';
 import '../../../core/config/texts.dart';
 import '../../home/presentation/home_screen.dart' show classicHomeProvider;
@@ -42,11 +43,11 @@ class _LibraryHomeState extends ConsumerState<LibraryHome> {
         bottom: 12,
         child: SafeArea(
           // keeps the click on this button instead of the 3D page underneath (web)
-          child: PointerInterceptor(child: FilledButton.tonalIcon(
+          child: ValueListenableBuilder(valueListenable: libraryPcOpen, builder: (_, pc, child) => pc ? const SizedBox.shrink() : child!, child: PointerInterceptor(child: FilledButton.tonalIcon(
             onPressed: () => ref.read(classicHomeProvider.notifier).set(true),
             icon: const Icon(Icons.grid_view_rounded),
             label: Text(bvT('Classic view')),
-          )),
+          ))),
         ),
       ),
     ]);

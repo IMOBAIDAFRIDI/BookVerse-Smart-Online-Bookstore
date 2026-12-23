@@ -16,9 +16,26 @@ The site opens inside a 3D library. **Classic view** (bottom left) shows the ord
 | Enter | Green button (right) | Sit on the chair, open the shelf or talk to the librarian in front of you |
 | Arrow keys + Enter | Tap | Choose in the librarian's questions and book lists |
 | Esc | Skip / Stand up | Skip a question, stand up |
+| P | "Computer Room" button (top left) | Walk to a free computer |
 | M | Menu (top right) | Home, Search, Library, Wishlist, Profile, Notifications |
 
 Sit down and the librarian comes to you, brings the book you choose, and helps again when you finish reading. In a book, ← and → turn the page.
+
+### The Computer Room
+Behind a wall of the library is a separate room with 18 computers. Follow the line of light on the floor; the glass door opens by itself when you come near. Sit down at a free computer and it starts:
+
+| Program | What it does |
+|---|---|
+| Book Search | Searches every book of the store; a click opens its page |
+| Encyclopedia | Wikipedia in English, Urdu, Hindi and Arabic |
+| Dictionary | English words, from Wiktionary |
+| Notes | Kept in this browser only; can be downloaded as a text file |
+| Code Lab | Write HTML, CSS and JavaScript and run it in a closed box |
+| Calculator | With sin, log, √, powers and more |
+| Internet | Opens websites in a new tab (website only, not in the Android app) |
+| AI Assistant, My Library | The same as in the menu |
+
+Esc closes a program, then the computer, then you stand up. On a phone use "Shut down" and "Stand up".
 
 ## 2b. Classic home page
 - The home page shows **section cards** in three groups:

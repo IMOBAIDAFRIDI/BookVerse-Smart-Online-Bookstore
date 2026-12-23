@@ -81,6 +81,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
   @override
   void dispose() {
     if (_counted && _onScreen) Future.microtask(() => immersive3d.value--);
+    if (libraryPcOpen.value) Future.microtask(() => libraryPcOpen.value = false);
     rootRouteTicks.removeListener(_routesChanged);
     _presence?.cancel();
     if (_env != null) _amb.stop();
@@ -121,8 +122,8 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     final idx = shelves.indexWhere((sh) => sh.$2.any((x) => x.id == b.id));
     if (_send == null || widget.panorama) return then();
     _waitFetch = Completer<void>();
-    _send!({'bvFetch': idx < 0 ? 0 : idx, 'color': '#7b1f2b'});
-    await _waitFetch!.future.timeout(const Duration(seconds: 45), onTimeout: () {});
+    _send!({'bvFetch': idx < 0 ? 0 : idx, 'of': shelves.length, 'color': '#7b1f2b'});
+    await _waitFetch!.future.timeout(const Duration(seconds: 70), onTimeout: () {});
     _waitFetch = null;
     if (mounted) await then();
   }
@@ -265,6 +266,26 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         _sendInset();
       case 'menu':
         if (!_covered && widget.asHome) LibraryMenu.menuKey.currentState?.showButtonMenu();
+      case 'pc':
+        // a library computer fills the screen: our own buttons step aside, the catalogue is handed over
+        final on = m['on'] == true;
+        libraryPcOpen.value = on && !widget.panorama;
+        if (!on) return;
+        final pad = MediaQuery.of(context).padding;
+        _send?.call({'bvPc': {'full': true, 'top': pad.top, 'bottom': pad.bottom}});
+        ref.read(allBooksProvider.future).then((all) {
+          if (!mounted) return;
+          _send?.call({'bvPc': {'books': [for (final b in all) {'i': b.id, 't': b.title, 'a': b.authorLine, 'c': b.categories.join(', '), if (b.freeRead) 'f': 1}]}});
+        }).catchError((_) {});
+      case 'pcGo':
+        // only these pages can be opened from a library computer
+        final path = '${m['path']}';
+        if (_covered) return;
+        if (path == '/library' || path == '/search') {
+          context.go(path);
+        } else if (path == '/assistant' || RegExp(r'^/book/[A-Za-z0-9_-]+$').hasMatch(path)) {
+          context.push(path);
+        }
       case 'pos':
         _publish(m['x'] as num, m['z'] as num);
       case 'fetched':
@@ -363,9 +384,9 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     final path = '/universe/index.html?scene=${widget.scene}${widget.panorama ? '&mode=pano' : ''}&color=$_colorIndex&me=$_person&people=${ref.watch(configProvider).design['library_people'] == 'robot' ? 'robot' : 'human'}${ref.watch(isAdminProvider) ? '&admin=1' : ''}';
     return Scaffold(
       backgroundColor: const Color(0xFF02030A),
-      body: Stack(fit: StackFit.expand, children: [
+      body: ValueListenableBuilder(valueListenable: libraryPcOpen, builder: (context, pcOpen, _) => Stack(fit: StackFit.expand, children: [
         UniverseView(path: path, onMessage: _onMessage, onReady: (send) => _send = send, interactive: !_covered),
-        Positioned(
+        if (!pcOpen) Positioned(
           top: 0,
           left: 0,
           child: SafeArea(
@@ -378,9 +399,9 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
             )),
           ),
         ),
-        if (basket.isNotEmpty)
+        if (basket.isNotEmpty && !pcOpen)
           Positioned(
-            top: 64,
+            top: 112,
             left: 10,
             child: SafeArea(
               child: PointerInterceptor(child: FilledButton.icon(
@@ -390,7 +411,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
               )),
             ),
           ),
-      ]),
+      ])),
     );
   }
 }

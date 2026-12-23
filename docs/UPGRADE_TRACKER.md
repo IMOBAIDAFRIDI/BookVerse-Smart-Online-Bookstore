@@ -67,6 +67,8 @@ After Phase 2: `flutter test` 65 passed · functions 51 passed · analyze clean.
 | People | Real human librarian, reader and visitors who read at the tables (Microsoft Rocketbox, MIT); admin chooses Humans or Robots | screenshots |
 | Service at the chair | The librarian walks to the reader's chair, asks, fetches the book from the shelf, puts it on the table, and helps again after reading | real-mouse and keyboard-only browser tests |
 | Controls | Arrow keys walk, Enter sits / opens / chooses, Esc skips or stands up, M opens the menu; joystick and action button on phones | 5 widget tests + browser tests (desktop and phone size) |
+| Bigger halls | Station 42 × 34 m (was 26 × 20) with a gallery of books, dome 44 m across (was 30); 48 reading chairs in each (was 8), up to 8 reading visitors | path check to every chair and shelf in both halls |
+| Computer Room | A separate room behind an automatic glass door, 18 computers that can be used (book search, encyclopedia, dictionary, notes, code lab, calculator) | browser tests on desktop and phone size; Wikipedia/Wiktionary tested with sample answers only |
 | Navigation | No navigation bar inside the library, only Menu and Cart; the bar is unchanged in Classic view and on other pages | browser test |
 | Loading | Library starts before the app; app code 13.9 → 5.1 MB, people animations 6.3 → 0.4 MB; intro at most 3 s, no "Skip intro" button needed | timings of the live site |
 

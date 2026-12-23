@@ -3,7 +3,8 @@
 // URL: ?scene=station|dome  &mode=walk|pano|capture  &q=low|med|high  &view=0..2 (capture/pano)
 // Messages to the app: {type:'ready'|'shelf'|'sit'|'stand'|'quality', ...} via window.BV (Android
 // JavaScript channel) or parent.postMessage (web iframe). The app may send {bvBooks:[[titles]..]}.
-// Nothing about the reader is collected here; no network calls beyond this site's own files.
+// Nothing about the reader is collected here; no network calls beyond this site's own files, except
+// the searches a reader makes on a library computer (pc.js: Wikipedia, Wiktionary).
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -13,6 +14,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createPc } from './pc.js?v=202612231836';
 import { addPerson } from './people.js?v=202612231340';
 
 // fully rigged, animated robot (CC0, Quaternius) – falls back to the built-in robot if it can't load
@@ -192,7 +194,7 @@ function makePlanet(radius, pos, colA, colB) {
 }
 
 // ---------------------------------------------------------------- shared props
-const colliders = []; // {minX,maxX,minZ,maxZ}
+const colliders = []; // {x, z, c, s, hw, hd}: rectangles on the floor, turned with their furniture
 const clickables = []; // meshes with userData.kind
 let shelfCount = 0;
 const shelfSpots = []; // where the librarian stands to take a book from shelf i
@@ -210,18 +212,18 @@ function box(w, h, d, mat, x, y, z, { cast = true, receive = true, parent = scen
   return m;
 }
 function collide(cx, cz, w, d, rotY = 0) {
-  // axis-aligned approx of a rotated rectangle
-  const c = Math.abs(Math.cos(rotY)), s = Math.abs(Math.sin(rotY));
-  const hw = (w * c + d * s) / 2, hd = (w * s + d * c) / 2;
-  colliders.push({ minX: cx - hw, maxX: cx + hw, minZ: cz - hd, maxZ: cz + hd });
+  colliders.push({ x: cx, z: cz, c: Math.cos(rotY), s: Math.sin(rotY), hw: w / 2, hd: d / 2 });
 }
 
-const allBooks = []; // {m: Matrix4, c: Color}
-const allBands = [];
+const allBooks = new Map(), allBands = new Map(); // part of the room -> matrices, so parts out of view are not drawn
+const partOf = (map, x, z) => { const k = `${Math.floor(x / 11)},${Math.floor(z / 11)}`; return map.get(k) || map.set(k, []).get(k); };
+// phones and the light setting get wider books: full shelves with fewer of them
+const LITE = Q === 'low' || matchMedia('(pointer: coarse)').matches;
+let caseNo = 0;
 /** A bookcase of [len] metres. Books on both faces when [double]. Returns its group. */
-function bookcase(len, height, depth, wood, x, z, rotY, double = false) {
+function bookcase(len, height, depth, wood, x, z, rotY, double = false, y = 0) {
   const g = new THREE.Group();
-  g.position.set(x, 0, z);
+  g.position.set(x, y, z); // y > 0: up on the gallery, only to look at
   g.rotation.y = rotY;
   scene.add(g);
   const t = 0.04;
@@ -237,42 +239,40 @@ function bookcase(len, height, depth, wood, x, z, rotY, double = false) {
   const rows = Math.max(4, Math.round((height - .2) / .36));
   const rowH = (height - .16) / rows;
   for (let r = 1; r < rows; r++) box(len - t * 2, 0.025, depth, wood, 0, 0.1 + r * rowH, 0, { parent: g });
-  const index = shelfCount++;
+  const index = y ? -1 : shelfCount++, no = caseNo++, wide = LITE || y ? 1.55 : 1;
+  g.updateMatrixWorld(true);
+  const books = partOf(allBooks, x, z), bands = partOf(allBands, x, z);
   const faces = double ? [1, -1] : [1];
-  const density = Q === 'low' ? 0.55 : 1;
   for (const f of faces) {
     for (let r = 0; r < rows; r++) {
       const y0 = 0.1 + r * rowH + 0.013;
       let px = -len / 2 + t + 0.01;
-      let seed = index * 977 + r * 131 + (f > 0 ? 7 : 3);
+      let seed = no * 977 + r * 131 + (f > 0 ? 7 : 3);
       const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
       while (px < len / 2 - t - 0.03) {
-        const bw = 0.022 + rnd() * 0.035;
-        if (rnd() > density) { px += bw; continue; }
+        const bw = (0.022 + rnd() * 0.035) * wide;
         if (rnd() < 0.035) { px += 0.06 + rnd() * 0.12; continue; } // a gap now and then
         const bh = rowH * (0.62 + rnd() * 0.3);
         const bd = depth * (f === 0 ? .9 : .42) * (0.75 + rnd() * 0.22);
         const lean = rnd() < 0.03 ? (rnd() - .5) * .35 : 0;
-        const zc = f * (depth / 2 - bd / 2 - 0.005) * (double ? 1 : 1) - (double ? 0 : 0);
         const local = new THREE.Matrix4().compose(
           new THREE.Vector3(px + bw / 2, y0 + bh / 2, double ? f * (depth / 4 + .005) : depth / 2 - bd / 2 - .01),
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, lean)),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, f < 0 ? Math.PI : 0, lean)), // the spine always looks out
           new THREE.Vector3(bw, bh, double ? depth / 2 - .03 : bd));
-        void zc;
-        g.updateMatrixWorld(true);
-        const world = new THREE.Matrix4().multiplyMatrices(g.matrixWorld, local);
+        const world = local.premultiply(g.matrixWorld);
         const col = new THREE.Color(BOOK_TONES[Math.floor(rnd() * BOOK_TONES.length)]).offsetHSL(0, (rnd() - .5) * .08, (rnd() - .5) * .08);
-        allBooks.push({ m: world, c: col });
-        if (Q !== 'low' && rnd() < 0.45) {
+        books.push({ m: world, c: col });
+        if (!LITE && !y && rnd() < 0.45) {
           const band = new THREE.Matrix4().compose(
-            new THREE.Vector3(px + bw / 2, y0 + bh * (.68 + rnd() * .12), double ? f * (depth / 2 - .012) : depth / 2 - .008),
-            new THREE.Quaternion(), new THREE.Vector3(bw * .92, .012, .004));
-          allBands.push(new THREE.Matrix4().multiplyMatrices(g.matrixWorld, band));
+            new THREE.Vector3(px + bw / 2, y0 + bh * (.68 + rnd() * .12), double ? f * (depth / 2 - .009) : depth / 2 - .006),
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), f < 0 ? Math.PI : 0), new THREE.Vector3(bw * .92, .012, .004));
+          bands.push(band.premultiply(g.matrixWorld));
         }
         px += bw + 0.0025;
       }
     }
   }
+  if (y) return g;
   // clickable volume
   const hit = new THREE.Mesh(new THREE.BoxGeometry(len, height, depth + .1), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.set(0, height / 2, 0);
@@ -285,50 +285,61 @@ function bookcase(len, height, depth, wood, x, z, rotY, double = false) {
   collide(x, z, len, depth + .2, rotY);
   return g;
 }
+const bookMeshes = [];
 function finishBooks() {
-  const geo = new THREE.BoxGeometry(1, 1, 1);
+  // a book is seen from the front, the top and the sides: no triangles for its back and bottom
+  const geo = new THREE.BoxGeometry(1, 1, 1); { const ix = Array.from(geo.index.array); geo.setIndex([...ix.slice(0, 18), ...ix.slice(24, 30)]); geo.clearGroups(); }
   const mat = new THREE.MeshStandardMaterial({ roughness: .78, metalness: 0, envMapIntensity: .6 });
-  const inst = new THREE.InstancedMesh(geo, mat, allBooks.length);
-  allBooks.forEach((b, i) => { inst.setMatrixAt(i, b.m); inst.setColorAt(i, b.c); });
-  inst.castShadow = false;
-  inst.receiveShadow = Q !== 'low';
-  scene.add(inst);
-  if (allBands.length) {
-    const bands = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 1, roughness: .32 }), allBands.length);
-    allBands.forEach((m, i) => bands.setMatrixAt(i, m));
-    scene.add(bands);
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 1, roughness: .32 });
+  for (const list of allBooks.values()) {
+    if (!list.length) continue;
+    const inst = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((b, i) => { inst.setMatrixAt(i, b.m); inst.setColorAt(i, b.c); });
+    inst.receiveShadow = Q !== 'low'; inst.computeBoundingSphere(); scene.add(inst); bookMeshes.push(inst);
   }
+  for (const list of allBands.values()) {
+    if (!list.length) continue;
+    const inst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), gold, list.length);
+    list.forEach((m, i) => inst.setMatrixAt(i, m)); inst.computeBoundingSphere(); scene.add(inst);
+  }
+  allBooks.clear(); allBands.clear();
 }
 
 const chairs = []; // {seat: Vector3, faceYaw}
-function readingTable(x, z, rotY, wood, fabric, metal, withLamp = true) {
+const TABLE = 2.7; // metres, two chairs on each side
+const lampMat = {
+  brass: new THREE.MeshStandardMaterial({ color: 0xb08d57, metalness: 1, roughness: .3 }),
+  shade: new THREE.MeshStandardMaterial({ color: 0x0f5132, metalness: .2, roughness: .35, emissive: 0x0b3d24, emissiveIntensity: .25 }),
+  bulb: new THREE.MeshBasicMaterial({ color: 0xc9a36b }),
+  pool: new THREE.MeshBasicMaterial({ map: poolTex(), color: 0xffc77a, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false }),
+};
+const pagesMat = new THREE.MeshStandardMaterial({ color: 0xb9b09c, roughness: .95 });
+/** The warm circle under a lamp: a picture, because a real light per table would slow every surface down. */
+function poolTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,.85)'); r.addColorStop(.45, 'rgba(255,255,255,.3)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+function readingTable(x, z, rotY, wood, fabric, metal) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
   scene.add(g);
-  box(1.8, .05, .9, wood, 0, .76, 0, { parent: g });
-  for (const [lx, lz] of [[-.82, -.38], [.82, -.38], [-.82, .38], [.82, .38]]) box(.05, .74, .05, metal, lx, .37, lz, { parent: g });
-  if (withLamp) {
-    const brass = new THREE.MeshStandardMaterial({ color: 0xb08d57, metalness: 1, roughness: .3 });
-    const shade = new THREE.MeshStandardMaterial({ color: 0x0f5132, metalness: .2, roughness: .35, emissive: 0x0b3d24, emissiveIntensity: .25 });
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, .03, 24), brass); base.position.set(0, .8, 0); g.add(base);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .32, 12), brass); pole.position.set(0, .96, 0); g.add(pole);
-    const sh = new THREE.Mesh(new THREE.CylinderGeometry(.06, .16, .1, 24, 1, true, 0, Math.PI * 2), shade); sh.position.set(0, 1.12, 0); g.add(sh);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), new THREE.MeshBasicMaterial({ color: 0xc9a36b })); bulb.position.set(0, 1.08, 0); g.add(bulb);
-    if (Q !== 'low') {
-      const l = new THREE.PointLight(0xffd9a0, Q === 'high' ? .9 : .7, 4.5, 2);
-      l.position.set(0, 1.05, 0);
-      g.add(l);
-    }
-  }
-  // open book on the table
-  const pages = new THREE.MeshStandardMaterial({ color: 0xb9b09c, roughness: .95 });
-  box(.22, .015, .3, pages, -.12, .79, .1, { parent: g, rotY: .12 });
-  box(.22, .015, .3, pages, .11, .79, .1, { parent: g, rotY: -.12 });
-  collide(x, z, 1.9, 1.0, rotY);
-  for (const side of [1, -1]) {
+  const L = TABLE, fixed = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.userData.fixed = true; g.add(m); return m; };
+  box(L, .05, .9, wood, 0, .76, 0, { parent: g });
+  for (const [lx, lz] of [[-1, -.38], [1, -.38], [-1, .38], [1, .38]]) box(.05, .74, .05, metal, lx * (L / 2 - .08), .37, lz, { parent: g });
+  fixed(new THREE.CylinderGeometry(.07, .09, .03, 20), lampMat.brass, .8);
+  fixed(new THREE.CylinderGeometry(.012, .012, .32, 10), lampMat.brass, .96);
+  fixed(new THREE.CylinderGeometry(.06, .16, .1, 20, 1, true), lampMat.shade, 1.12);
+  fixed(new THREE.SphereGeometry(.03, 12, 8), lampMat.bulb, 1.08);
+  fixed(new THREE.PlaneGeometry(L * .8, .88), lampMat.pool, .788).rotation.x = -Math.PI / 2;
+  // an open book left on the table
+  box(.2, .015, .28, pagesMat, -.12 + .55, .79, 0, { parent: g, rotY: .12 });
+  box(.2, .015, .28, pagesMat, .1 + .55, .79, 0, { parent: g, rotY: -.12 });
+  collide(x, z, L + .1, 1.0, rotY);
+  for (const side of [1, -1]) for (const along of [-.66, .66]) {
     const cg = new THREE.Group();
-    cg.position.set(0, 0, side * .78);
+    cg.position.set(along, 0, side * .78);
     g.add(cg);
     box(.46, .06, .44, fabric, 0, .47, 0, { parent: cg });
     box(.46, .5, .06, fabric, 0, .75, side * .21, { parent: cg });
@@ -338,12 +349,121 @@ function readingTable(x, z, rotY, wood, fabric, metal, withLamp = true) {
     cg.add(hit);
     g.updateMatrixWorld(true);
     const seat = new THREE.Vector3(); cg.getWorldPosition(seat);
-    const face = new THREE.Vector3(); g.getWorldPosition(face);
+    const face = g.localToWorld(new THREE.Vector3(along, 0, 0)); // the reader's own place at the table
     const yaw = Math.atan2(-(face.x - seat.x), -(face.z - seat.z));
     hit.userData = { kind: 'chair', index: chairs.length, label: 'Sit and read' };
-    chairs.push({ seat, yaw, table: face.clone(), hit });
+    chairs.push({ seat, yaw, table: face, hit });
     clickables.push(hit);
   }
+}
+
+// ---------------------------------------------------------------- the Computer Room
+// A room of its own behind the library's wall: the way in is a glass door that opens by itself.
+const pcs = []; // chair indexes at the computers
+let pcDoor = null; // {x, z, open, ...}
+const DOORW = 2.4, DOORH = 2.55;
+/** Local frame: the door is in the middle of the +x wall. pass = length of the way through the wall. */
+function pcRoom({ cx, cz, rotY, pass }) {
+  const w = 12, d = 10, H = 3.5, g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rotY; scene.add(g); g.updateMatrixWorld(true);
+  const std = (color, roughness, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+  const M = {
+    wall: std(0x232c40, .85, .1, { emissive: 0x10182a, emissiveIntensity: .8 }), floor: std(0x1a2030, .35, .2, { envMapIntensity: .8 }), ceil: std(0x2b3448, .9), frame: std(0x9aa4b2, .3, .85), desk: std(0x12161f, .45, .2), dark: std(0x0b0d13, .4, .5),
+    seat: std(0x171a24, .7), accent: std(0xb91c1c, .6), steel: std(0x3a4250, .35, .8), led: new THREE.MeshBasicMaterial({ color: 0x38e8ff }), rgb: new THREE.MeshBasicMaterial({ color: 0xff2fd0 }), panel: new THREE.MeshBasicMaterial({ color: 0xcfe6ff }),
+    screen: new THREE.MeshBasicMaterial({ map: screenTex(), side: THREE.BackSide }), keys: new THREE.MeshStandardMaterial({ map: keyTex(), roughness: .6 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x9fe8ff, transparent: true, opacity: .2, roughness: .05, metalness: 0, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 }),
+  };
+  const B = (bw, bh, bd, m, x, y, z, o = {}) => box(bw, bh, bd, m, x, y, z, { parent: g, cast: false, ...o });
+  // floor, ceiling and walls
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(w + pass + .4, d), M.floor); f.rotation.x = -Math.PI / 2; f.position.set((pass + .4) / 2, .004, 0); f.receiveShadow = Q !== 'low'; f.userData = { kind: 'floor' }; g.add(f); clickables.push(f);
+  B(w, .12, d, M.ceil, 0, H + .06, 0); B(w, H, .12, M.wall, 0, H / 2, -d / 2); B(w, H, .12, M.wall, 0, H / 2, d / 2); B(.12, H, d, M.wall, -w / 2, H / 2, 0);
+  const side = (d - DOORW) / 2; for (const k of [-1, 1]) B(.12, H, side, M.wall, w / 2 - .06, H / 2, k * (DOORW / 2 + side / 2)); B(.12, H - DOORH, DOORW, M.wall, w / 2 - .06, (H + DOORH) / 2, 0);
+  // light lines and ceiling panels
+  for (const k of [-1, 1]) { B(w - .3, .04, .03, M.led, 0, H - .25, k * (d / 2 - .08)); B(w - .3, .03, .03, M.led, 0, .08, k * (d / 2 - .08)); for (const x of [-4, 0, 4]) B(2.4, .02, .5, M.panel, x, H - .01, k * 2.6); }
+  B(.03, .04, d - .3, M.led, -w / 2 + .08, H - .25, 0);
+  // the way through the wall
+  for (const k of [-1, 1]) B(pass + .3, DOORH, .1, M.frame, w / 2 + (pass + .3) / 2 - .1, DOORH / 2, k * (DOORW / 2 + .05)); B(pass + .3, .12, DOORW + .2, M.frame, w / 2 + (pass + .3) / 2 - .1, DOORH + .06, 0);
+  // the big screen on the far wall
+  const wallScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.1), new THREE.MeshBasicMaterial({ map: signTex('COMPUTER ROOM', 'Sit down at any free computer', 1024, 468, 84) })); wallScreen.position.set(-w / 2 + .08, 1.95, 0); wallScreen.rotation.y = Math.PI / 2; g.add(wallScreen);
+  B(.05, 2.24, 4.74, M.dark, -w / 2 + .05, 1.95, 0);
+  if (Q !== 'low') { const l = new THREE.PointLight(0xa9dcff, 9, 15, 1.5); l.position.set(0, 3, 0); g.add(l); }
+
+  // ---- one computer: desk, curved screen, glowing tower, keyboard, mouse and a chair
+  const world = new THREE.Vector3();
+  const station = (x, z, s) => { // the reader looks towards s * z
+    const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = s > 0 ? Math.PI : 0; g.add(p);
+    const b = (bw, bh, bd, m, bx, by, bz, o = {}) => box(bw, bh, bd, m, bx, by, bz, { parent: p, cast: false, ...o });
+    const add = (geo, m, bx, by, bz) => { const o = new THREE.Mesh(geo, m); o.position.set(bx, by, bz); o.userData.fixed = true; p.add(o); return o; };
+    b(1.9, .05, .8, M.desk, 0, .75, 0, { cast: true }); b(1.9, .018, .018, M.rgb, 0, .72, .395); for (const k of [-1, 1]) b(.06, .73, .7, M.dark, k * .9, .365, 0);
+    const arc = (r, m) => add(new THREE.CylinderGeometry(r, r, .46, 20, 1, true, Math.PI - .36, .72), m, -.16, 1.2, 1.18); // curved, centred on the reader
+    arc(1.4, M.screen); arc(1.415, M.dark); b(.05, .22, .05, M.steel, -.16, .9, -.25); b(.3, .02, .2, M.steel, -.16, .785, -.2); b(1, .012, .02, M.rgb, -.16, .962, -.2);
+    b(.5, .012, .19, M.rgb, -.2, .781, .17); b(.48, .024, .17, M.dark, -.2, .792, .17); const kt = add(new THREE.PlaneGeometry(.46, .15), M.keys, -.2, .806, .17); kt.rotation.x = -Math.PI / 2;
+    b(.3, .006, .26, M.dark, .27, .779, .17); const ms = add(new THREE.SphereGeometry(.035, 12, 8), M.steel, .27, .79, .17); ms.scale.set(.8, .6, 1.4);
+    b(.24, .5, .5, M.dark, .73, 1.03, -.1); b(.2, .46, .004, M.steel, .73, 1.03, .152); for (const k of [-1, 0, 1]) add(new THREE.TorusGeometry(.058, .011, 6, 20), M.rgb, .73, 1.03 + k * .145, .16);
+    // chair
+    b(.5, .1, .5, M.seat, 0, .46, .72); b(.48, .78, .09, M.seat, 0, .92, .97); for (const k of [-1, 1]) { b(.05, .74, .1, M.accent, k * .19, .92, .966); b(.06, .04, .3, M.dark, k * .29, .68, .74); b(.03, .2, .04, M.steel, k * .29, .58, .78); }
+    b(.26, .12, .07, M.accent, 0, 1.24, .955); add(new THREE.CylinderGeometry(.03, .03, .32, 10), M.steel, 0, .25, .72); b(.6, .04, .06, M.dark, 0, .07, .72); b(.06, .04, .6, M.dark, 0, .07, .72);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.5, 1.5), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(0, .8, .35); p.add(hit); p.updateMatrixWorld(true);
+    const seat = p.localToWorld(new THREE.Vector3(0, 0, .72)), face = p.localToWorld(new THREE.Vector3(0, 0, 0)); face.y = 0;
+    hit.userData = { kind: 'chair', index: chairs.length, label: 'Use this computer' }; clickables.push(hit); pcs.push(chairs.length);
+    chairs.push({ seat, yaw: Math.atan2(-(face.x - seat.x), -(face.z - seat.z)), table: face, hit, pc: true });
+    p.getWorldPosition(world); collide(world.x, world.z, 1.95, .8, rotY);
+  };
+  for (const s of [1, -1]) for (let i = 0; i < 5; i++) station((i - 2) * 2.2 - .4, s * (d / 2 - .5), s);
+  for (const s of [1, -1]) for (let i = 0; i < 4; i++) station((i - 1.5) * 2.2 - 1, -s * .42, s); // back to back in the middle
+  B(8.7, .5, .03, M.glass, -1, 1.02, 0);
+
+  // ---- the smart door
+  const door = new THREE.Group(); door.position.set(w / 2 + .12, 0, 0); g.add(door);
+  const wings = [-1, 1].map((k) => {
+    const wing = new THREE.Group(); door.add(wing);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(DOORW / 2, DOORH - .06), M.glass); pane.rotation.y = Math.PI / 2; pane.position.set(0, DOORH / 2, k * DOORW / 4); wing.add(pane);
+    const bar = (bh, bd, y, z, m = M.frame) => { const o = new THREE.Mesh(new THREE.BoxGeometry(.05, bh, bd), m); o.position.set(0, y, z); wing.add(o); };
+    bar(DOORH - .04, .05, DOORH / 2, k * .03); bar(DOORH - .04, .05, DOORH / 2, k * (DOORW / 2 - .03)); bar(.09, DOORW / 2, .05, k * DOORW / 4); bar(.06, DOORW / 2, DOORH - .05, k * DOORW / 4); bar(.5, .025, 1.1, k * .1, M.steel);
+    return { wing, k };
+  });
+  const lamp = new THREE.MeshBasicMaterial({ color: 0xff5a5a }), sensor = new THREE.Mesh(new THREE.BoxGeometry(.06, .05, .5), lamp); sensor.position.set(w / 2 + pass + .24, DOORH + .06, 0); g.add(sensor);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.3, .38), new THREE.MeshBasicMaterial({ map: signTex('COMPUTER ROOM', '', 1024, 170, 104) })); sign.position.set(w / 2 + pass + .27, DOORH + .33, 0); sign.rotation.y = Math.PI / 2; g.add(sign);
+  const at = g.localToWorld(new THREE.Vector3(w / 2 + .12, 0, 0));
+  pcDoor = { x: at.x, z: at.z, open: 0, said: false, inside: false };
+  const c = Math.cos(rotY), sn = Math.sin(rotY), local = (x, z) => [(x - cx) * c - (z - cz) * sn, (x - cx) * sn + (z - cz) * c];
+  const hall = bounds;
+  pcDoor.has = (x, z) => { const [lx, lz] = local(x, z); return Math.abs(lx) < w / 2 && Math.abs(lz) < d / 2; };
+  bounds = (x, z) => { if (hall(x, z)) return true; const [lx, lz] = local(x, z); return (Math.abs(lx) < w / 2 - .4 && Math.abs(lz) < d / 2 - .4) || (lx > w / 2 - .5 && lx < w / 2 + pass + 1.5 && Math.abs(lz) < DOORW / 2 - .28); };
+  let last = 0; const hue = new THREE.Color();
+  animated.push((t) => {
+    const dt = Math.min(.1, Math.max(0, t - last)); last = t;
+    M.rgb.color.copy(hue.setHSL((t * .07) % 1, 1, .58));
+    const close = (q, r) => !!q && Math.hypot(q.x - pcDoor.x, q.z - pcDoor.z) < r;
+    const want = MODE !== 'walk' || close(player, 3.2) || close(librarian && librarian.position, 2.4) || [...peers.values()].some((e) => close(e.g.position, 2.4)) ? 1 : 0;
+    pcDoor.open += Math.max(-dt * 1.3, Math.min(dt * 2.2, want - pcDoor.open));
+    const k = pcDoor.open * pcDoor.open * (3 - 2 * pcDoor.open); for (const o of wings) o.wing.position.z = o.k * k * (DOORW / 2 - .06);
+    lamp.color.set(want ? 0x4ade80 : 0xff5a5a);
+    if (MODE !== 'walk') return;
+    const inside = pcDoor.has(player.x, player.z);
+    if (inside && !pcDoor.inside) showLine('Computer Room – sit down at any free computer');
+    pcDoor.inside = inside;
+    // behind the closed door the hall is out of sight: do not draw its books
+    const seen = !inside || pcDoor.open > .01; if (bookMeshes.length && bookMeshes[0].visible !== seen) bookMeshes.forEach((m) => { m.visible = seen; });
+  });
+  // computers other visitors are using are marked with the visitors below
+}
+function signTex(title, sub, W, H, size) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, '#0b1f4a'); b.addColorStop(.6, '#0b5a78'); b.addColorStop(1, '#3b1d8f'); g.fillStyle = b; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#38e8ff'; g.lineWidth = 8; g.strokeRect(8, 8, W - 16, H - 16); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eafcff'; g.font = `800 ${size}px system-ui, sans-serif`; g.fillText(title, W / 2, sub ? H * .42 : H / 2, W - 60);
+  if (sub) { g.font = `500 ${Math.round(size * .5)}px system-ui, sans-serif`; g.fillStyle = '#9be8f5'; g.fillText(sub, W / 2, H * .66, W - 80); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, maxAniso); return t;
+}
+/** What the idle computers show. */
+function screenTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 464; const g = c.getContext('2d'), b = g.createLinearGradient(0, 0, 1024, 464); b.addColorStop(0, '#5b2bd1'); b.addColorStop(.5, '#1b2a6b'); b.addColorStop(1, '#0d8aa3'); g.fillStyle = b; g.fillRect(0, 0, 1024, 464);
+  g.font = '44px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['#7c3aed', '#0e7490', '#be185d', '#b45309', '#15803d', '#1d4ed8', '#475569', '#9f1239'].forEach((k, i) => { const x = 60 + (i % 4) * 96, y = 62 + Math.floor(i / 4) * 104; g.fillStyle = k; g.beginPath(); g.roundRect(x - 33, y - 33, 66, 66, 16); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); });
+  g.fillStyle = '#ffffffee'; g.font = '800 66px system-ui, sans-serif'; g.fillText('BookVerse PC', 720, 200); g.font = '400 32px system-ui, sans-serif'; g.fillStyle = '#d6f5ff'; g.fillText('Sit down to start', 720, 262); g.fillStyle = '#0b1022dd'; g.fillRect(0, 424, 1024, 40);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; t.anisotropy = Math.min(8, maxAniso); return t; // seen from inside the curve
+}
+function keyTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 84; const g = c.getContext('2d'); g.fillStyle = '#0a0c12'; g.fillRect(0, 0, 256, 84); g.fillStyle = '#2c3344';
+  for (let r = 0; r < 5; r++) for (let i = 0; i < 16; i++) if (!(r === 4 && i > 3 && i < 10)) g.fillRect(5 + i * 15.5, 5 + r * 15.5, 12.5, 12.5); g.fillRect(67, 67, 90, 12.5);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 /** The librarian, the reader, other visitors: a real person, or a robot when the admin chose robots. */
@@ -473,29 +593,14 @@ let librarian = null;
 const job = { path: [], after: null, speed: 1.5 };
 function robotRoute(tx, tz) {
   const p = librarian.position;
-  if (SCENE === 'dome') {
-    // walk on the glowing ring (r = 7.4); in and out of the centre only along the diagonals,
-    // so the robot never goes through a table
-    const R = 7.4, IN = 3, pts = [];
-    const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-    const arc = (r, from, to) => { const d = wrap(to - from), n = Math.max(2, Math.ceil(Math.abs(d) * 4)); for (let i = 0; i <= n; i++) { const a = from + d * i / n; pts.push({ x: Math.sin(a) * r, z: Math.cos(a) * r }); } };
-    const diag = (a, towards) => { const base = Math.floor((a - Math.PI / 4) / (Math.PI / 2)); const c = [0, 1].map((k) => Math.PI / 4 + (base + k) * Math.PI / 2); return Math.abs(wrap(c[0] - towards)) <= Math.abs(wrap(c[1] - towards)) ? c[0] : c[1]; };
-    let a = Math.atan2(p.x, p.z); const b = Math.atan2(tx, tz);
-    const pIn = Math.hypot(p.x, p.z) < 4.4, tIn = Math.hypot(tx, tz) < 4.4;
-    if (pIn && tIn) { arc(IN, a, b); return [...pts, { x: tx, z: tz }]; }
-    if (pIn) { const g = diag(a, b); arc(IN, a, g); a = g; }
-    if (tIn) { const g = diag(b, a); arc(R, a, g); arc(IN, g, b); } else arc(R, a, b);
-    return [...pts, { x: tx, z: tz }];
-  }
-  // station: same open lane between the tables and the aisle cases -> straight there
-  const lane = (x) => Math.abs(x) >= 1.25 && Math.abs(x) < 4.95;
-  if (lane(p.x) && lane(tx) && Math.sign(p.x) === Math.sign(tx)) return [{ x: tx, z: tz }];
-  // otherwise cross the hall in the clear gap (z = -0.3) and use free columns to go up and down
-  const clearX = (x) => (Math.abs(x) < 1.4 ? (x < 0 ? -1.4 : 1.4) : x);
-  const ax = clearX(p.x), bx = clearX(tx);
-  return [{ x: ax, z: p.z }, { x: ax, z: -0.3 }, { x: bx, z: -0.3 }, { x: bx, z: tz }, { x: tx, z: tz }];
+  return [...(findWay(p.x, p.z, tx, tz) || []).slice(0, -1), { x: tx, z: tz }];
 }
-function robotGo(points, after, speed = 2.1) { job.path = points.slice(); job.after = after; job.speed = HUMANS ? Math.min(speed, 2) : speed; }
+function robotGo(points, after, speed = 2.1) { job.path = points.slice(); job.after = after; 
+  // a long way is walked briskly, so nobody waits long in the big hall
+  let way = 0, q = librarian.position; for (const n of points) { way += Math.hypot(n.x - q.x, n.z - q.z); q = n; }
+  job.speed = Math.min(speed, 2) + Math.min(1, Math.max(0, way - 6) * .08); pace(librarian, job.speed); }
+/** Steps follow the speed, so feet do not slide. */
+function pace(g, speed) { const a = HUMANS && g.userData.rig && g.userData.rig.actions.Walking; if (a) a.timeScale = .75 * speed; }
 let fetching = false;
 let attending = null; // chair index the librarian is looking after
 function goHome() { attending = null; librarian.userData.book.visible = false; robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; librarian.userData.book.visible = false; }); }
@@ -505,11 +610,12 @@ function besideReader(c) {
   const dx = -Math.sin(c.yaw), dz = -Math.cos(c.yaw), lx = -Math.cos(c.yaw), lz = Math.sin(c.yaw);
   const at = (k) => ({ x: c.table.x - dx * .15 + lx * 1.35 * k, z: c.table.z - dz * .15 + lz * 1.35 * k, side: k > 0 ? 'left' : 'right' });
   const l = at(1), r = at(-1);
-  if (SCENE === 'dome') return Math.hypot(l.x, l.z) > Math.hypot(r.x, r.z) ? l : r; // the ring side
   return free(l.x, l.z) || !free(r.x, r.z) ? l : r;
 }
 /** The reader sat down: the librarian walks over, greets them, and the app starts the 5 steps. */
+let calls = 0, waiting = null; // how often the librarian was called; a call that came while a book was being fetched
 function attendReader(i, extra) {
+  calls++;
   if (!librarian) { post({ type: 'sit', chair: i, side: 'left' }); return; }
   const c = chairs[i], to = besideReader(c), onWay = attending === i;
   attending = i;
@@ -552,13 +658,15 @@ function placeTableBook(c, colorHex) {
 /** Nearest chair to the reader (for seating them before the book arrives). */
 function nearestChair() {
   let best = -1, bd = 1e9;
-  chairs.forEach((c, i) => { if (c.taken) return; const d = Math.hypot(c.seat.x - player.x, c.seat.z - player.z); if (d < bd) { bd = d; best = i; } });
+  chairs.forEach((c, i) => { if (c.taken || c.pc) return; const d = Math.hypot(c.seat.x - player.x, c.seat.z - player.z); if (d < bd) { bd = d; best = i; } });
   return best;
 }
 /** The reader asked for a book from shelf i: seat the reader, walk to the shelf, take the book
  *  and lay it on the reader's table. */
-function fetchBook(i, colorHex) {
+function fetchBook(i, colorHex, of) {
   if (!librarian) return;
+  // the same subject stands in several bookcases of the hall: take the one nearest to the reader
+  if (of > 0) { const c = player.seated !== null ? chairs[player.seated].seat : player; let bd = 1e9, b = i; shelfSpots.forEach((q, k) => { if (k % of !== i % of) return; const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < bd) { bd = d; b = k; } }); i = b; }
   if (tableBook) tableBook.visible = false;
   // seat the reader at the nearest table first (quietly – they have already chosen a book)
   if (player.seated === null && chairs.length) {
@@ -582,7 +690,11 @@ function fetchBook(i, colorHex) {
         if (c2) placeTableBook(c2, colorHex);
         say(c2 ? 'Here is your book. Happy reading!' : 'Here is your book!', 5000);
         gesture(librarian, 'ThumbsUp');
-        setTimeout(() => { fetching = false; post({ type: 'fetched', index: i }); setTimeout(() => { if (!fetching) goHome(); }, 2500); }, 1700);
+        setTimeout(() => {
+          fetching = false; post({ type: 'fetched', index: i });
+          const n = calls; setTimeout(() => { if (!fetching && calls === n) goHome(); }, 2500); // unless the reader called meanwhile
+          if (waiting) { const w = waiting; waiting = null; if (player.seated !== null) attendReader(player.seated, w); }
+        }, 1700);
       }, 2.6);
     }, 600);
   }, 2.6);
@@ -594,7 +706,7 @@ function packAtDesk() {
   robotGo(robotRoute(home.x, home.z), () => { librarian.rotation.y = home.yaw; gesture(librarian, 'Yes'); post({ type: 'atDesk' }); });
 }
 const home = { x: 0, z: 0, yaw: 0 };
-const HINT = matchMedia('(pointer: coarse)').matches || P.get('touch') === '1' ? 'Joystick to walk · drag to look · button to sit or open' : 'Arrow keys to walk · Enter to sit or open · Esc to stand up · M for the menu';
+const HINT = matchMedia('(pointer: coarse)').matches || P.get('touch') === '1' ? 'Joystick to walk · drag to look · button to sit or open' : 'Arrow keys to walk · Enter to sit or open · P for the computers · M for the menu';
 if (MODE === 'walk') document.getElementById('hint').textContent = HINT;
 function showLine(text) { const h = document.getElementById('hint'); h.textContent = text; clearTimeout(showLine.t); showLine.t = setTimeout(() => (h.textContent = HINT), 4000); }
 // ---- speech bubble above the librarian
@@ -630,10 +742,10 @@ let views = []; // panorama viewpoints [{x,z,yaw}]
 
 // ================================================================= SCENE: space station hall
 function buildStation() {
-  const W = 26, D = 20, H = 5.2; // x: -13..13, z: -10..10
-  const floor = pbr('large_floor_tiles_02', 5, 4, { roughness: .28, metalness: 0, envMapIntensity: .9, color: 0xf4f4f2 });
-  const wall = pbr('grey_plaster', 6, 1.5, { color: 0xffffff, metalness: 0, roughness: .9, emissive: 0x2a2e33, emissiveIntensity: .35 });
-  const panel = pbr('metal_plate', 6, 1, { color: 0xdfe5ec, metalness: .1, roughness: .5 });
+  const W = 42, D = 34, H = 7.2; // x: -21..21, z: -17..17
+  const floor = pbr('large_floor_tiles_02', 8, 6.5, { roughness: .28, metalness: 0, envMapIntensity: .9, color: 0xf4f4f2 });
+  const wall = pbr('grey_plaster', 9, 2, { color: 0xffffff, metalness: 0, roughness: .9, emissive: 0x2a2e33, emissiveIntensity: .35 });
+  const panel = pbr('metal_plate', 10, 1, { color: 0xdfe5ec, metalness: .1, roughness: .5 });
   const oak = pbr('oak_veneer_01', 1, 1, { color: 0xffffff, roughness: .55 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x2a2f38, metalness: .9, roughness: .35 });
   const fabric = new THREE.MeshStandardMaterial({ color: 0x1f4e5f, roughness: .9 });
@@ -644,63 +756,97 @@ function buildStation() {
   f.userData = { kind: 'floor' }; clickables.push(f);
   const c = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat); c.rotation.x = Math.PI / 2; c.position.y = H; scene.add(c);
   // side + back walls
-  box(.3, H, D, wall, -W / 2, H / 2, 0); box(.3, H, D, wall, W / 2, H / 2, 0);
+  box(.3, H, D, wall, W / 2, H / 2, 0);
+  const DZ = 10.5, z0 = DZ - DOORW / 2, z1 = DZ + DOORW / 2; // the Computer Room's door in the left wall
+  box(.3, H, z0 + D / 2, wall, -W / 2, H / 2, (z0 - D / 2) / 2); box(.3, H, D / 2 - z1, wall, -W / 2, H / 2, (z1 + D / 2) / 2); box(.3, H - DOORH, DOORW, wall, -W / 2, (H + DOORH) / 2, DZ);
   box(W, H, .3, wall, 0, H / 2, D / 2);
   // metal wainscot panels along the walls
-  box(.34, 1.0, D, panel, -W / 2, .5, 0); box(.34, 1.0, D, panel, W / 2, .5, 0); box(W, 1.0, .34, panel, 0, .5, D / 2);
+  box(.34, 1.0, z0 + D / 2, panel, -W / 2, .5, (z0 - D / 2) / 2); box(.34, 1.0, D / 2 - z1, panel, -W / 2, .5, (z1 + D / 2) / 2); box(.34, 1.0, D, panel, W / 2, .5, 0); box(W, 1.0, .34, panel, 0, .5, D / 2);
   // panoramic window wall (front, z = -D/2): frame + mullions, open to space
   const frame = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: .9, roughness: .25 });
   box(W, .6, .4, frame, 0, .3, -D / 2); box(W, .5, .4, frame, 0, H - .25, -D / 2);
-  for (let i = 0; i <= 8; i++) box(.14, H, .3, frame, -W / 2 + i * (W / 8), H / 2, -D / 2);
+  for (let i = 0; i <= 12; i++) box(.14, H, .3, frame, -W / 2 + i * (W / 12), H / 2, -D / 2);
   box(W, .06, .1, frame, 0, H * .62, -D / 2);
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshPhysicalMaterial({ color: 0x9fd8ff, transparent: true, depthWrite: false, opacity: .08, roughness: 0, metalness: 0, envMapIntensity: 1.5 }));
   glass.position.set(0, H / 2, -D / 2 + .05); scene.add(glass);
-  colliders.push({ minX: -W, maxX: W, minZ: -D / 2 - 5, maxZ: -D / 2 + .4 });
   bounds = (x, z) => x > -W / 2 + .5 && x < W / 2 - .5 && z > -D / 2 + .6 && z < D / 2 - .5;
 
   // ceiling light strips + lights
   const strip = new THREE.MeshBasicMaterial({ color: 0xbfcad6 });
-  for (const x of [-7.5, 0, 7.5]) box(.25, .04, D - 2, strip, x, H - .03, 0, { cast: false, receive: false });
+  for (const x of [-14, -5, 5, 14]) box(.25, .04, D - 2, strip, x, H - .03, 0, { cast: false, receive: false });
+  const beam = new THREE.MeshStandardMaterial({ color: 0xb9c2cd, roughness: .85, metalness: 0, envMapIntensity: .5 });
+  for (let i = 1; i < 6; i++) box(W, .3, .22, beam, 0, H - .15, -D / 2 + i * D / 6, { cast: false });
+  // ring lamps over the walk to the window
+  for (const z of [-9, -1, 7]) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1.5, .05, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffe3b8 })); r.rotation.x = Math.PI / 2; r.position.set(0, 5.1, z); scene.add(r);
+    for (const a of [0, 2.094, 4.189]) box(.015, H - 5.1, .015, metal, Math.sin(a) * 1.5, (H + 5.1) / 2, z + Math.cos(a) * 1.5, { cast: false });
+  }
   scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x3a3f4a, .55));
   const key = new THREE.DirectionalLight(0xbcd2ff, 1.2); // starlight through the window
-  key.position.set(-6, 9, -16); key.target.position.set(0, 0, 2);
-  key.castShadow = Q !== 'low'; key.shadow.mapSize.set(Q === 'high' ? 2048 : 1024, Q === 'high' ? 2048 : 1024);
-  Object.assign(key.shadow.camera, { left: -15, right: 15, top: 12, bottom: -12, near: 1, far: 50 }); key.shadow.bias = -0.0004; key.shadow.normalBias = .02;
+  key.position.set(-9, 14, -26); key.target.position.set(0, 0, 2);
+  key.castShadow = Q !== 'low'; key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -36, right: 24, top: 18, bottom: -18, near: 1, far: 70 }); key.shadow.bias = -0.0004; key.shadow.normalBias = .02;
   scene.add(key, key.target);
-  if (Q !== 'low') for (const x of [-7.5, 7.5]) { const s = new THREE.SpotLight(0xf3f7ff, 40, 16, .9, .6, 1.6); s.position.set(x, H - .2, 2); s.target.position.set(x, 0, 2); s.castShadow = Q === 'high'; s.shadow.mapSize.set(1024, 1024); scene.add(s, s.target); }
+  if (Q !== 'low') for (const x of [-12, 12]) { const s = new THREE.SpotLight(0xf3f7ff, 95, 26, 1.12, .7, 1.6); s.position.set(x, H - .2, 0); s.target.position.set(x, 0, 0); s.castShadow = Q === 'high'; s.shadow.mapSize.set(1024, 1024); scene.add(s, s.target); }
   if (Q === 'low') scene.add(new THREE.AmbientLight(0xffffff, .5));
 
-  // bookcases: wall runs on both sides, and freestanding double-sided aisles
-  for (const z of [-6.5, -3.5, -.5, 2.5, 5.5]) {
-    bookcase(2.8, 2.6, .38, oak, -W / 2 + .45, z + 1.4, Math.PI / 2);
-    bookcase(2.8, 2.6, .38, oak, W / 2 - .45, z + 1.4, -Math.PI / 2);
+  // warm light of the reading area
+  if (Q !== 'low') for (const [x, z] of [[-3.2, -8], [3.2, -8], [-3.2, 3], [3.2, 3]]) { const l = new THREE.PointLight(0xffd9a0, 5, 11, 1.7); l.position.set(x, 2.8, z); scene.add(l); }
+
+  // bookcases: all along the side walls and the back wall, and rows of double-sided ones
+  for (let k = -5; k <= 5; k++) {
+    if (k !== 3 && k !== 4) bookcase(2.9, 2.6, .38, oak, -W / 2 + .45, k * 3, Math.PI / 2);
+    bookcase(2.9, 2.6, .38, oak, W / 2 - .45, k * 3, -Math.PI / 2);
   }
-  for (const x of [-9, -5.6, 5.6, 9]) for (const z of [-4.2, 2.6]) bookcase(4.6, 2.2, .7, oak, x, z, Math.PI / 2, true);
-  // reading area: centre aisle tables
-  for (const z of [-5.2, -1.6, 2, 5.6]) readingTable(0, z, 0, oak, fabric, metal);
+  for (const x of [-16, -13, -10, -7, 7, 10, 13, 16]) bookcase(2.9, 2.6, .38, oak, x, D / 2 - .45, Math.PI);
+  for (const x of [-15.6, -11.9, -8.2, 8.2, 11.9, 15.6]) for (const z of [-10.4, -2.4, 5.6]) bookcase(5.6, 2.2, .7, oak, x, z, Math.PI / 2, true);
+  // the gallery: a second floor of books above the side walls
+  const GY = 3.25, GX = W / 2 - 3.5;
+  for (const s of [-1, 1]) {
+    box(3.5, .16, D - 1, panel, s * (W / 2 - 1.75), GY - .08, 0);
+    box(.1, .3, D - 1, frame, s * GX, GY - .1, 0);
+    box(.06, .06, D - 1, lampMat.brass, s * GX, GY + 1.05, 0, { cast: false });
+    for (let k = -6; k <= 6; k++) box(.04, 1.05, .04, frame, s * GX, GY + .52, k * 2.7, { cast: false });
+    const rail = new THREE.Mesh(new THREE.PlaneGeometry(D - 1, .9), glass.material); rail.position.set(s * GX, GY + .55, 0); rail.rotation.y = s * -Math.PI / 2; scene.add(rail);
+    for (const z of [-14.4, -6.4, 1.6, 7.7, 15.4]) { box(.26, GY, .26, frame, s * GX, GY / 2, z); collide(s * GX, z, .3, .3); }
+    for (let k = -5; k <= 5; k++) bookcase(2.9, 2.6, .38, oak, s * (W / 2 - .45), k * 3, s * -Math.PI / 2, false, GY);
+  }
+  // reading area: six rows of long tables on both sides of the walk to the window
+  for (const z of [7, 3.2, -.6, -4.4, -8.2, -12]) for (const x of [-3.3, 3.3]) readingTable(x, z, 0, oak, fabric, metal);
   // librarian desk near the entrance
-  const desk = box(2.2, 1.05, .8, new THREE.MeshStandardMaterial({ color: 0xdfe5ec, metalness: .4, roughness: .3 }), 3.4, .525, 6.3);
-  void desk; collide(3.4, 6.3, 2.3, .9);
+  const desk = box(2.2, 1.05, .8, new THREE.MeshStandardMaterial({ color: 0xdfe5ec, metalness: .4, roughness: .3 }), 3.4, .525, 11.4);
+  void desk; collide(3.4, 11.4, 2.3, .9);
   const holo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .65), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: .55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-  holo.position.set(3.4, 1.55, 6.4); scene.add(holo);
+  holo.position.set(3.4, 1.55, 11.5); scene.add(holo);
   animated.push((t) => { holo.material.opacity = .45 + .15 * Math.sin(t * 3); });
-  const bot = robotLibrarian(3.2, 5.5, 0, 0x5eead4);
-  Object.assign(home, { x: 3.2, z: 5.5, yaw: 0 });
+  const bot = robotLibrarian(3.2, 10.6, 0, 0x5eead4);
+  Object.assign(home, { x: 3.2, z: 10.6, yaw: 0 });
   animated.push((t) => { if (!job.path.length) bot.userData.head.rotation.y = Math.sin(t * .6) * .5; });
 
   // outside: big planet + moon
   const planet = makePlanet(34, new THREE.Vector3(18, -6, -120), 0x1a4d8f, 0x3f7d3a);
   const moon = makePlanet(6, new THREE.Vector3(-40, 22, -160), 0x777777, 0x999999);
   animated.push((t) => { planet.userData.mat.uniforms.uTime.value = t; moon.userData.mat.uniforms.uTime.value = t * .5; });
-  start = { x: .6, z: 8.6, yaw: -.32 };
+  pcRoom({ cx: -W / 2 - .15 - 6, cz: DZ, rotY: 0, pass: .3 });
+  // a line of light on the floor and a sign show the way
+  const guide = new THREE.MeshBasicMaterial({ color: 0x38e8ff }); box(17.4, .012, .07, guide, -11.7, .008, DZ, { cast: false, receive: false });
+  wayTo('‹  Computer Room', -3.6, 11.6, .12);
+  start = { x: .2, z: 14.2, yaw: .02 };
   views = [{ x: 0, z: 8.2, yaw: 0 }, { x: -3, z: -2.5, yaw: .6 }, { x: 3, z: -7.5, yaw: -.3 }];
+}
+
+/** A standing sign. */
+function wayTo(text, x, z, rotY) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g); const dark = new THREE.MeshStandardMaterial({ color: 0x1b2230, metalness: .7, roughness: .35 });
+  box(1.5, .5, .06, dark, 0, 1.45, 0, { parent: g }); box(.07, 1.25, .05, dark, 0, .62, 0, { parent: g }); box(.6, .04, .4, dark, 0, .02, 0, { parent: g });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.44, .44), new THREE.MeshBasicMaterial({ map: signTex(text, '', 720, 220, 88) })); m.position.set(0, 1.45, .035); g.add(m); collide(x, z, .7, .5, rotY);
 }
 
 // ================================================================= SCENE: glass dome observatory
 function buildDome() {
-  const R = 15;
-  const floor = pbr('large_floor_tiles_02', 10, 10, { roughness: .35, color: 0xd8dde3, envMapIntensity: .9 });
-  const plaster = pbr('grey_plaster', 8, 1, { color: 0xbfc6cf, roughness: .8 });
+  const R = 22;
+  const floor = pbr('large_floor_tiles_02', 14, 14, { roughness: .35, color: 0xd8dde3, envMapIntensity: .9 });
+  const plaster = pbr('grey_plaster', 12, 1, { color: 0xbfc6cf, roughness: .8 });
   const dark = pbr('dark_wood', 1, 1, { color: 0xffffff, roughness: .5 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x8a95a5, metalness: .95, roughness: .25 });
   const fabric = new THREE.MeshStandardMaterial({ color: 0x5a1f2b, roughness: .85 });
@@ -712,7 +858,7 @@ function buildDome() {
   const ring = new THREE.Mesh(new THREE.RingGeometry(7.6, 7.75, 128), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .005; scene.add(ring);
   // low wall
-  const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.3, 128, 1, true), plaster);
+  const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.3, 128, 1, true, Math.PI / 2 + .062, Math.PI * 2 - .124), plaster); // open where the Computer Room begins
   wallRing.material.side = THREE.DoubleSide; wallRing.position.y = .65; wallRing.receiveShadow = true; scene.add(wallRing);
   // glass dome + ribs
   const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, transparent: true, depthWrite: false, opacity: .07, roughness: 0, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 2 }));
@@ -729,30 +875,29 @@ function buildDome() {
 
   scene.add(new THREE.HemisphereLight(0x9fb7ff, 0x1a1d26, .45));
   const moonLight = new THREE.DirectionalLight(0xc9dcff, 1.4);
-  moonLight.position.set(10, 22, -8); moonLight.castShadow = Q !== 'low';
-  moonLight.shadow.mapSize.set(Q === 'high' ? 2048 : 1024, Q === 'high' ? 2048 : 1024);
-  Object.assign(moonLight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); moonLight.shadow.bias = -0.0004; moonLight.shadow.normalBias = .02;
+  moonLight.position.set(14, 32, -12); moonLight.castShadow = Q !== 'low';
+  moonLight.shadow.mapSize.set(2048, 2048);
+  Object.assign(moonLight.shadow.camera, { left: -36, right: 36, top: 30, bottom: -30, near: 1, far: 90 }); moonLight.shadow.bias = -0.0004; moonLight.shadow.normalBias = .02;
   scene.add(moonLight);
   if (Q === 'low') scene.add(new THREE.AmbientLight(0xffffff, .45));
 
   // ring of curved bookcases (short straight units around the circle), with 4 entrances
-  const units = 28, rr = R - 1.15;
+  const units = 44, rr = R - 1.15;
   for (let i = 0; i < units; i++) {
     const a = (i / units) * Math.PI * 2;
-    if (i % 7 === 0) continue; // walkways
+    if (i % 11 === 0) continue; // walkways
     const x = Math.sin(a) * rr, z = Math.cos(a) * rr;
-    bookcase(2 * Math.PI * rr / units - .08, 3.0, .45, dark, x, z, a + Math.PI);
+    bookcase(2 * Math.PI * rr / units - .1, 3.2, .45, dark, x, z, a + Math.PI);
   }
-  // inner ring of low double-sided cases
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-    bookcase(2.6, 1.5, .6, dark, Math.sin(a) * 9.4, Math.cos(a) * 9.4, a + Math.PI / 2, true);
+  // low double-sided cases like the spokes of a wheel
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + Math.PI / 16;
+    bookcase(4, 1.5, .6, dark, Math.sin(a) * 15.2, Math.cos(a) * 15.2, a + Math.PI / 2, true);
   }
-  // reading tables around the centre
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2;
-    readingTable(Math.sin(a) * 5.4, Math.cos(a) * 5.4, a + Math.PI / 2, dark, fabric, metal);
-  }
+  // long reading tables in two circles around the centre
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; readingTable(Math.sin(a) * 5.3, Math.cos(a) * 5.3, a + Math.PI / 2, dark, fabric, metal); }
+  for (let i = 0; i < 8; i++) { const a = ((i + .5) / 8) * Math.PI * 2; readingTable(Math.sin(a) * 10, Math.cos(a) * 10, a + Math.PI / 2, dark, fabric, metal); }
+  if (Q !== 'low') for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + .39; const l = new THREE.PointLight(0xffd9a0, 5, 12, 1.7); l.position.set(Math.sin(a) * 8, 2.8, Math.cos(a) * 8); scene.add(l); }
   // centre: holographic spiral galaxy above a pedestal
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, .9, 64), new THREE.MeshStandardMaterial({ color: 0x1b2230, metalness: .8, roughness: .25 }));
   ped.position.y = .45; ped.castShadow = Q !== 'low'; scene.add(ped); collide(0, 0, 2.4, 2.4);
@@ -776,7 +921,10 @@ function buildDome() {
   const rings = new THREE.Mesh(new THREE.RingGeometry(18, 28, 128), new THREE.MeshBasicMaterial({ color: 0x9c8e74, transparent: true, opacity: .35, side: THREE.DoubleSide }));
   rings.position.copy(ringed.position); rings.rotation.set(1.2, .3, 0); scene.add(rings); skyBodies.push(rings);
   animated.push((t) => { ringed.userData.mat.uniforms.uTime.value = t; });
-  start = { x: 0, z: 11, yaw: 0 };
+  pcRoom({ cx: R + .5 + 6, cz: 0, rotY: Math.PI, pass: 1.6 });
+  const guide = new THREE.MeshBasicMaterial({ color: 0x38e8ff }); box(12.6, .012, .07, guide, 14.2, .008, 0, { cast: false, receive: false });
+  wayTo('Computer Room  ›', 1.8, 11.4, -.12);
+  start = { x: 0, z: 16.5, yaw: 0 };
   views = [{ x: 0, z: 11, yaw: 0 }, { x: 6.5, z: 3, yaw: 1.1 }, { x: -4, z: -7, yaw: -2.6 }];
 }
 
@@ -796,8 +944,8 @@ finishBooks();
 animated.push(robotTick);
 // floating dust in the light
 if (Q !== 'low') {
-  const m = 900, p = new Float32Array(m * 3);
-  for (let i = 0; i < m; i++) { p[i * 3] = (Math.random() - .5) * 24; p[i * 3 + 1] = Math.random() * 4.5; p[i * 3 + 2] = (Math.random() - .5) * 20; }
+  const m = 1800, p = new Float32Array(m * 3);
+  for (let i = 0; i < m; i++) { p[i * 3] = (Math.random() - .5) * 38; p[i * 3 + 1] = Math.random() * 5.5; p[i * 3 + 2] = (Math.random() - .5) * 32; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const dust = new THREE.Points(g, new THREE.PointsMaterial({ size: .012, color: 0xfff6e0, transparent: true, opacity: .35, depthWrite: false }));
   scene.add(dust);
@@ -830,14 +978,16 @@ function inkTex() {
   inkT = new THREE.CanvasTexture(c); inkT.colorSpace = THREE.SRGBColorSpace; inkT.anisotropy = 4; return inkT;
 }
 if (MODE === 'walk') {
-  const seats = (SCENE === 'dome' ? [1, 2, 6, 5] : [7, 3, 4, 0]).slice(0, 4);
-  const who = ['kurta', 'woman', 'hijab', 'man_b', 'man_a'].filter((n) => n !== myPerson);
+  // spread over the hall, some next to each other; the first rows stay free for the reader
+  const seats = (SCENE === 'dome' ? [5, 9, 18, 24, 31, 38, 21, 44] : [10, 13, 8, 23, 28, 31, 37, 46]).slice(0, LITE ? 5 : 8);
+  const names = ['kurta', 'woman', 'hijab', 'man_b', 'man_a'].filter((n) => n !== myPerson), who = [...names, ...names.slice().reverse(), ...names];
+  if (!LITE) seats.push(pcs[3], pcs[8]);
   seats.forEach((i, n) => {
     const c = chairs[i]; if (!c) return;
-    c.taken = true; c.hit.userData.label = 'Someone is reading here';
-    openBook(c, [0x7b1f2b, 0x1f3a5f, 0x243b2a, 0x6d2e46][n]);
+    c.taken = true; c.hit.userData.label = c.pc ? 'Someone is using this computer' : 'Someone is reading here';
+    if (!c.pc) openBook(c, [0x7b1f2b, 0x1f3a5f, 0x243b2a, 0x6d2e46][n % 4]);
     // the library and the librarian come first; visitors walk into view a moment later
-    const add = () => { const g = robotLibrarian(c.seat.x, c.seat.z, c.yaw + Math.PI, 0x5eead4, { reader: true, shell: [0x8d6e63, 0x43a047, 0xd81b60, 0x00acc1][n], person: who[n], clips: ['sit'], offset: 1.7 + n * 2.9 }); g.userData.seated = true; g.userData.reading = true; if (!HUMANS) g.scale.setScalar(.92); };
+    const add = () => { const g = robotLibrarian(c.seat.x, c.seat.z, c.yaw + Math.PI, 0x5eead4, { reader: true, shell: [0x8d6e63, 0x43a047, 0xd81b60, 0x00acc1][n % 4], person: who[n], clips: ['sit'], offset: 1.7 + n * 1.45 }); g.userData.seated = true; g.userData.reading = !c.pc; if (!HUMANS) g.scale.setScalar(.92); };
     HUMANS ? librarianIn.then(() => setTimeout(add, 150 + n * 250)) : add();
   });
 }
@@ -862,18 +1012,18 @@ const hemis = []; scene.traverse((o) => { if (o.isHemisphereLight) hemis.push({ 
 const suns = []; scene.traverse((o) => { if (o.isDirectionalLight) suns.push({ l: o, c: o.color.clone() }); });
 const baseExp = renderer.toneMappingExposure;
 // created dark up front so choosing an environment never recompiles the scene's materials
-const envLamps = MODE === 'walk' ? (SCENE === 'dome' ? [[0, 4.6, 5], [0, 4.6, -5]] : [[0, 3.8, 3.5], [0, 3.8, -4]]).map((q) => { const l = new THREE.PointLight(0xffffff, 0, 16, 1.6); l.position.set(...q); scene.add(l); return l; }) : [];
+const envLamps = MODE === 'walk' ? (SCENE === 'dome' ? [[0, 5, 8], [0, 5, -8]] : [[0, 4.6, 6], [0, 4.6, -8]]).map((q) => { const l = new THREE.PointLight(0xffffff, 0, 30, 1.4); l.position.set(...q); scene.add(l); return l; }) : [];
 function weather(kind, color, outside) {
   const rain = kind === 'rain', heavy = Q === 'low' ? .35 : Q === 'med' ? .7 : 1;
-  const n = Math.round((outside ? (rain ? 5200 : 3200) : kind === 'mote' ? 420 : 420) * heavy);
+  const n = Math.round((outside ? (rain ? 5200 : 3200) : 950) * heavy);
   const per = rain ? 2 : 1, pos = new Float32Array(n * per * 3), aux = new Float32Array(n * per * 2);
-  const dome = SCENE === 'dome', H = outside ? (dome ? 24 : 13) : (dome ? 9 : 4.8);
+  const dome = SCENE === 'dome', H = outside ? (dome ? 32 : 16) : (dome ? 10 : 6.8);
   for (let i = 0; i < n; i++) {
     let x, z;
-    if (outside && dome) { const a = Math.random() * 6.283, r = 3 + Math.random() * 30; x = Math.sin(a) * r; z = Math.cos(a) * r; }
-    else if (outside) { x = (Math.random() - .5) * 44; z = -10.8 - Math.random() * 18; }
-    else if (dome) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 11.5; x = Math.sin(a) * r; z = Math.cos(a) * r; }
-    else { x = (Math.random() - .5) * 24; z = (Math.random() - .5) * 18; }
+    if (outside && dome) { const a = Math.random() * 6.283, r = 3 + Math.random() * 38; x = Math.sin(a) * r; z = Math.cos(a) * r; }
+    else if (outside) { x = (Math.random() - .5) * 62; z = -17.8 - Math.random() * 18; }
+    else if (dome) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 18; x = Math.sin(a) * r; z = Math.cos(a) * r; }
+    else { x = (Math.random() - .5) * 38; z = (Math.random() - .5) * 32; }
     const y = Math.random() * H, sd = Math.random();
     for (let k = 0; k < per; k++) { const j = i * per + k; pos.set([x, y, z], j * 3); aux.set([sd, k], j * 2); }
   }
@@ -887,7 +1037,7 @@ function weather(kind, color, outside) {
         p.y = mod(p.y - uT*sp, ${H.toFixed(1)}) ${rain ? '+ aux.y*.8' : ''} ${outside && !dome ? '- 4.' : ''};
         p.x += sin(uT*(.5+aux.x) + aux.x*40.) * ${sway.toFixed(2)}; p.z += cos(uT*(.4+aux.x) + aux.x*70.) * ${sway.toFixed(2)};
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-        ${outside && dome ? 'if (length(vec3(p.x, p.y - 1.3, p.z)) < 15.3) gl_Position = vec4(2., 2., 2., 1.);' : ''}
+        ${outside && dome ? 'if (length(vec3(p.x, p.y - 1.3, p.z)) < 22.3) gl_Position = vec4(2., 2., 2., 1.);' : ''}
         ${rain ? '' : `gl_PointSize = clamp(${size.toFixed(1)} * uPx * (.6+.8*aux.x) / max(gl_Position.w, .6), 1.5, 26.);`} }`,
     fragmentShader: `uniform vec3 uC; uniform float uA; uniform float uT; varying float vS;
       void main(){ ${rain ? 'gl_FragColor = vec4(uC, uA*.6);' : kind === 'leaf' || kind === 'petal'
@@ -988,12 +1138,17 @@ animated.push((t) => {
 });
 function free(x, z) {
   if (!bounds(x, z)) return false;
-  for (const c of colliders) if (x > c.minX - .28 && x < c.maxX + .28 && z > c.minZ - .28 && z < c.maxZ + .28) return false;
+  for (const c of colliders) {
+    const dx = x - c.x, dz = z - c.z;
+    if (Math.abs(dx * c.c - dz * c.s) < c.hw + .28 && Math.abs(dx * c.s + dz * c.c) < c.hd + .28) return false;
+  }
   return true;
 }
+const walkable = new Map();
 /** Shortest walkable way (A* on a 0.35 m grid, then straightened), or null when there is none. */
 function findWay(x0, z0, x1, z1) {
-  const G = .35, key = (i, j) => (i + 64) * 256 + (j + 64), at = (i, j) => free(i * G, j * G);
+  const G = .35, key = (i, j) => (i + 256) * 512 + (j + 256);
+  const at = (i, j) => { const k = key(i, j); let v = walkable.get(k); if (v === undefined) walkable.set(k, v = free(i * G, j * G)); return v; };
   const snap = (x, z) => { const ci = Math.round(x / G), cj = Math.round(z / G); let best = null, bd = 1e9; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (at(ci + i, cj + j)) { const d = Math.hypot((ci + i) * G - x, (cj + j) * G - z); if (d < bd) { bd = d; best = [ci + i, cj + j]; } } return best; };
   const s0 = snap(x0, z0), g = snap(x1, z1); if (!s0 || !g) return null;
   const cost = new Map([[key(...s0), 0]]), from = new Map(), done = new Set(), open = [[0, s0]];
@@ -1026,17 +1181,20 @@ function walkToChair(i, quiet) {
   const c = chairs[i], bx = c.seat.x + Math.sin(c.yaw) * .8, bz = c.seat.z + Math.cos(c.yaw) * .8;
   player.target = { x: c.seat.x, z: c.seat.z, force: true, ghost: true, pts: findWay(player.x, player.z, bx, bz) || [] };
   player.after = () => sit(i, quiet);
-  if (!quiet) headToChair(i);
+  if (!quiet && !c.pc) headToChair(i);
 }
 function sit(i, quiet) {
   const c = chairs[i];
   player.seated = i; player.target = null;
   player.x = c.seat.x; player.z = c.seat.z; player.yaw = c.yaw; player.pitch = -.32;
   document.getElementById('seat').style.display = 'flex';
+  if (c.pc) { player.pitch = -.1; if (attending !== null && !fetching && librarian) goHome(); pc.show(); return; }
   if (!quiet && !fetching) attendReader(i);
 }
+const atPc = () => player.seated !== null && !!chairs[player.seated].pc;
 function stand() {
   if (player.seated === null) return;
+  if (pc.open) pc.close();
   const c = chairs[player.seated];
   player.seated = null; player.pitch = -.04;
   if (tableBook) tableBook.visible = false;
@@ -1047,10 +1205,23 @@ function stand() {
 }
 document.getElementById('stand').onclick = stand;
 /** Seated: the librarian does everything – call them back to the table at any time. */
-function callLibrarian(extra) { if (player.seated !== null && !fetching) attendReader(player.seated, extra); }
+function callLibrarian(extra) { if (player.seated === null || atPc()) return; if (fetching) waiting = extra || {}; else attendReader(player.seated, extra); }
 const callBtn = document.getElementById('call');
-callBtn.onclick = () => callLibrarian();
-animated.push(() => { callBtn.style.display = attending === null && !fetching ? '' : 'none'; });
+callBtn.onclick = () => (atPc() ? pc.show() : callLibrarian());
+animated.push(() => {
+  callBtn.style.display = atPc() || (attending === null && !fetching) ? '' : 'none';
+  const s = (TOUCH ? '' : '⏎ ') + (atPc() ? 'Use the computer' : 'Call the librarian'); if (callBtn.textContent !== s) callBtn.textContent = s;
+});
+// ---- the computers
+const pc = createPc({ post, inApp: !!window.BV, onOpen: () => { keys.clear(); hideTip(); }, onClose: () => { clock.getDelta(); el.focus({ preventScroll: true }); } });
+/** Walk to the nearest free computer. */
+function goToPc() {
+  if (player.seated !== null) stand();
+  let best = -1, bd = 1e9; for (const i of pcs) { const c = chairs[i]; if (c.taken) continue; const d = Math.hypot(c.seat.x - player.x, c.seat.z - player.z); if (d < bd) { bd = d; best = i; } }
+  if (best >= 0) { showLine('This way to the Computer Room…'); walkToChair(best); }
+}
+const pcGo = document.getElementById('pcgo'); pcGo.onclick = () => goToPc();
+animated.push(() => { const v = MODE === 'walk' && loaded && player.seated === null && !(pcDoor && pcDoor.inside) && !(player.target && player.after) ? 'block' : 'none'; if (pcGo.style.display !== v) pcGo.style.display = v; });
 // ---------------------------------------------------------------- keyboard, joystick and the action button
 // Arrows / WASD walk, Enter does the obvious next thing, Esc stands up. The website passes keys on
 // to this page while it is on top (window.bvKey), so nobody has to click into the 3D view first.
@@ -1058,9 +1229,15 @@ const MOVE = /^(Arrow(Up|Down|Left|Right)|Key[WASD]|ShiftLeft)$/;
 const covered = () => { try { return !!window.frameElement && (window.frameElement.style.pointerEvents === 'none' || paused); } catch (_) { return false; } };
 window.bvKey = (type, code, repeat) => {
   if (MODE !== 'walk' || !loaded || covered()) return false;
+  if (pc.open) { // the computer has the keyboard; keys come here only when nothing on it has the focus
+    if (type === 'down' && code === 'Escape') { if (!repeat) pc.esc(); return true; }
+    if (type === 'down' && /^(Arrow|Enter|Tab)/.test(code)) { pc.focus(); return true; }
+    return false;
+  }
   if (type === 'up') { keys.delete(code); return false; }
   if (MOVE.test(code)) { byKey = true; keys.add(code); return true; }
   if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { if (!repeat) { byKey = true; act(); } return true; }
+  if (code === 'KeyP' && player.seated === null) { if (!repeat) { byKey = true; goToPc(); } return true; }
   if (code === 'KeyM') { if (!repeat) { byKey = true; post({ type: 'menu' }); } return true; }
   if (code === 'Escape' && player.seated !== null) { byKey = true; stand(); return true; }
   return false;
@@ -1071,7 +1248,6 @@ addEventListener('blur', () => keys.clear());
 addEventListener('pointerdown', () => { byKey = false; }, true);
 const joy = { x: 0, y: 0 };
 const TOUCH = MODE === 'walk' && (matchMedia('(pointer: coarse)').matches || P.get('touch') === '1');
-if (!TOUCH) callBtn.textContent = '⏎ Call the librarian';
 if (TOUCH) {
   document.body.classList.add('touch');
   const base = document.getElementById('joy'), knob = base.firstElementChild; let id = null;
@@ -1084,6 +1260,7 @@ if (TOUCH) {
 /** What Enter (or the action button) would do right now. */
 let near = null;
 function lookAround() {
+  if (atPc()) return { kind: 'pc', label: 'Use the computer' };
   if (player.seated !== null) return attending === null && !fetching ? { kind: 'call', label: 'Call the librarian' } : null;
   let best = null, bs = 1e9;
   const see = (kind, index, x, z, reach, label) => {
@@ -1091,15 +1268,17 @@ function lookAround() {
     const ahead = d < .3 ? 1 : (-Math.sin(player.yaw) * dx - Math.cos(player.yaw) * dz) / d, s = d - ahead * .9;
     if (ahead > -.35 && s < bs) { bs = s; best = { kind, index, x, z, label }; }
   };
-  chairs.forEach((c, i) => { if (!c.taken) see('chair', i, c.seat.x, c.seat.z, 2.1, 'Sit here'); });
+  chairs.forEach((c, i) => { if (!c.taken) see('chair', i, c.seat.x, c.seat.z, c.pc ? 1.7 : 2.1, c.pc ? 'Use this computer' : 'Sit here'); });
   shelfSpots.forEach((s, i) => { if (s) see('shelf', i, s.x, s.z, 1.7, 'Open this shelf'); });
   if (librarian) see('librarian', 0, librarian.position.x, librarian.position.z, 2.6, 'Talk to the librarian');
-  return best || { kind: 'seat', label: 'Take me to a free seat' };
+  return best || (pcDoor && pcDoor.inside ? { kind: 'gopc', label: 'Take me to a computer' } : { kind: 'seat', label: 'Take me to a free seat' });
 }
 function act() {
   if (player.after && player.target) return; // already on the way
   const n = lookAround(); if (!n) return;
   if (n.kind === 'call') callLibrarian();
+  else if (n.kind === 'pc') pc.show();
+  else if (n.kind === 'gopc') goToPc();
   else if (n.kind === 'chair') walkToChair(n.index);
   else if (n.kind === 'seat') { const i = nearestChair(); if (i >= 0) walkToChair(i); }
   else if (n.kind === 'shelf') post({ type: 'shelf', index: n.index });
@@ -1117,7 +1296,7 @@ animated.push((t) => {
   if (t - lastLook > .12) {
     lastLook = t; near = lookAround();
     const on = (TOUCH || usedKeys) && near && !(player.target && player.after) && !(near.kind === 'call' && !byKey);
-    actBtn.style.display = on && near.kind !== 'call' ? 'block' : 'none';
+    actBtn.style.display = on && near.kind !== 'call' && near.kind !== 'pc' ? 'block' : 'none';
     if (on) { const s = (TOUCH ? '' : '⏎ ') + near.label; if (actBtn.textContent !== s) actBtn.textContent = s; }
     ring.visible = !!(on && near.x !== undefined);
     if (ring.visible) ring.position.set(near.x, .03, near.z);
@@ -1162,13 +1341,14 @@ function tap(e) {
   const h = pick(e);
   if (!h) return;
   const d = h.object.userData;
+  if (atPc() && d.kind !== 'floor') { pc.show(); return; }
   if (player.seated !== null) { // the reader stays seated; the librarian does the walking
     if (d.kind === 'shelf') post({ type: 'shelf', index: d.index, seated: true });
     else if (d.kind === 'librarian') callLibrarian();
-    else if (d.kind === 'floor') showLine('Stay seated – the librarian brings you everything. Press "Stand up" (Esc) to walk.');
+    else if (d.kind === 'floor') showLine(atPc() ? 'Press "Stand up" (Esc) to walk.' : 'Stay seated – the librarian brings you everything. Press "Stand up" (Esc) to walk.');
     return;
   }
-  if (d.kind === 'chair' && chairs[d.index].taken) { showLine('Someone is reading here – please choose a free chair'); return; }
+  if (d.kind === 'chair' && chairs[d.index].taken) { showLine(chairs[d.index].pc ? 'Someone is using this computer – please choose a free one' : 'Someone is reading here – please choose a free chair'); return; }
   if (d.kind !== 'chair' && attending !== null && player.seated === null && !fetching && librarian) goHome();
   if (d.kind === 'floor') { if (player.seated !== null) stand(); walkTo(h.point.x, h.point.z); return; }
   if (player.seated !== null) stand();
@@ -1268,7 +1448,7 @@ function handleApp(d) {
   d = d || {};
   if (d.bvBooks) setBooks(d.bvBooks);
   if (d.bvStand) stand();
-  if (d.bvFetch !== undefined) fetchBook(d.bvFetch, d.color);
+  if (d.bvFetch !== undefined) fetchBook(d.bvFetch, d.color, d.of | 0);
   if (d.bvPack) packAtDesk();
   if (d.bvEnv !== undefined) setEnvironment(d.bvEnv);
   if (d.bvSay) say(d.bvSay, 6000);
@@ -1280,6 +1460,7 @@ function handleApp(d) {
   if (d.bvHome && librarian && !fetching) { say(player.seated !== null ? 'Just call me whenever you need me.' : 'Call me whenever you need me.', 3500);
     const back = d.bvBack && tableBook && tableBook.visible; if (back) tableBook.visible = false; // takes the finished book back
     goHome(); if (back) librarian.userData.book.visible = true; }
+  if (d.bvPc) pc.setHost(d.bvPc);
   if (d.bvPeers) setPeers(d.bvPeers);
 }
 addEventListener('message', (e) => { if (e.origin === location.origin) handleApp(e.data); });
@@ -1294,6 +1475,7 @@ window.bvChairScreen = (i) => { const c = chairs[i], v = new THREE.Vector3(c.sea
 window.bvSit = (i) => { const c = chairs[i | 0]; if (c) sit(i | 0); };
 window.bvPeople = () => people.length;
 window.bvState = () => ({ seated: player.seated, robot: window.bvRobotAt(), walking: job.path.length > 0, fetching, env: envNow, book: !!(tableBook && tableBook.visible) });
+window.bvPcs = () => ({ seats: pcs, open: pc.open, door: pcDoor && +pcDoor.open.toFixed(2), inside: !!(pcDoor && pcDoor.inside), at: [+player.x.toFixed(2), +player.z.toFixed(2)] });
 window.bvShelfCount = () => shelfCount;
 
 // ---------------------------------------------------------------- loop
@@ -1302,7 +1484,7 @@ if (MODE === 'pano') startPanoViewer();
 renderer.shadowMap.autoUpdate = MODE !== 'walk';
 let frameNo = 0, going = false, push = 1;
 function frame() {
-  if (paused) { setTimeout(() => requestAnimationFrame(frame), 120); return; } // another page covers the library
+  if (paused || pc.open) { setTimeout(() => requestAnimationFrame(frame), 120); return; } // another page covers the library
   if (frameNo++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   skyMat.uniforms.uTime.value = t;
@@ -1335,11 +1517,12 @@ function frame() {
     }
     going = !!(fx || fz);
     if (fx || fz) {
-      const sp = (keys.has('ShiftLeft') ? 3.4 : player.target ? (HUMANS ? 2.1 : 2.5) : 1.9) * dt * (player.target ? 1 : push), l = Math.hypot(fx, fz);
+      const v = (keys.has('ShiftLeft') ? 4.4 : player.target ? 2.9 : 2.6) * (player.target ? 1 : push), sp = v * dt, l = Math.hypot(fx, fz);
       const nx = player.x + fx / l * sp, nz = player.z + fz / l * sp;
       const force = player.target && player.target.force && !(player.target.pts && player.target.pts.length) && (player.target.ghost || Math.hypot(player.target.x - player.x, player.target.z - player.z) < 1.2);
       if (force || free(nx, player.z)) player.x = nx;
       if (force || free(player.x, nz)) player.z = nz;
+      if (me) pace(me, Math.max(1.2, v));
       player.bob = (player.bob || 0) + sp * 5.5;
     }
   }
@@ -1356,8 +1539,8 @@ function frame() {
     me.rotation.y = player.yaw + Math.PI;
     // camera behind and above the reader's robot, never inside a wall
     const back = player.seated !== null ? 2.2 : 4.0, up = player.seated !== null ? 2.0 : 2.7;
-    let cx = player.x + Math.sin(player.yaw) * back, cz = player.z + Math.cos(player.yaw) * back;
-    for (let i = 0; i < 12 && !bounds(cx, cz); i++) { cx += (player.x - cx) * .2; cz += (player.z - cz) * .2; }
+    let cx = player.x, cz = player.z;
+    for (let i = 1; i <= 24; i++) { const x = player.x + Math.sin(player.yaw) * back * i / 24, z = player.z + Math.cos(player.yaw) * back * i / 24; if (!bounds(x, z)) break; cx = x; cz = z; }
     camera.position.set(cx, up, cz);
     camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch - .22;
   } else {
