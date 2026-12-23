@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const DIR = 'models/people/';
-const FACE = /Eye|Nose|Lip|Mouth|Cheek|Caninus|Jaw|Tongue|Masseter|Footsteps|Nub/;
 let loaderP = null;
 function fbx(name) {
   loaderP ||= import('three/addons/loaders/FBXLoader.js').then(({ FBXLoader }) => {
@@ -17,13 +16,9 @@ function fbx(name) {
   return loaderP.then((l) => l.loadAsync(`${DIR}${name}.fbx`));
 }
 const clipCache = new Map();
-/** Body rotation (and the root's height) only, so one clip fits every person. */
+/** Body rotation (and the root's height) only, so one clip fits every person (tools/make_people_clips.mjs). */
 function clip(name) {
-  if (!clipCache.has(name)) clipCache.set(name, fbx(`anim_${name}`).then((g) => {
-    const c = g.animations[0];
-    c.tracks = c.tracks.filter((t) => !FACE.test(t.name) && (t.name.endsWith('.quaternion') || t.name === 'Bip01.position'));
-    c.name = name; return c;
-  }));
+  if (!clipCache.has(name)) clipCache.set(name, fetch(`${DIR}anim_${name}.json`).then((r) => { if (!r.ok) throw new Error(`anim ${name}: ${r.status}`); return r.json(); }).then((j) => THREE.AnimationClip.parse({ ...j, uuid: `clip-${name}`, fps: 1 })));
   return clipCache.get(name);
 }
 const tl = new THREE.TextureLoader();

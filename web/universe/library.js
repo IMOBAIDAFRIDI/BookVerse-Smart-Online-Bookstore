@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { addPerson } from './people.js?v=202612221024';
+import { addPerson } from './people.js?v=202612231340';
 
 // fully rigged, animated robot (CC0, Quaternius) – falls back to the built-in robot if it can't load
 // used when the admin chose robots, or if the people cannot be loaded

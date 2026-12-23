@@ -114,8 +114,8 @@
       font-family: "Segoe UI", -apple-system, Roboto, sans-serif;
       background: radial-gradient(ellipse at 50% 40%, #1e1147 0%, #0b1022 45%, #05060f 100%);
       display: flex; align-items: center; justify-content: center; flex-direction: column;
-      transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1), filter .7s ease; }
-    #bv-splash.out { opacity: 0; transform: scale(1.18); filter: blur(10px); pointer-events: none; }
+      transition: opacity .32s ease; }
+    #bv-splash.out { opacity: 0; pointer-events: none; }
     #bv-warp { opacity: .95; }
     .bv-aurora { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .55; mix-blend-mode: screen; }
     .bv-a1 { background: #7c3aed; left: -25vmax; top: -30vmax; animation: bvDrift1 9s ease-in-out infinite alternate; }
@@ -255,7 +255,7 @@
   </div>
   <script>
     (function () {
-      var t0 = performance.now(), ms = 5000, enabled = true, name = 'BookVerse', tag = null;
+      var t0 = 0, ms = 3000, enabled = true, name = 'BookVerse', tag = null;
       var q = new URLSearchParams(location.search);
       // settings published from Admin → CMS (cached by the app on this device)
       try {
@@ -266,11 +266,12 @@
           if (typeof sp.duration_ms === 'number') ms = Math.min(10000, Math.max(1000, sp.duration_ms));
           if (sp.enabled === false) enabled = false;
           // returning visitors get a short intro (or none when the admin chose first-visit-only)
-          if (localStorage.getItem('bv_intro_seen')) { if (sp.first_visit_only === true) enabled = false; else ms = Math.min(ms, 1500); }
+          if (localStorage.getItem('bv_intro_seen')) { if (sp.first_visit_only === true) enabled = false; else ms = Math.min(ms, 900); }
           if (br.app_name) name = String(br.app_name);
           if (br.tagline) tag = String(br.tagline);
         }
       } catch (e) {}
+      ms = Math.min(ms, 3000); // the intro may be shorter than Admin → Splash says, never a wait of its own
       if (q.get('nosplash') === '1') enabled = false;
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ms = Math.min(ms, 800);
       try { localStorage.setItem('bv_intro_seen', '1'); } catch (e) {}
@@ -350,10 +351,10 @@
       }
       // game-style warp tunnel: stars rush toward the camera, then slow down as the book opens
       (function warp() {
-        var cv = document.getElementById('bv-warp'), cx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+        var cv = document.getElementById('bv-warp'), cx = cv.getContext('2d'), dpr = 1; // light on purpose: the library loads at the same time
         function fit() { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }
         fit(); addEventListener('resize', fit);
-        var N = 420, st = [];
+        var N = 180, st = [];
         for (var i = 0; i < N; i++) st.push({ x: (Math.random() * 2 - 1), y: (Math.random() * 2 - 1), z: Math.random() });
         var tStart = performance.now(), hue = [[167, 139, 250], [251, 191, 36], [255, 255, 255], [56, 189, 248]];
         function frame(now) {
@@ -383,7 +384,7 @@
           'three/addons/postprocessing/UnrealBloomPass.js', 'three/addons/postprocessing/OutputPass.js', 'three/addons/environments/RoomEnvironment.js',
           'three/addons/loaders/GLTFLoader.js', 'three/addons/utils/SkeletonUtils.js'];
         var robots = false; try { robots = cfg.design.library_people === 'robot'; } catch (e) {}
-        pre = pre.concat(robots ? ['models/robot.glb'] : ['three/addons/loaders/FBXLoader.js', 'models/people/librarian.fbx', 'models/people/man_a.fbx', 'models/people/anim_idle.fbx', 'models/people/anim_walk.fbx']);
+        pre = pre.concat(robots ? ['models/robot.glb'] : ['three/addons/loaders/FBXLoader.js', 'models/people/librarian.fbx', 'models/people/man_a.fbx', 'models/people/anim_idle.json', 'models/people/anim_walk.json']);
         ['dark_wood', 'grey_plaster', 'large_floor_tiles_02', 'marble_tiles', 'metal_plate', 'oak_veneer_01'].forEach(function (t) { pre.push('tex/' + t + '_diff.jpg', 'tex/' + t + '_nor.jpg'); });
         pre.forEach(function (u) { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'universe/' + u; document.head.appendChild(l); });
       }
@@ -403,7 +404,7 @@
       function done() {
         if (!(timeUp && ((boot && boot.ready) || (ready && libReady)))) return;
         el.classList.add('out');
-        setTimeout(function () { el.remove(); }, 900);
+        setTimeout(function () { el.remove(); }, 380);
       }
       setTimeout(function () { timeUp = true; done(); }, Math.max(0, ms - (performance.now() - t0)));
       window.addEventListener('flutter-first-frame', function () { ready = true; done(); });
