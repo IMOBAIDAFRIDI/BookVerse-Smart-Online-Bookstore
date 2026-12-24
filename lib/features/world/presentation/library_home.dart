@@ -6,7 +6,7 @@ import '../../../core/animations/immersive.dart';
 import '../../../core/config/site_config.dart';
 import '../../../core/config/texts.dart';
 import '../../home/presentation/home_screen.dart' show classicHomeProvider;
-import 'bookstore_world.dart';
+import '../domain/bookstores.dart';
 import 'universe_library_screen.dart';
 
 /// Home page when the admin chose "Library" (Admin → Libraries → Home page shows).
@@ -33,9 +33,9 @@ class _LibraryHomeState extends ConsumerState<LibraryHome> {
     if (!_gaveUp && d['library_mode'] == null && d['home_experience'] == null) return const ColoredBox(color: Color(0xFF05060F));
     var mode = ref.watch(configProvider).design['library_mode'] as String? ?? 'realtime_station';
     if (mode == 'classic') mode = 'store:oak_ember';
-    final Widget library = mode.startsWith('realtime_') || mode.startsWith('panorama_')
-        ? UniverseLibraryScreen(key: ValueKey(mode), scene: mode.split('_').last == 'dome' ? 'dome' : 'station', panorama: mode.startsWith('panorama_'), asHome: true)
-        : BookstoreScreen(key: ValueKey(mode), id: mode.startsWith('store:') ? mode.substring(6) : 'oak_ember', guided: false, asHome: true);
+    final pano = mode.startsWith('panorama_');
+    final scene = libraryScene(mode.startsWith('store:') ? mode.substring(6) : mode.split('_').last);
+    final Widget library = UniverseLibraryScreen(key: ValueKey(mode), scene: scene, panorama: pano, asHome: true);
     return Stack(fit: StackFit.expand, children: [
       library,
       Positioned(

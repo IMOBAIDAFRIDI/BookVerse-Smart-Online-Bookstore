@@ -53,7 +53,7 @@ Future<void> showLibrarian(BuildContext context, WidgetRef ref, {bool firstVisit
   final pick = await showDialog<({ReadingScene? scene, bool library})>(context: context, builder: (c) => _SceneStep(history: history));
   if (!context.mounted || pick == null) return;
   if (pick.library) {
-    context.push(ref.read(isAdminProvider) ? '/stores' : libraryRoute(ref, guided: true));
+    context.push(ref.read(isAdminProvider) ? '/stores' : libraryRoute(ref));
     return;
   }
   final scene = pick.scene;
@@ -317,11 +317,6 @@ class _StoreStep extends ConsumerStatefulWidget {
 }
 
 class _StoreStepState extends ConsumerState<_StoreStep> with _Voice<_StoreStep> {
-  static const _icons = <String, IconData>{
-    'oak_ember': Icons.fireplace_rounded, 'orbital': Icons.rocket_launch_rounded, 'coral_dome': Icons.beach_access_rounded,
-    'treetop': Icons.park_rounded, 'frost': Icons.ac_unit_rounded, 'oasis': Icons.wb_sunny_rounded, 'clockwork': Icons.settings_rounded,
-    'sakura': Icons.local_florist_rounded, 'neon': Icons.water_drop_rounded, 'royal': Icons.castle_rounded,
-  };
   /// spoken words that pick a library (English + Roman Urdu)
   static const _words = <String, List<String>>{
     'oak_ember': ['oak', 'fire', 'fireplace', 'cozy', 'aag', 'wood'],
@@ -357,7 +352,7 @@ class _StoreStepState extends ConsumerState<_StoreStep> with _Voice<_StoreStep> 
                     child: Card(
                       margin: EdgeInsets.zero,
                       child: ListTile(
-                        leading: CircleAvatar(backgroundColor: b.accent.withValues(alpha: .25), child: Icon(_icons[b.id], color: b.accent)),
+                        leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset(libraryPicture(b.id), width: 64, height: 48, fit: BoxFit.cover, excludeFromSemantics: true)),
                         title: Text(b.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text(b.tagline, maxLines: 2, overflow: TextOverflow.ellipsis),
                         onTap: () => Navigator.pop(context, b),

@@ -52,13 +52,15 @@ After Phase 2: `flutter test` 65 passed · functions 51 passed · analyze clean.
 | Librarian journey | Welcome → environment step with animated previews (admin-enabled environments), camera / voice-mood / history suggestions, "Suggest another" → books by category, "Recommend something for me" (catalogue-grounded assistant) → cinematic entry → reader with ambient sound → reading menu (read myself, AI read aloud, explain in Urdu, summary, change environment, buy PDF / hard copy) | analyze, 73 Flutter tests |
 | Admin | Community & reading page: social switches, moderation, library experience, view, environments, featured environment, sounds, camera mood, model status | – |
 | Themes | 20 themes (10 new) | – |
+| All 12 libraries on one engine (24 Dec) | The 10 bookstore libraries are now real-time three.js halls like the station and dome: 48 chairs, people, librarian steps, Computer Room, own look and environment (`web/universe/themes.js`). The old hand-drawn walk-in view was removed | every chair, shelf and librarian spot reachable in all 12; service steps run in all 12 |
+| Library computer (24 Dec) | Books folder (982 samples) with a PDF window (pdf.js, `web/universe/pdf.js`), 8 games for children (`web/universe/games.js`) | desktop + phone browser tests |
 
 ## Still not done / limits
 - `bookstore.com.pk` is not registered (DNS NXDOMAIN): it must be bought at PKNIC/registrar, then the DNS records from Admin → Website address added.
 - Real payment gateway: sandbox only, by the owner's decision.
 - Camera mood: 6 moods only; trained on synthetic faces; real-webcam accuracy not measured.
 - Intent and recommender models did not pass their gates (not used).
-- The 10 walk-in libraries still use robots; the 360° libraries have no people.
+- The 360° views are still pictures: the librarian there does not walk; the steps and the library computer work.
 - Reading preferences are remembered per device, not yet synced to the account.
 
 ## Library update (2026-12-22/23) – live

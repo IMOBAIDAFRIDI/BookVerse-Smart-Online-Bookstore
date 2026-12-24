@@ -8,7 +8,6 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/services/firebase_providers.dart';
 import '../../library/presentation/reading_scenes.dart';
 import '../../world/domain/bookstores.dart';
-import '../../world/presentation/real_library.dart';
 import '../data/cms_repository.dart';
 import 'admin_shell.dart';
 
@@ -115,7 +114,9 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
         Text('Which library do readers enter?', style: t.titleLarge),
         Text('The librarian and every "3D Bookstores" button take readers to this one library. Only admins see the others.', style: t.bodyMedium),
         const SizedBox(height: 12),
-        Text('Walk-in libraries', style: t.titleMedium),
+        Text('Bookstore libraries', style: t.titleMedium),
+        const SizedBox(height: 8),
+        Text('Real-time 3D like the Universe libraries: 48 chairs, the librarian, and a Computer Room.', style: t.bodySmall),
         const SizedBox(height: 8),
         Wrap(spacing: 12, runSpacing: 12, children: [
           for (final b in bookstores)
@@ -123,18 +124,8 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
               value: 'store:${b.id}',
               title: b.name,
               sub: b.tagline,
-              route: '/stores/${b.id}',
-              preview: RepaintBoundary(
-                child: CustomPaint(
-                  painter: RealLibraryPainter(
-                    scene: LibraryScene(b),
-                    cam: () => (x: b.start.$1 + .5, y: b.start.$2 + .5, yaw: -math.pi / 2, eye: 1.62),
-                    stock: const {},
-                    highlight: () => null,
-                    detail: 1,
-                  ),
-                ),
-              ),
+              route: '/universe/${b.id}',
+              preview: Image.asset(libraryPicture(b.id), fit: BoxFit.cover, excludeFromSemantics: true),
             ),
         ]),
         const SizedBox(height: 16),
@@ -147,10 +138,10 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
               title: u.$2,
               sub: u.$3,
               route: u.$5,
-              preview: Container(
-                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0B1030), Color(0xFF2A1450), Color(0xFF05060F)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-                child: Center(child: Icon(u.$4, size: 56, color: const Color(0xFF5EEAD4))),
-              ),
+              preview: Stack(fit: StackFit.expand, children: [
+                Image.asset(libraryPicture(u.$1.endsWith('dome') ? 'dome' : 'station'), fit: BoxFit.cover, excludeFromSemantics: true),
+                if (u.$1.startsWith('panorama_')) Center(child: CircleAvatar(radius: 28, backgroundColor: const Color(0xCC0B1022), child: Icon(u.$4, size: 32, color: const Color(0xFF5EEAD4)))),
+              ]),
             ),
         ]),
         const SizedBox(height: 20),
@@ -171,17 +162,7 @@ class _AdminLibrariesState extends ConsumerState<AdminLibrariesScreen> {
                 onSelectionChanged: _busy ? null : (v) => setState(() => d['library_people'] = v.first),
               ),
               const SizedBox(height: 4),
-              Text('Used for the librarian, the reader and the people reading at the tables in the Universe libraries.', style: t.bodySmall),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
-                initialValue: (d['library_view'] as String?) ?? 'walk',
-                decoration: const InputDecoration(labelText: 'Walk-in library camera'),
-                items: const [
-                  DropdownMenuItem(value: 'walk', child: Text('Real library view (behind the reader)')),
-                  DropdownMenuItem(value: 'top', child: Text('Top view (3D overview)')),
-                ],
-                onChanged: _busy ? null : (v) => setState(() => d['library_view'] = v),
-              ),
+              Text('Used for the librarian, the reader and the people reading at the tables, in every library.', style: t.bodySmall),
               const SizedBox(height: 14),
               Text('Reading environments readers can choose', style: t.titleMedium),
               const SizedBox(height: 6),

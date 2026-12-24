@@ -1,6 +1,6 @@
 // BookVerse Universe Library – real-time three.js interiors (space station hall and glass dome),
 // plus 360° panorama capture/viewer from the same scenes.
-// URL: ?scene=station|dome  &mode=walk|pano|capture  &q=low|med|high  &view=0..2 (capture/pano)
+// URL: ?scene=station|dome|<bookstore id, see themes.js>  &mode=walk|pano|capture  &q=low|med|high  &view=0..3 (capture/pano; 3 = Computer Room)
 // Messages to the app: {type:'ready'|'shelf'|'sit'|'stand'|'quality', ...} via window.BV (Android
 // JavaScript channel) or parent.postMessage (web iframe). The app may send {bvBooks:[[titles]..]}.
 // Nothing about the reader is collected here; no network calls beyond this site's own files, except
@@ -14,22 +14,24 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createPc } from './pc.js?v=202612231836';
-import { addPerson } from './people.js?v=202612231340';
+import { createPc } from './pc.js?v=202612241556';
+import { THEMES, decorate, lamps, windowFrame } from './themes.js?v=202612241556';
+import { addPerson } from './people.js?v=202612241556';
 
 // fully rigged, animated robot (CC0, Quaternius) – falls back to the built-in robot if it can't load
 // used when the admin chose robots, or if the people cannot be loaded
 const loadRobot = () => new GLTFLoader().loadAsync('models/robot.glb').catch(() => null);
-const HUMANS = new URLSearchParams(location.search).get('people') !== 'robot' && !['pano', 'capture'].includes(MODE_EARLY());
+const HUMANS = new URLSearchParams(location.search).get('people') !== 'robot' && MODE_EARLY() !== 'pano';
 let robotAsset = MODE_EARLY() === 'capture' || HUMANS ? null : await loadRobot();
 function MODE_EARLY() { return new URLSearchParams(location.search).get('mode'); }
 
 const P = new URLSearchParams(location.search);
 const PEOPLE = ['man_a', 'woman', 'kurta', 'hijab', 'man_b'];
 const myPerson = PEOPLE.includes(P.get('me')) ? P.get('me') : 'man_a';
-const SCENE = P.get('scene') === 'dome' ? 'dome' : 'station';
+const SCENE = Object.hasOwn(THEMES, P.get('scene')) ? P.get('scene') : 'station';
+const T = THEMES[SCENE], DOME = T.base === 'dome'; // the look of this library
 const MODE = ['pano', 'capture'].includes(P.get('mode')) ? P.get('mode') : 'walk';
-const VIEW = Math.max(0, Math.min(2, parseInt(P.get('view') || '0', 10) || 0));
+const VIEW = Math.max(0, Math.min(3, parseInt(P.get('view') || '0', 10) || 0));
 const store = (() => { try { return window.localStorage; } catch (_) { return null; } })();
 let Q = P.get('q') || (store && store.getItem('bv_lib_q3')) || 'med';
 if (MODE === 'capture') Q = 'high';
@@ -50,18 +52,18 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, Q === 'high' ? 1.6 : Q === 'me
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = SCENE === 'dome' ? 1.0 : 0.82;
+renderer.toneMappingExposure = T.exposure ?? (DOME ? 1.0 : 0.82);
 renderer.shadowMap.enabled = Q !== 'low';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
-renderer.domElement.setAttribute('aria-label', SCENE === 'dome' ? 'Glass dome library under the stars' : 'Space station library with a galaxy window');
+renderer.domElement.setAttribute('aria-label', T.name);
 renderer.domElement.tabIndex = 0;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.05, 900);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = SCENE === 'dome' ? 0.35 : 0.55;
+scene.environmentIntensity = DOME ? 0.35 : 0.55;
 
 // ---------------------------------------------------------------- loading
 const manager = new THREE.LoadingManager();
@@ -87,7 +89,7 @@ function pbr(name, rx, ry, extra = {}) {
 // ---------------------------------------------------------------- shared: galaxy sky + planet
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false,
-  uniforms: { uTime: { value: 0 }, uDome: { value: SCENE === 'dome' ? 1 : 0 }, uTop: { value: new THREE.Color(0) }, uBot: { value: new THREE.Color(0) }, uMix: { value: 0 }, uScape: { value: 0 }, uRise: { value: 0 } },
+  uniforms: { uTime: { value: 0 }, uDome: { value: DOME ? 1 : 0 }, uTop: { value: new THREE.Color(0) }, uBot: { value: new THREE.Color(0) }, uMix: { value: 0 }, uScape: { value: 0 }, uRise: { value: 0 } },
   vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `
     varying vec3 vDir; uniform float uTime; uniform float uDome; uniform vec3 uTop; uniform vec3 uBot; uniform float uMix; uniform float uScape; uniform float uRise;
@@ -134,6 +136,9 @@ const skyMat = new THREE.ShaderMaterial({
         float x = mod(az, 1.5707963) - .785; float ax = abs(x); float ta = .10*step(ax,.36) + .05*step(ax,.10); for (int j=0;j<3;j++){ float cx = float(j)*.17; float r = .035 + (j==0?.03:0.); float ddx = abs(ax-cx); if (ddx < r) ta = max(ta, .13 + (j==0?.06:0.) + sqrt(max(r*r-ddx*ddx,0.))*1.1); if (ddx < .003) ta = max(ta, .20+(j==0?.10:0.)); }
         if (y < ta*up) { e = vec3(.17,.09,.14); vec2 g = fract(vec2(ax*46., y*60.)); if (y < .095*up && g.x>.32 && g.x<.68 && g.y>.25 && g.y<.8) e += vec3(1.,.66,.25)*.75; }
         float t1 = (ridge(c,4.,6.)*.09 - .005)*up; if (y < t1) e = vec3(.09,.06,.08);
+      } else if (uScape > 7.5) { // under the sea: light from above, moving rays, a dark sandy floor and far rocks
+        float up2 = clamp(v.y*1.1 + .25, 0., 1.); e = mix(vec3(.008,.10,.17), vec3(.05,.42,.52), up2*up2); float r2 = n(vec3(v.xz/max(v.y+.35,.12)*2.6, uTime*.25)); float r3 = n(vec3(v.xz/max(v.y+.35,.12)*5.2, uTime*.4)); e += vec3(.30,.62,.62)*smoothstep(.55,.9,r2*.6+r3*.4)*smoothstep(-.05,.75,v.y); e += vec3(.5,.8,.8)*pow(max(v.y,0.),6.)*.6;
+        for (int i=0;i<2;i++){ float k=float(i); float t = (ridge(c, 3.+k*2., k*6.+2.)*.26 - .06 - k*.03)*up; if (y < t) e = mix(vec3(.02,.20,.28), vec3(.012,.10,.15), k); }
       } else { // ancient: dunes, pyramids and torchlight under the stars
         float x = mod(az, 2.0943951) - 1.05; float py = max(.25 - abs(x)*.62, .15 - abs(x-.42)*.62); if (y < py*up) e = x + (y-.1)*.4 > 0. ? vec3(.10,.055,.03) : vec3(.26,.15,.075);
         float t1 = (ridge(c,3.,2.)*.11 - .01)*up; if (y < t1) e = mix(vec3(.10,.055,.03), vec3(.20,.11,.05), n(v*30.));
@@ -719,7 +724,7 @@ function placeBubble() {
   sayPos.set(librarian.position.x, HUMANS ? 2.12 : 2.0, librarian.position.z).project(camera);
   const on = bubble.dataset.on === '1' && sayPos.z < 1 && Math.abs(sayPos.x) < 1.05;
   bubble.style.opacity = on ? '1' : '0';
-  if (on) { bubble.style.left = `${Math.max(130, Math.min(innerWidth - 130, (sayPos.x * .5 + .5) * innerWidth))}px`; bubble.style.top = `${Math.max(56, (-sayPos.y * .5 + .5) * innerHeight)}px`; }
+  if (on) { const y = Math.max(56, (-sayPos.y * .5 + .5) * innerHeight), w = bubble.offsetWidth / 2 + 10; bubble.style.left = `${Math.max(w + (y < 110 ? 104 : 0), Math.min(innerWidth - w, (sayPos.x * .5 + .5) * innerWidth))}px`; bubble.style.top = `${y}px`; } // clear of the buttons at the top left
 }
 let lastRobotT = 0;
 function robotTick(t) {
@@ -738,18 +743,23 @@ function robotTick(t) {
 let animated = []; // functions(t)
 let start = { x: 0, z: 0, yaw: 0 };
 let bounds = (x, z) => true;
+const PANO_VIEWS = {
+  station: [{ x: .2, z: 13.4, yaw: 0 }, { x: 0, z: -2.5, yaw: 0 }, { x: 6.4, z: 9.4, yaw: .9 }, { x: -22.9, z: 10.5, yaw: Math.PI / 2 }],
+  dome: [{ x: 0, z: 14.5, yaw: 0 }, { x: 0, z: -7.6, yaw: Math.PI }, { x: 7.6, z: 0, yaw: Math.PI / 2 }, { x: 24.3, z: 0, yaw: -Math.PI / 2 }],
+};
 let views = []; // panorama viewpoints [{x,z,yaw}]
 
 // ================================================================= SCENE: space station hall
 function buildStation() {
   const W = 42, D = 34, H = 7.2; // x: -21..21, z: -17..17
-  const floor = pbr('large_floor_tiles_02', 8, 6.5, { roughness: .28, metalness: 0, envMapIntensity: .9, color: 0xf4f4f2 });
-  const wall = pbr('grey_plaster', 9, 2, { color: 0xffffff, metalness: 0, roughness: .9, emissive: 0x2a2e33, emissiveIntensity: .35 });
-  const panel = pbr('metal_plate', 10, 1, { color: 0xdfe5ec, metalness: .1, roughness: .5 });
-  const oak = pbr('oak_veneer_01', 1, 1, { color: 0xffffff, roughness: .55 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x2a2f38, metalness: .9, roughness: .35 });
-  const fabric = new THREE.MeshStandardMaterial({ color: 0x1f4e5f, roughness: .9 });
-  const ceilMat = new THREE.MeshStandardMaterial({ color: 0xe9edf2, roughness: .6, metalness: .1 });
+  const own = SCENE !== 'station', std = (a) => new THREE.MeshStandardMaterial({ color: a[0], metalness: a[1], roughness: a[2] });
+  const floor = own ? pbr(...T.floor) : pbr('large_floor_tiles_02', 8, 6.5, { roughness: .28, metalness: 0, envMapIntensity: .9, color: 0xf4f4f2 });
+  const wall = own ? pbr(...T.wall) : pbr('grey_plaster', 9, 2, { color: 0xffffff, metalness: 0, roughness: .9, emissive: 0x2a2e33, emissiveIntensity: .35 });
+  const panel = own ? pbr(...T.panel) : pbr('metal_plate', 10, 1, { color: 0xdfe5ec, metalness: .1, roughness: .5 });
+  const oak = own ? pbr(T.wood[0], 1, 1, { roughness: .55, ...T.wood[1] }) : pbr('oak_veneer_01', 1, 1, { color: 0xffffff, roughness: .55 });
+  const metal = own ? std(T.metal) : new THREE.MeshStandardMaterial({ color: 0x2a2f38, metalness: .9, roughness: .35 });
+  const fabric = new THREE.MeshStandardMaterial({ color: T.fabric ?? 0x1f4e5f, roughness: .9 });
+  const ceilMat = own ? (T.ceil.wood ? pbr('oak_veneer_01', 10, 6, { color: T.ceil.wood, roughness: .8 }) : new THREE.MeshStandardMaterial({ color: T.ceil.color, roughness: .85 })) : new THREE.MeshStandardMaterial({ color: 0xe9edf2, roughness: .6, metalness: .1 });
 
   const f = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floor);
   f.rotation.x = -Math.PI / 2; f.receiveShadow = Q !== 'low'; scene.add(f);
@@ -763,35 +773,38 @@ function buildStation() {
   // metal wainscot panels along the walls
   box(.34, 1.0, z0 + D / 2, panel, -W / 2, .5, (z0 - D / 2) / 2); box(.34, 1.0, D / 2 - z1, panel, -W / 2, .5, (z1 + D / 2) / 2); box(.34, 1.0, D, panel, W / 2, .5, 0); box(W, 1.0, .34, panel, 0, .5, D / 2);
   // panoramic window wall (front, z = -D/2): frame + mullions, open to space
-  const frame = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: .9, roughness: .25 });
+  const frame = own ? std(T.frame) : new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: .9, roughness: .25 });
   box(W, .6, .4, frame, 0, .3, -D / 2); box(W, .5, .4, frame, 0, H - .25, -D / 2);
-  for (let i = 0; i <= 12; i++) box(.14, H, .3, frame, -W / 2 + i * (W / 12), H / 2, -D / 2);
-  box(W, .06, .1, frame, 0, H * .62, -D / 2);
+  if (!own || !windowFrame(T.window, { THREE, scene, box, Q }, frame, wall)) {
+    for (let i = 0; i <= 12; i++) box(.14, H, .3, frame, -W / 2 + i * (W / 12), H / 2, -D / 2);
+    box(W, .06, .1, frame, 0, H * .62, -D / 2);
+  }
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshPhysicalMaterial({ color: 0x9fd8ff, transparent: true, depthWrite: false, opacity: .08, roughness: 0, metalness: 0, envMapIntensity: 1.5 }));
   glass.position.set(0, H / 2, -D / 2 + .05); scene.add(glass);
   bounds = (x, z) => x > -W / 2 + .5 && x < W / 2 - .5 && z > -D / 2 + .6 && z < D / 2 - .5;
 
   // ceiling light strips + lights
-  const strip = new THREE.MeshBasicMaterial({ color: 0xbfcad6 });
+  const strip = new THREE.MeshBasicMaterial({ color: T.strip ?? 0xbfcad6 });
   for (const x of [-14, -5, 5, 14]) box(.25, .04, D - 2, strip, x, H - .03, 0, { cast: false, receive: false });
-  const beam = new THREE.MeshStandardMaterial({ color: 0xb9c2cd, roughness: .85, metalness: 0, envMapIntensity: .5 });
-  for (let i = 1; i < 6; i++) box(W, .3, .22, beam, 0, H - .15, -D / 2 + i * D / 6, { cast: false });
+  const beam = T.glow ? new THREE.MeshBasicMaterial({ color: T.beam }) : new THREE.MeshStandardMaterial({ color: T.beam ?? 0xb9c2cd, roughness: .85, metalness: 0, envMapIntensity: .5 });
+  for (let i = 1; i < 6; i++) box(W, T.glow ? .05 : .3, T.glow ? .06 : .22, beam, 0, H - .15, -D / 2 + i * D / 6, { cast: false });
   // ring lamps over the walk to the window
   for (const z of [-9, -1, 7]) {
+    if (own) { lamps(T.chandelier, { THREE, scene, box, animated }, z); continue; }
     const r = new THREE.Mesh(new THREE.TorusGeometry(1.5, .05, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffe3b8 })); r.rotation.x = Math.PI / 2; r.position.set(0, 5.1, z); scene.add(r);
     for (const a of [0, 2.094, 4.189]) box(.015, H - 5.1, .015, metal, Math.sin(a) * 1.5, (H + 5.1) / 2, z + Math.cos(a) * 1.5, { cast: false });
   }
-  scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x3a3f4a, .55));
+  scene.add(new THREE.HemisphereLight(...(T.hemi ?? [0xdbe8ff, 0x3a3f4a, .55])));
   const key = new THREE.DirectionalLight(0xbcd2ff, 1.2); // starlight through the window
   key.position.set(-9, 14, -26); key.target.position.set(0, 0, 2);
   key.castShadow = Q !== 'low'; key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -36, right: 24, top: 18, bottom: -18, near: 1, far: 70 }); key.shadow.bias = -0.0004; key.shadow.normalBias = .02;
   scene.add(key, key.target);
-  if (Q !== 'low') for (const x of [-12, 12]) { const s = new THREE.SpotLight(0xf3f7ff, 95, 26, 1.12, .7, 1.6); s.position.set(x, H - .2, 0); s.target.position.set(x, 0, 0); s.castShadow = Q === 'high'; s.shadow.mapSize.set(1024, 1024); scene.add(s, s.target); }
+  if (Q !== 'low') for (const x of [-12, 12]) { const s = new THREE.SpotLight(...(T.spot ?? [0xf3f7ff, 95]), 26, 1.12, .7, 1.6); s.position.set(x, H - .2, 0); s.target.position.set(x, 0, 0); s.castShadow = Q === 'high'; s.shadow.mapSize.set(1024, 1024); scene.add(s, s.target); }
   if (Q === 'low') scene.add(new THREE.AmbientLight(0xffffff, .5));
 
   // warm light of the reading area
-  if (Q !== 'low') for (const z of [-8, 3]) { const l = new THREE.PointLight(0xffd9a0, 11, 15, 1.6); l.position.set(0, 3.4, z); scene.add(l); }
+  if (Q !== 'low') for (const z of [-8, 3]) { const l = new THREE.PointLight(T.lamp ?? 0xffd9a0, 11, 15, 1.6); l.position.set(0, 3.4, z); scene.add(l); }
 
   // bookcases: all along the side walls and the back wall, and rows of double-sided ones
   for (let k = -5; k <= 5; k++) {
@@ -799,7 +812,8 @@ function buildStation() {
     bookcase(2.9, 2.6, .38, oak, W / 2 - .45, k * 3, -Math.PI / 2);
   }
   for (const x of [-16, -13, -10, -7, 7, 10, 13, 16]) bookcase(2.9, 2.6, .38, oak, x, D / 2 - .45, Math.PI);
-  for (const x of [-15.6, -11.9, -8.2, 8.2, 11.9, 15.6]) for (const z of [-10.4, -2.4, 5.6]) bookcase(5.6, 2.2, .7, oak, x, z, Math.PI / 2, true);
+  if (T.rows === 'cross') for (const x of [-12, 12]) for (const z of [-13.4, -9.7, -6, -2.3, 1.4, 5.1]) bookcase(7.4, 2.2, .7, oak, x, z, 0, true);
+  else for (const x of [-15.6, -11.9, -8.2, 8.2, 11.9, 15.6]) for (const z of [-10.4, -2.4, 5.6]) bookcase(5.6, 2.2, .7, oak, x, z, Math.PI / 2, true);
   // the gallery: a second floor of books above the side walls
   const GY = 3.25, GX = W / 2 - 3.5;
   for (const s of [-1, 1]) {
@@ -808,31 +822,34 @@ function buildStation() {
     box(.06, .06, D - 1, lampMat.brass, s * GX, GY + 1.05, 0, { cast: false });
     for (let k = -6; k <= 6; k++) box(.04, 1.05, .04, frame, s * GX, GY + .52, k * 2.7, { cast: false });
     const rail = new THREE.Mesh(new THREE.PlaneGeometry(D - 1, .9), glass.material); rail.position.set(s * GX, GY + .55, 0); rail.rotation.y = s * -Math.PI / 2; scene.add(rail);
-    for (const z of [-14.4, -6.4, 1.6, 7.7, 15.4]) { box(.26, GY, .26, frame, s * GX, GY / 2, z); collide(s * GX, z, .3, .3); }
+    for (const z of [-14.4, -6.4, 1.6, 7.7, 15.4]) { if (SCENE !== 'royal') box(.26, GY, .26, frame, s * GX, GY / 2, z); collide(s * GX, z, .3, .3); }
     for (let k = -5; k <= 5; k++) bookcase(2.9, 2.6, .38, oak, s * (W / 2 - .45), k * 3, s * -Math.PI / 2, false, GY);
   }
   // reading area: six rows of long tables on both sides of the walk to the window
   for (const z of [7, 3.2, -.6, -4.4, -8.2, -12]) for (const x of [-3.3, 3.3]) readingTable(x, z, 0, oak, fabric, metal);
   // librarian desk near the entrance
-  const desk = box(2.2, 1.05, .8, new THREE.MeshStandardMaterial({ color: 0xdfe5ec, metalness: .4, roughness: .3 }), 3.4, .525, 11.4);
+  const desk = box(2.2, 1.05, .8, new THREE.MeshStandardMaterial({ color: T.desk ?? 0xdfe5ec, metalness: own ? .1 : .4, roughness: .3 }), 3.4, .525, 11.4);
+  if (own) box(2.36, .06, .94, oak, 3.4, 1.07, 11.4);
   void desk; collide(3.4, 11.4, 2.3, .9);
-  const holo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .65), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: .55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-  holo.position.set(3.4, 1.55, 11.5); scene.add(holo);
+  const holo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .65), new THREE.MeshBasicMaterial({ color: T.guide ?? 0x5eead4, transparent: true, opacity: .55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  holo.position.set(3.4, 1.55, 11.5); if (!own || SCENE === 'neon') scene.add(holo);
   animated.push((t) => { holo.material.opacity = .45 + .15 * Math.sin(t * 3); });
   const bot = robotLibrarian(3.2, 10.6, 0, 0x5eead4);
   Object.assign(home, { x: 3.2, z: 10.6, yaw: 0 });
   animated.push((t) => { if (!job.path.length) bot.userData.head.rotation.y = Math.sin(t * .6) * .5; });
 
   // outside: big planet + moon
+  if (!own) {
   const planet = makePlanet(34, new THREE.Vector3(18, -6, -120), 0x1a4d8f, 0x3f7d3a);
   const moon = makePlanet(6, new THREE.Vector3(-40, 22, -160), 0x777777, 0x999999);
   animated.push((t) => { planet.userData.mat.uniforms.uTime.value = t; moon.userData.mat.uniforms.uTime.value = t * .5; });
+  } else decorate(SCENE, decorKit);
   pcRoom({ cx: -W / 2 - .15 - 6, cz: DZ, rotY: 0, pass: .3 });
   // a line of light on the floor and a sign show the way
-  const guide = new THREE.MeshBasicMaterial({ color: 0x38e8ff }); box(17.4, .012, .07, guide, -11.7, .008, DZ, { cast: false, receive: false });
+  const guide = new THREE.MeshBasicMaterial({ color: T.guide ?? 0x38e8ff }); box(17.4, .012, .07, guide, -11.7, .008, DZ, { cast: false, receive: false });
   wayTo('‹  Computer Room', -3.6, 11.6, .12);
   start = { x: .2, z: 14.2, yaw: .02 };
-  views = [{ x: 0, z: 8.2, yaw: 0 }, { x: -3, z: -2.5, yaw: .6 }, { x: 3, z: -7.5, yaw: -.3 }];
+  views = PANO_VIEWS.station;
 }
 
 /** A standing sign. */
@@ -845,17 +862,18 @@ function wayTo(text, x, z, rotY) {
 // ================================================================= SCENE: glass dome observatory
 function buildDome() {
   const R = 22;
-  const floor = pbr('large_floor_tiles_02', 14, 14, { roughness: .35, color: 0xd8dde3, envMapIntensity: .9 });
-  const plaster = pbr('grey_plaster', 12, 1, { color: 0xbfc6cf, roughness: .8 });
-  const dark = pbr('dark_wood', 1, 1, { color: 0xffffff, roughness: .5 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x8a95a5, metalness: .95, roughness: .25 });
-  const fabric = new THREE.MeshStandardMaterial({ color: 0x5a1f2b, roughness: .85 });
+  const own = SCENE !== 'dome';
+  const floor = own ? pbr(...T.floor) : pbr('large_floor_tiles_02', 14, 14, { roughness: .35, color: 0xd8dde3, envMapIntensity: .9 });
+  const plaster = own ? pbr(...T.wall) : pbr('grey_plaster', 12, 1, { color: 0xbfc6cf, roughness: .8 });
+  const dark = own ? pbr(T.wood[0], 1, 1, { roughness: .5, ...T.wood[1] }) : pbr('dark_wood', 1, 1, { color: 0xffffff, roughness: .5 });
+  const metal = new THREE.MeshStandardMaterial(own ? { color: T.metal[0], metalness: T.metal[1], roughness: T.metal[2] } : { color: 0x8a95a5, metalness: .95, roughness: .25 });
+  const fabric = new THREE.MeshStandardMaterial({ color: T.fabric ?? 0x5a1f2b, roughness: .85 });
 
   const f = new THREE.Mesh(new THREE.CircleGeometry(R, 96), floor);
   f.rotation.x = -Math.PI / 2; f.receiveShadow = Q !== 'low'; scene.add(f);
   f.userData = { kind: 'floor' }; clickables.push(f);
   // inlaid glowing ring
-  const ring = new THREE.Mesh(new THREE.RingGeometry(7.6, 7.75, 128), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(7.6, 7.75, 128), new THREE.MeshBasicMaterial({ color: T.ring ?? 0x67e8f9 }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .005; scene.add(ring);
   // low wall
   const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.3, 128, 1, true, Math.PI / 2 + .062, Math.PI * 2 - .124), plaster); // open where the Computer Room begins
@@ -873,7 +891,7 @@ function buildDome() {
   }
   bounds = (x, z) => Math.hypot(x, z) < R - 2.4;
 
-  scene.add(new THREE.HemisphereLight(0x9fb7ff, 0x1a1d26, .45));
+  scene.add(new THREE.HemisphereLight(...(T.hemi ?? [0x9fb7ff, 0x1a1d26, .45])));
   const moonLight = new THREE.DirectionalLight(0xc9dcff, 1.4);
   moonLight.position.set(14, 32, -12); moonLight.castShadow = Q !== 'low';
   moonLight.shadow.mapSize.set(2048, 2048);
@@ -897,10 +915,11 @@ function buildDome() {
   // long reading tables in two circles around the centre
   for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; readingTable(Math.sin(a) * 5.3, Math.cos(a) * 5.3, a + Math.PI / 2, dark, fabric, metal); }
   for (let i = 0; i < 8; i++) { const a = ((i + .5) / 8) * Math.PI * 2; readingTable(Math.sin(a) * 10, Math.cos(a) * 10, a + Math.PI / 2, dark, fabric, metal); }
-  if (Q !== 'low') for (let i = 0; i < 2; i++) { const a = i * Math.PI + .39; const l = new THREE.PointLight(0xffd9a0, 9, 16, 1.6); l.position.set(Math.sin(a) * 8, 2.8, Math.cos(a) * 8); scene.add(l); }
+  if (Q !== 'low') for (let i = 0; i < 2; i++) { const a = i * Math.PI + .39; const l = new THREE.PointLight(T.lamp ?? 0xffd9a0, 9, 16, 1.6); l.position.set(Math.sin(a) * 8, 2.8, Math.cos(a) * 8); scene.add(l); }
   // centre: holographic spiral galaxy above a pedestal
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, .9, 64), new THREE.MeshStandardMaterial({ color: 0x1b2230, metalness: .8, roughness: .25 }));
-  ped.position.y = .45; ped.castShadow = Q !== 'low'; scene.add(ped); collide(0, 0, 2.4, 2.4);
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, .9, 64), new THREE.MeshStandardMaterial({ color: T.desk ?? 0x1b2230, metalness: own ? .1 : .8, roughness: .25 }));
+  ped.position.y = .45; ped.castShadow = Q !== 'low'; if (SCENE !== 'treetop') scene.add(ped); collide(0, 0, 2.4, 2.4);
+  if (own) decorate(SCENE, decorKit); else {
   const n = Q === 'low' ? 6000 : 20000;
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
@@ -914,22 +933,27 @@ function buildDome() {
   galaxy.position.y = 3.6; galaxy.rotation.x = .35; scene.add(galaxy);
   const core = new THREE.Mesh(new THREE.SphereGeometry(.06, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe2b0 })); core.position.y = 3.6; scene.add(core);
   animated.push((t) => { galaxy.rotation.y = t * .15; });
+  }
   const bot = robotLibrarian(0, 2.2, 0, 0x67e8f9);
   Object.assign(home, { x: 0, z: 2.2, yaw: 0 });
   animated.push((t) => { if (!job.path.length) bot.userData.head.rotation.y = Math.sin(t * .5) * .6; });
+  if (!own || T.space) {
   const ringed = makePlanet(14, new THREE.Vector3(-90, 55, -130), 0x9c7a4a, 0xbfa77c);
   const rings = new THREE.Mesh(new THREE.RingGeometry(18, 28, 128), new THREE.MeshBasicMaterial({ color: 0x9c8e74, transparent: true, opacity: .35, side: THREE.DoubleSide }));
   rings.position.copy(ringed.position); rings.rotation.set(1.2, .3, 0); scene.add(rings); skyBodies.push(rings);
   animated.push((t) => { ringed.userData.mat.uniforms.uTime.value = t; });
+  if (SCENE === 'orbital') { const earth = makePlanet(60, new THREE.Vector3(-60, 6, -150), 0x1a5fa8, 0x3f8f3f); animated.push((t) => { earth.userData.mat.uniforms.uTime.value = t; }); }
+  }
   pcRoom({ cx: R + .5 + 6, cz: 0, rotY: Math.PI, pass: 1.6 });
-  const guide = new THREE.MeshBasicMaterial({ color: 0x38e8ff }); box(12.6, .012, .07, guide, 14.2, .008, 0, { cast: false, receive: false });
+  const guide = new THREE.MeshBasicMaterial({ color: T.guide ?? 0x38e8ff }); box(12.6, .012, .07, guide, 14.2, .008, 0, { cast: false, receive: false });
   wayTo('Computer Room  ›', 1.8, 11.4, -.12);
   start = { x: 0, z: 16.5, yaw: 0 };
-  views = [{ x: 0, z: 11, yaw: 0 }, { x: 6.5, z: 3, yaw: 1.1 }, { x: -4, z: -7, yaw: -2.6 }];
+  views = PANO_VIEWS.dome;
 }
 
-(SCENE === 'dome' ? buildDome : buildStation)();
-finishBooks();
+const decorKit = { THREE, scene, box, collide, animated, Q, LITE, merge: (l) => mergeGeometries(l.map((g) => (g.index ? g.toNonIndexed() : g)), false),
+  planet: (...a) => { const g = makePlanet(...a), i = skyBodies.indexOf(g); if (i >= 0) skyBodies.splice(i, 1); return g; } }; // a globe in the room stays under any sky
+if (MODE !== 'pano') { (DOME ? buildDome : buildStation)(); finishBooks(); } else views = PANO_VIEWS[SCENE] || PANO_VIEWS.station;
 // one draw call per material for all fixed furniture and walls, instead of one per plank
 (function mergeFixed() {
   const byMat = new Map(); scene.updateMatrixWorld(true);
@@ -979,9 +1003,9 @@ function inkTex() {
 }
 // visitors wait until the app around the library is running (its first message), so its menu comes up quickly
 let hostHere = null; const hostIn = new Promise((r) => { hostHere = r; setTimeout(() => { r(); hostHere = null; }, 9000); });
-if (MODE === 'walk') {
+if (MODE !== 'pano') {
   // spread over the hall, some next to each other; the first rows stay free for the reader
-  const seats = (SCENE === 'dome' ? [5, 9, 18, 24, 31, 38, 21, 44] : [10, 13, 8, 23, 28, 31, 37, 46]).slice(0, LITE ? 5 : 8);
+  const seats = (DOME ? [5, 9, 18, 24, 31, 38, 21, 44] : [10, 13, 8, 23, 28, 31, 37, 46]).slice(0, LITE ? 5 : 8);
   const names = ['kurta', 'woman', 'hijab', 'man_b', 'man_a'].filter((n) => n !== myPerson), who = [...names, ...names.slice().reverse(), ...names];
   if (!LITE) seats.push(pcs[3], pcs[8]);
   seats.forEach((i, n) => {
@@ -1007,6 +1031,9 @@ const ENV = {
   japanese_garden: { sc: 5, top: 0x7fb4dc, bot: 0xffcadb, mix: 1, exp: 1.05, hemi: 0xffe6ee, lamp: 0xffc2d6, li: 8, inn: 'petal', ic: 0xffa9c6 },
   cyberpunk: { sc: 4, top: 0x0d0322, bot: 0x5a1068, mix: .9, exp: .88, hemi: 0xc4a4ff, lamp: 0xff2fd0, lamp2: 0x22e0ff, li: 26, out: 'rain', oc: 0x66e6ff },
   ancient: { sc: 7, top: 0x0d0a10, bot: 0x6b3a1c, mix: .72, exp: 1.05, hemi: 0xffc78a, lamp: 0xff9a3c, li: 22, flick: 1, inn: 'mote', ic: 0xffb866 },
+  steam: { sc: 4.2, top: 0x2a1d14, bot: 0xb0703a, mix: .92, exp: .92, hemi: 0xffdcae, lamp: 0xffa742, li: 20, flick: 1, inn: 'mote', ic: 0xffc77a },
+  ice: { sc: 3, top: 0x12305a, bot: 0x8fc4e8, mix: .92, exp: 1, hemi: 0xeaf7ff, lamp: 0x9fdcff, li: 12, out: 'snow', oc: 0xffffff, inn: 'snow', ic: 0xffffff },
+  undersea: { sc: 8, top: 0x1b9fc0, bot: 0x04344e, mix: 1, exp: 1, hemi: 0xb8f1ff, lamp: 0x6fe3ff, li: 12, inn: 'mote', ic: 0xc9f7ff },
   personal_room: { sc: 4.2, top: 0x151a26, bot: 0x39405a, mix: .8, exp: .95, hemi: 0xffe2bd, lamp: 0xffd08a, li: 14 },
 };
 let envNow = 'space', envFrom = null, envTo = null, envK = 1, envBits = [];
@@ -1014,12 +1041,13 @@ const hemis = []; scene.traverse((o) => { if (o.isHemisphereLight) hemis.push({ 
 const suns = []; scene.traverse((o) => { if (o.isDirectionalLight) suns.push({ l: o, c: o.color.clone() }); });
 const baseExp = renderer.toneMappingExposure;
 // created dark up front so choosing an environment never recompiles the scene's materials
-const envLamps = MODE === 'walk' ? (SCENE === 'dome' ? [[0, 5, 8], [0, 5, -8]] : [[0, 4.6, 6], [0, 4.6, -8]]).map((q) => { const l = new THREE.PointLight(0xffffff, 0, 30, 1.4); l.position.set(...q); scene.add(l); return l; }) : [];
+// (every theme starts in its own surroundings, see the end of this block)
+const envLamps = MODE === 'walk' ? (DOME ? [[0, 5, 8], [0, 5, -8]] : [[0, 4.6, 6], [0, 4.6, -8]]).map((q) => { const l = new THREE.PointLight(0xffffff, 0, 30, 1.4); l.position.set(...q); scene.add(l); return l; }) : [];
 function weather(kind, color, outside) {
   const rain = kind === 'rain', heavy = Q === 'low' ? .35 : Q === 'med' ? .7 : 1;
   const n = Math.round((outside ? (rain ? 5200 : 3200) : 950) * heavy);
   const per = rain ? 2 : 1, pos = new Float32Array(n * per * 3), aux = new Float32Array(n * per * 2);
-  const dome = SCENE === 'dome', H = outside ? (dome ? 32 : 16) : (dome ? 10 : 6.8);
+  const dome = DOME, H = outside ? (dome ? 32 : 16) : (dome ? 10 : 6.8);
   for (let i = 0; i < n; i++) {
     let x, z;
     if (outside && dome) { const a = Math.random() * 6.283, r = 3 + Math.random() * 38; x = Math.sin(a) * r; z = Math.cos(a) * r; }
@@ -1059,6 +1087,7 @@ function setEnvironment(id) {
   if (e.out) envBits.push(weather(e.out, e.oc, true));
   if (e.inn) envBits.push(weather(e.inn, e.ic, false));
 }
+if (T.env) { setEnvironment(T.env); envK = .995; } // the library's own weather and view, until the reader chooses another
 let envLast = 0;
 animated.push((t) => {
   const dt = Math.min(.1, Math.max(0, t - envLast)); envLast = t;
@@ -1090,7 +1119,7 @@ function setupComposer() {
   if (Q === 'low') return;
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), SCENE === 'dome' ? .42 : .28, .5, .9));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), DOME ? .42 : .28, .5, 1.25));
   composer.addPass(new OutputPass());
 }
 setupComposer();
@@ -1223,7 +1252,7 @@ function goToPc() {
   if (best >= 0) { showLine('This way to the Computer Room…'); walkToChair(best); }
 }
 const pcGo = document.getElementById('pcgo'); pcGo.onclick = () => goToPc();
-animated.push(() => { const v = MODE === 'walk' && loaded && player.seated === null && !(pcDoor && pcDoor.inside) && !(player.target && player.after) ? 'block' : 'none'; if (pcGo.style.display !== v) pcGo.style.display = v; });
+animated.push(() => { if (MODE !== 'walk') return; const v = loaded && player.seated === null && !(pcDoor && pcDoor.inside) && !(player.target && player.after) ? 'block' : 'none'; if (pcGo.style.display !== v) pcGo.style.display = v; });
 // ---------------------------------------------------------------- keyboard, joystick and the action button
 // Arrows / WASD walk, Enter does the obvious next thing, Esc stands up. The website passes keys on
 // to this page while it is on top (window.bvKey), so nobody has to click into the 3D view first.
@@ -1385,6 +1414,8 @@ async function capturePanorama() {
   const cube = new THREE.CubeCamera(.05, 900, cubeRT);
   cube.position.set(v.x, 1.6, v.z);
   scene.add(cube);
+  await Promise.race([librarianIn, new Promise((r) => setTimeout(r, 60000))]); await new Promise((r) => setTimeout(r, 1000 * (P.get('wait') || 25))); // everybody has sat down
+  for (let i = 0; i < 40; i++) for (const m of mixers) m.update(.05);
   for (let i = 0; i < 3; i++) { animated.forEach((f) => f(12)); cube.update(renderer, scene); }
   const W = 4096, H = 2048;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -1402,14 +1433,14 @@ async function capturePanorama() {
   const cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   renderer.setRenderTarget(null); renderer.render(s2, cam2);
-  window.__pano = renderer.domElement.toDataURL('image/jpeg', .9);
+  window.__pano = renderer.domElement.toDataURL('image/jpeg', .84);
 }
 
 function startPanoViewer() {
   // hide the 3D world, show a photo sphere of the chosen viewpoint
   scene.children.slice().forEach((o) => { if (o !== sky) o.visible = false; });
   sky.visible = false;
-  const tex = new THREE.TextureLoader(manager).load(`pano/${SCENE}_${VIEW}.jpg`);
+  const tex = new THREE.TextureLoader(manager).load(`pano/${SCENE}_${VIEW}.jpg?v=2`);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sg = new THREE.SphereGeometry(50, 96, 64); sg.scale(-1, 1, 1);
   panoSphere = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
@@ -1421,13 +1452,14 @@ function startPanoViewer() {
   views.forEach((v, i) => {
     if (i === VIEW) return;
     const me = views[VIEW];
-    const ang = Math.atan2(v.x - me.x, -(v.z - me.z));
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: arrowTex(), depthTest: false, transparent: true }));
-    s.position.set(Math.sin(ang) * 8, -1.4, -Math.cos(ang) * 8); s.scale.set(1.2, 1.2, 1);
+    const ang = Math.atan2(v.x - me.x, -(v.z - me.z)) + me.yaw, pcs = i === 3; // the picture's middle is where that viewpoint looks
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: pcs ? signTex('Computer Room', '', 640, 160, 74) : arrowTex(), depthTest: false, transparent: true }));
+    s.position.set(Math.sin(ang) * 8, pcs ? .5 : -1.4, -Math.cos(ang) * 8); s.scale.set(pcs ? 2.6 : 1.2, pcs ? .65 : 1.2, 1);
     s.userData = { jump: i }; scene.add(s); hotspots.push(s);
   });
   player.x = 0; player.z = 0; player.eye = 0;
-  document.getElementById('hint').textContent = 'Drag to look around · tap an arrow to move · tap a shelf to browse';
+  document.getElementById('hint').textContent = VIEW === 3 ? 'Drag to look around · tap a computer to use it' : 'Drag to look around · tap an arrow to move · tap a shelf to browse';
+  pcGo.style.display = 'block'; pcGo.textContent = VIEW === 3 ? '🖥️ Use a computer' : '🖥️ Computer Room'; pcGo.onclick = () => (VIEW === 3 ? pc.show() : jumpTo(3));
 }
 function arrowTex() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -1436,10 +1468,12 @@ function arrowTex() {
   g.fillStyle = '#5eead4'; g.beginPath(); g.moveTo(64, 26); g.lineTo(96, 70); g.lineTo(74, 70); g.lineTo(74, 100); g.lineTo(54, 100); g.lineTo(54, 70); g.lineTo(32, 70); g.closePath(); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+function jumpTo(i) { const u = new URL(location.href); u.searchParams.set('view', i); location.replace(u); }
 function panoTap(e) {
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
   const h = ray.intersectObjects(hotspots, false)[0];
-  if (h) { const u = new URL(location.href); u.searchParams.set('view', h.object.userData.jump); location.replace(u); return; }
+  if (h) return jumpTo(h.object.userData.jump);
+  if (VIEW === 3) { if (Math.abs(ray.ray.direction.y) < .45) pc.show(); return; }
   // anywhere below the horizon on the sides = shelves in these rooms
   if (ray.ray.direction.y > -.45 && ray.ray.direction.y < .25) post({ type: 'shelf', index: Math.floor(((Math.atan2(ray.ray.direction.x, -ray.ray.direction.z) + Math.PI) / (Math.PI * 2)) * 8) });
 }
@@ -1585,7 +1619,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 if (MODE === 'capture') {
-  manager.onLoad = async () => { loaded = true; document.getElementById('load').remove(); await capturePanorama(); window.__panoDone = true; };
+  manager.onLoad = async () => { if (loaded) return; loaded = true; roomReady(); if (me) me.visible = false; document.getElementById('load').remove(); await capturePanorama(); window.__panoDone = true; };
   // the capture page may have no textures left to load
   setTimeout(() => { if (!loaded) manager.onLoad(); }, 20000);
 } else requestAnimationFrame(frame);

@@ -316,13 +316,14 @@
       };
       try {
         var d = (cfg && cfg.design) || {}, mode = null, get = function (k) { return localStorage.getItem(k); };
-        var onLib = function () { return /^#\/universe\/(station|dome)$/.test(location.hash) || /^(#\/?(home|splash)?\/?)?$/.test(location.hash); };
-        var u = /^#\/universe\/(station|dome)$/.exec(location.hash);
+        var onLib = function () { return /^#\/universe\/([a-z_]+)$/.test(location.hash) || /^(#\/?(home|splash)?\/?)?$/.test(location.hash); };
+        var u = /^#\/universe\/([a-z_]+)$/.exec(location.hash);
         if (u) mode = 'realtime_' + u[1];
         else if (onLib() && get('bv_admin') !== '1' && get('flutter.onboarding_seen') === 'true' && (d.home_experience || 'library') === 'library') mode = d.library_mode;
-        if (/^realtime_/.test(mode || '') && Element.prototype.moveBefore) {
+        var sc = /^(realtime_|store:)([a-z_]+)$/.exec(mode || ''); // the library's id
+        if (sc && Element.prototype.moveBefore) {
           var f = document.createElement('iframe');
-          f.src = '/universe/index.html?scene=' + (/dome$/.test(mode) ? 'dome' : 'station') + '&people=' + (d.library_people === 'robot' ? 'robot' : 'human') + '&me=' + encodeURIComponent(get('bv_lib_me') || 'man_a') + '&color=' + encodeURIComponent(get('bv_lib_color') || '0');
+          f.src = '/universe/index.html?scene=' + sc[2] + '&people=' + (d.library_people === 'robot' ? 'robot' : 'human') + '&me=' + encodeURIComponent(get('bv_lib_me') || 'man_a') + '&color=' + encodeURIComponent(get('bv_lib_color') || '0');
           f.allow = 'fullscreen; xr-spatial-tracking'; f.title = 'BookVerse library';
           f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9998;background:#02030a';
           document.body.appendChild(f);

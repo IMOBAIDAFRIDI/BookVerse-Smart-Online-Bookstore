@@ -23,6 +23,7 @@ import '../../library/data/library_repository.dart';
 import '../../library/presentation/reading_companion.dart' show LibrarianFace, ambienceProvider, librariansAreRobots;
 import '../../library/presentation/reading_scenes.dart';
 import '../../shell/presentation/app_shell.dart' show LibraryMenu;
+import '../domain/bookstores.dart';
 import 'embed/universe_view.dart';
 import 'library_counter.dart';
 
@@ -32,7 +33,7 @@ class UniverseLibraryScreen extends ConsumerStatefulWidget {
   const UniverseLibraryScreen({super.key, required this.scene, required this.panorama, this.asHome = false});
   /// Shown as the home page (no back button).
   final bool asHome;
-  /// 'station' or 'dome'
+  /// 'station', 'dome' or a bookstore id (see bookstores.dart)
   final String scene;
   final bool panorama;
   @override
@@ -40,7 +41,7 @@ class UniverseLibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
-  String get _name => widget.scene == 'dome' ? 'Glass Dome Library' : 'Orbital Station Library';
+  String get _name => libraryName(widget.scene);
   void Function(Map<String, dynamic>)? _send;
   Completer<void>? _waitFetch, _waitDesk;
   StreamSubscription? _presence;
@@ -269,13 +270,13 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
       case 'pc':
         // a library computer fills the screen: our own buttons step aside, the catalogue is handed over
         final on = m['on'] == true;
-        libraryPcOpen.value = on && !widget.panorama;
+        libraryPcOpen.value = on;
         if (!on) return;
         final pad = MediaQuery.of(context).padding;
-        _send?.call({'bvPc': {'full': true, 'top': pad.top, 'bottom': pad.bottom}});
+        _send?.call({'bvPc': {'full': true, 'sample': '$functionsBaseUrl/pdfFile?sample=', 'top': pad.top, 'bottom': pad.bottom}});
         ref.read(allBooksProvider.future).then((all) {
           if (!mounted) return;
-          _send?.call({'bvPc': {'books': [for (final b in all) {'i': b.id, 't': b.title, 'a': b.authorLine, 'c': b.categories.join(', '), if (b.freeRead) 'f': 1}]}});
+          _send?.call({'bvPc': {'books': [for (final b in all) {'i': b.id, 't': b.title, 'a': b.authorLine, 'c': b.categories.join(', '), if (b.freeRead) 'f': 1, if (b.hasSample) 's': 1, if (b.coverUrl != null) 'u': b.coverUrl}]}});
         }).catchError((_) {});
       case 'pcGo':
         // only these pages can be opened from a library computer
@@ -283,7 +284,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         if (_covered) return;
         if (path == '/library' || path == '/search') {
           context.go(path);
-        } else if (path == '/assistant' || RegExp(r'^/book/[A-Za-z0-9_-]+$').hasMatch(path)) {
+        } else if (path == '/assistant' || RegExp(r'^/(book|sample)/[A-Za-z0-9_-]+$').hasMatch(path)) {
           context.push(path);
         }
       case 'pos':

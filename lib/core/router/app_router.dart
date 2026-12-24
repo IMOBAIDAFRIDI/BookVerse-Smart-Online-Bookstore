@@ -19,7 +19,8 @@ import '../../features/library/presentation/library_screen.dart';
 import '../../features/library/presentation/reader_screen.dart' deferred as reader;
 import '../../features/library/presentation/free_reader_screen.dart' deferred as free_reader;
 import '../../features/library/presentation/epub_reader_screen.dart' deferred as epub_reader;
-import '../../features/world/presentation/bookstore_world.dart' deferred as stores;
+import '../../features/world/domain/bookstores.dart' show libraryScene;
+import '../../features/world/presentation/stores_gallery.dart' deferred as stores;
 import '../../features/world/presentation/universe_library_screen.dart' deferred as universe;
 import '../widgets/deferred.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
@@ -203,11 +204,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/universe/:scene',
         builder: (_, s) => DeferredScreen(
           load: universe.loadLibrary,
-          builder: () => universe.UniverseLibraryScreen(scene: s.pathParameters['scene'] == 'dome' ? 'dome' : 'station', panorama: s.uri.queryParameters['view'] == '360'),
+          builder: () => universe.UniverseLibraryScreen(key: ValueKey(s.uri.toString()), scene: libraryScene(s.pathParameters['scene']!), panorama: s.uri.queryParameters['view'] == '360'),
         ),
       ),
       GoRoute(path: '/stores', builder: (_, _) => DeferredScreen(load: stores.loadLibrary, builder: () => stores.BookstoresScreen())),
-      GoRoute(path: '/stores/:id', builder: (_, s) => DeferredScreen(load: stores.loadLibrary, builder: () => stores.BookstoreScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!, guided: s.uri.queryParameters['guide'] == '1'))),
+      GoRoute(path: '/stores/:id', redirect: (_, s) => '/universe/${libraryScene(s.pathParameters['id']!)}'),
       GoRoute(path: '/friends', builder: (_, _) => const FriendsScreen()),
       GoRoute(path: '/chat/:uid', builder: (_, s) => ChatScreen(otherUid: s.pathParameters['uid']!)),
       GoRoute(path: '/clubs', builder: (_, _) => const ClubsScreen()),

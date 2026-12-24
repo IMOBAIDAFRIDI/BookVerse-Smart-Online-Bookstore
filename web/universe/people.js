@@ -28,8 +28,8 @@ function body(name, low) {
   if (!bodyCache.has(name)) bodyCache.set(name, (async () => {
     const [g, b, h, bn, hn, hair] = await Promise.all([fbx(name), tex(`${name}_body.webp`, true), tex(`${name}_head.webp`, true),
       low ? null : tex(`${name}_body_n.webp`), low ? null : tex(`${name}_head_n.webp`), name === 'kurta' ? null : tex(`${name}_hair.webp`, true)]);
-    const mk = (map, n, r) => new THREE.MeshStandardMaterial({ map, normalMap: n || null, roughness: r, metalness: 0, envMapIntensity: .8 });
-    const mats = { body: mk(b, bn, .82), head: mk(h, hn, .6), opacity: hair ? new THREE.MeshStandardMaterial({ map: hair, roughness: .7, alphaTest: .35, side: THREE.DoubleSide }) : null };
+    const mk = (map, n, r, color = 0xffffff) => new THREE.MeshStandardMaterial({ map, color, normalMap: n || null, roughness: r, metalness: 0, envMapIntensity: .8 });
+    const mats = { body: mk(b, bn, .9, 0xc4c4c4), head: mk(h, hn, .6), opacity: hair ? new THREE.MeshStandardMaterial({ map: hair, roughness: .7, alphaTest: .35, side: THREE.DoubleSide }) : null };
     const lights = [];
     g.traverse((o) => {
       if (o.isLight) lights.push(o);

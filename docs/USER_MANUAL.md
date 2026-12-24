@@ -21,11 +21,14 @@ The site opens inside a 3D library. **Classic view** (bottom left) shows the ord
 
 Sit down and the librarian comes to you, brings the book you choose, and helps again when you finish reading. In a book, ← and → turn the page.
 
+There are 12 libraries (space station, glass dome, fireplace, steampunk, ice, desert, cherry blossom, neon city, palace, orbital, undersea and treehouse). The admin chooses the one that opens. All of them have the same big hall: 48 chairs, people who read, the librarian with the same steps, and a Computer Room.
+
 ### The Computer Room
 Behind a wall of the library is a separate room with 18 computers. Follow the line of light on the floor; the glass door opens by itself when you come near. Sit down at a free computer and it starts:
 
 | Program | What it does |
 |---|---|
+| Books | A folder with a folder for every subject and all the books inside. A click opens the free sample as a PDF in its own window: scroll, page number, zoom, small page pictures, full size |
 | Book Search | Searches every book of the store; a click opens its page |
 | Encyclopedia | Wikipedia in English, Urdu, Hindi and Arabic |
 | Dictionary | English words, from Wiktionary |
@@ -35,7 +38,9 @@ Behind a wall of the library is a separate room with 18 computers. Follow the li
 | Internet | Opens websites in a new tab (website only, not in the Android app) |
 | AI Assistant, My Library | The same as in the menu |
 
-Esc closes a program, then the computer, then you stand up. On a phone use "Shut down" and "Stand up".
+**Games for children** are on the same desktop: Find the Pairs, Bookworm, Balloon Maths, Word Puzzle, Three in a Row, Brick Bounce, Number Slide and Paint. They work with keys, mouse and finger, have no adverts, and keep the best score in this browser only.
+
+In a PDF: ← and → change the page, + and − zoom, 0 fits the width. Esc closes a program, then the computer, then you stand up. On a phone use "Shut down" and "Stand up".
 
 ## 2b. Classic home page
 - The home page shows **section cards** in three groups:
