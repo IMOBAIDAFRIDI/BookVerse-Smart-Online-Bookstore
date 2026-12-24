@@ -295,9 +295,9 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
           context.push(path);
         }
       case 'pcOpen':
-        // the browser of a library computer, inside the Android app: websites open in the reader's own browser
+        // the browser of a library computer, inside the Android app: websites open in Chrome inside the app
         final u = Uri.tryParse('${m['url']}');
-        if (libraryPcOpen.value && u != null && u.scheme == 'https' && u.host.isNotEmpty) unawaited(launchUrl(u, mode: LaunchMode.externalApplication));
+        if (libraryPcOpen.value && u != null && u.scheme == 'https' && u.host.isNotEmpty) unawaited(launchUrl(u, mode: LaunchMode.inAppBrowserView));
       case 'pos':
         _publish(m['x'] as num, m['z'] as num);
       case 'fetched':

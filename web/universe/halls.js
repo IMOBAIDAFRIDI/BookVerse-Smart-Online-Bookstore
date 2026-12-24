@@ -1,7 +1,7 @@
 // The ten bookstore libraries as buildings of their own: each has another plan, roof, bookcases, tables and
 // chairs. library.js gives the tools (books, seats, Computer Room, librarian); the look is in themes.js.
 // A hall tells where one can walk, where the roof is and where the reader starts.
-import { tools } from './themes.js?v=202612242315';
+import { tools } from './themes.js?v=202612242328';
 
 export function buildHall(id, c) {
   const { THREE, scene, box, collide, animated, Q, LITE, T, pbr, bookcase, seatAt, lampMat, clickables } = c, low = Q === 'low';

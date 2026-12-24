@@ -65,7 +65,7 @@ Files stay in the reader's own browser. They are not sent to BookVerse and are g
 | Notepad | Text documents, saved while you write; can be saved to your own device |
 | Code Lab | Write HTML, CSS and JavaScript and run it in a closed box |
 | Calculator | With sin, log, √, powers and more |
-| Browser | Tabs, address line, web search (strict safe search) and favourites. Websites that allow it open in the window (Wikipedia, Project Gutenberg, Open Library, Rekhta, GeoGebra…); all others open in the reader's own Chrome (or other browser) in a new tab |
+| Browser | Tabs, address line, Google search (safe search on) and favourites. Google, Maps, Wikipedia, Rekhta, Project Gutenberg, YouTube videos and many more open inside the window. Websites that forbid it (Facebook, Gmail, NASA…) open as a window of the reader's own Chrome laid over the computer; close it with its X. On a phone it is a tab, in the Android app a page of Chrome inside the app |
 | AI Assistant, My Library | The same as in the menu |
 
 **Games for children** are on the same desktop: Find the Pairs, Bookworm, Balloon Maths, Word Puzzle, Three in a Row, Brick Bounce, Number Slide and Paint. They work with keys, mouse and finger, have no adverts, and keep the best score in this browser only.

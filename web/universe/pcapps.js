@@ -1,6 +1,6 @@
 // The library computer's own files: where they are kept, the Explorer, Photos, the music player and Settings.
 // Everything a reader makes (notes, drawings, saved samples) stays in this browser, nothing is sent anywhere.
-import { ICON, LINE, WALLS, PHOTOS, SOUNDS } from './pcicons.js?v=202612242315';
+import { ICON, LINE, WALLS, PHOTOS, SOUNDS } from './pcicons.js?v=202612242328';
 
 // ---------------------------------------------------------------- files (IndexedDB; in memory when it is not allowed)
 export function createFiles(load) {
@@ -54,7 +54,7 @@ export function createPlaces(kit) {
     const r = files.get(loc); return r ? { name: r.name, icon: 'folder', up: r.parent } : null;
   }
   const go = (loc, x = {}) => { const p = place(loc); return { key: loc, loc, name: p.name, icon: p.icon, kind: 'folder', ...x }; };
-  const app = (a) => ({ key: `a:${a.id}`, name: a.name, icon: a.icon, kind: 'app', run: () => kit.open(a.id) });
+  const app = (a) => ({ key: `a:${a.id}`, name: a.name, icon: a.icon, kind: 'app', tags: a.tags, run: () => kit.open(a.id) });
   const book = (b) => ({ key: `b:${b.i}`, name: b.t, sub: b.a, icon: 'pdf', kind: 'pdf', book: b, run: () => kit.openBook(b) });
   const photo = (p) => ({ key: `p:${p.id}`, name: p.name, icon: 'img', kind: 'img', img: p.url, wall: p.id });
   const sound = (m) => ({ key: `m:${m.id}`, name: m.name, icon: 'mp3', kind: 'mp3', run: () => kit.open('player', m.id) });
@@ -81,7 +81,7 @@ export function createPlaces(kit) {
   const go2 = (c, n) => go(`d:${c}`, { icon: 'folderbooks', sub: `${n} book${n === 1 ? '' : 's'}` });
   /** Searching a place looks inside its folders too. */
   function find(loc, text) {
-    const w = text.toLowerCase().split(/\s+/).filter(Boolean), ok = (x) => { const s = `${x.name} ${x.sub || ''}`.toLowerCase(); return w.every((y) => s.includes(y)); };
+    const w = text.toLowerCase().split(/\s+/).filter(Boolean), ok = (x) => { const s = `${x.name} ${x.sub || ''} ${x.tags || ''}`.toLowerCase(); return w.every((y) => s.includes(y)); };
     if (loc === 'd') return list('d:All books').filter(ok); if (loc.startsWith('d:') || ['bin', 'libs', 'programs', 'games', 'music'].includes(loc)) return list(loc).filter(ok);
     const mineAll = files.all().filter((r) => ['home', 'pc', 'c', 'users', 'reader'].includes(loc) || r.parent === loc || files.inside(loc, r.parent)).map(file).filter(ok);
     if (['home', 'pc'].includes(loc)) return [...kit.apps().map(app).filter(ok), ...mineAll, ...list('d:All books').filter(ok)]; if (loc === 'pictures') return [...mineAll, ...PHOTOS.map(photo).filter(ok)]; return mineAll;

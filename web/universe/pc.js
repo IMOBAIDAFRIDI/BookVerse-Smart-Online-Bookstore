@@ -2,11 +2,11 @@
 // Settings, programs and games), shown full screen when a reader sits down in the Computer Room.
 // Names, icons and wallpapers are BookVerse's own. The network is used only when the reader searches:
 // Wikipedia and Wiktionary (open APIs, no key), and the websites a reader opens in the Browser (pcweb.js). Files stay in this browser. Nothing here can order or pay.
-import { GAMES, GAMES_CSS } from './games.js?v=202612242315';
-import { PDF_CSS, reader, warm } from './pdf.js?v=202612242315';
-import { WEB_CSS, browser } from './pcweb.js?v=202612242315';
-import { ICON, LINE } from './pcicons.js?v=202612242315';
-import { DEFAULTS, PAGES, createFiles, createPlaces, explorer, itemButton, itemMenu, newFile, paste, photos, player, rename, settings, trash, wallCss } from './pcapps.js?v=202612242315';
+import { GAMES, GAMES_CSS } from './games.js?v=202612242328';
+import { PDF_CSS, reader, warm } from './pdf.js?v=202612242328';
+import { WEB_CSS, browser } from './pcweb.js?v=202612242328';
+import { ICON, LINE } from './pcicons.js?v=202612242328';
+import { DEFAULTS, PAGES, createFiles, createPlaces, explorer, itemButton, itemMenu, newFile, paste, photos, player, rename, settings, trash, wallCss } from './pcapps.js?v=202612242328';
 const STYLE = `
 #pc { --acc: #2563eb; --on: #fff; --win: #f3f5fa; --body: #fcfdff; --fg: #16181d; --sub: #5a6272; --line: #10182822; --hov: #1018280f; --in: #fff; --bar: #edf2fbf2; --fly: #f4f7fdf7; --err: #b91c1c; --acct: color-mix(in srgb, var(--acc) 85%, #000); --sel: color-mix(in srgb, var(--acc) 17%, transparent);
   position: fixed; inset: var(--pc-top, 62px) 0 var(--pc-bottom, 0px) 0; z-index: 20; display: none; flex-direction: column; background: #050914; color: var(--fg); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; user-select: text; -webkit-user-select: text; touch-action: auto; opacity: 0; transition: opacity .25s; color-scheme: light; }
@@ -386,7 +386,7 @@ export function createPc({ post, onOpen, onClose, inApp }) {
     { id: 'dict', name: 'Dictionary', icon: 'dict', build: dictionary, w: 620 },
     { id: 'code', name: 'Code Lab', icon: 'code', build: code, w: 920, h: 580 },
     { id: 'calc', name: 'Calculator', icon: 'calc', build: calculator, w: 420, h: 640 },
-    { id: 'web', name: 'Browser', icon: 'web', build: (body, a, win) => browser(body, a, kit, win), w: 1040, h: 660, when: () => !inApp || host.open },
+    { id: 'web', name: 'Browser', icon: 'web', tags: 'chrome google internet youtube facebook gmail website', build: (body, a, win) => browser(body, a, kit, win), w: 1040, h: 660, when: () => !inApp || host.open },
     { id: 'mine', name: 'My Library', icon: 'mine', run: () => go('/library') },
     { id: 'photos', name: 'Photos', icon: 'photos', build: (body, a, win) => photos(body, a, kit, win), w: 900, h: 600 },
     { id: 'player', name: 'Music', icon: 'player', build: (body, a, win) => player(body, a, kit, win), w: 520, h: 600 },
@@ -404,7 +404,7 @@ export function createPc({ post, onOpen, onClose, inApp }) {
     if (!load('bv_pc_tip', 0) && !S.single && !kit.touch) { save('bv_pc_tip', 1); setTimeout(() => toast('Double-click an icon to open it, or choose it and press Enter.'), 1500); }
   }
   function close() {
-    if (!pc.open) return; pc.open = false; shutFly(); shutMenu(); if (lockEl) { lockEl.remove(); lockEl = null; } wins.forEach((w) => { if (w.app.id === 'player') w.close(); }); root.classList.remove('on'); setTimeout(() => { if (!pc.open) root.style.display = 'none'; }, 250);
+    if (!pc.open) return; pc.open = false; shutFly(); shutMenu(); if (lockEl) { lockEl.remove(); lockEl = null; } wins.forEach((w) => { if (w.app.id === 'player' || w.app.id === 'web') w.close(); }); root.classList.remove('on'); setTimeout(() => { if (!pc.open) root.style.display = 'none'; }, 250);
     if (document.activeElement) document.activeElement.blur();
     post({ type: 'pc', on: false }); onClose();
   }
