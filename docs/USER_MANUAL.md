@@ -21,10 +21,27 @@ The site opens inside a 3D library. **Classic view** (bottom left) shows the ord
 
 Sit down and the librarian comes to you, brings the book you choose, and helps again when you finish reading. In a book, ← and → turn the page.
 
-There are 12 libraries (space station, glass dome, fireplace, steampunk, ice, desert, cherry blossom, neon city, palace, orbital, undersea and treehouse). The admin chooses the one that opens. All of them have the same big hall: 48 chairs, people who read, the librarian with the same steps, and a Computer Room.
+There are 12 libraries, and each one is another building. The admin chooses the one that opens. All of them have 48 chairs, people who read, the librarian with the same steps, and a Computer Room with its own style behind an automatic glass door.
+
+| Library | The building | Computer Room |
+|---|---|---|
+| Orbital Station | A long hall in space with a gallery and a window to the Earth | Left wall; dark, two walls and an island |
+| Glass Dome | A round observatory under the stars | Right side; round, star ceiling |
+| Oak & Ember | A timber lodge: steep roof, stone fireplace in the middle, reading nooks | Far right corner; log cabins |
+| Clockwork | A round tower with three floors of books, a giant clock and a pendulum | Under the clock; brass and wheels |
+| Frost Archive | A crystal of ice with leaning walls and six-sided tables | Right wall; ice desks in rows |
+| Oasis Bazaar | An open courtyard with arches, a pool and palms | Right arcade, far corner; niches and lanterns |
+| Sakura House | A Japanese garden with a pond and a red bridge between two long houses | End of the left house; paper walls |
+| Neon Stacks | A night street between towers of books | Half way on the right; arcade |
+| Royal Athenaeum | A palace hall with pillars, a golden vault and coloured glass | End of the right wing; gold and paintings |
+| Orbital Library | A ring in space round a core of books | Inside the core; white, with portholes |
+| Coral Dome | Five glass bubbles on the sea floor | Behind the last bubble; sea windows |
+| Treetop Books | Platforms in the trees with rope bridges and thatched roofs | Hut at the left tree; leaves and stumps |
+
+Signs show the way, and the "Computer Room" button (or P) walks there by itself.
 
 ### The Computer Room
-Behind a wall of the library is a separate room with 18 computers. Follow the line of light on the floor; the glass door opens by itself when you come near. Sit down at a free computer and it starts:
+Behind a wall of the library is a separate room with 14 to 18 computers. Follow the signs; the glass door opens by itself when you come near. Sit down at a free computer and it starts:
 
 The computer has a full desktop: a taskbar with a **Start menu** and search, windows that can be moved, resized, snapped to a side and minimised, and icons on the desktop. With a mouse, double-click opens; on a phone one tap is enough.
 

@@ -12,8 +12,12 @@ void main() {
 
   test('every library has its own 3D look, under the same name, and a picture', () {
     final themes = File('web/universe/themes.js').readAsStringSync();
+    final halls = File('web/universe/halls.js').readAsStringSync();
+    final rooms = File('web/universe/pcrooms.js').readAsStringSync();
     for (final b in bookstores) {
-      expect(themes, contains("  ${b.id}: { name: '${b.name}', base:"));
+      expect(themes, contains("  ${b.id}: { name: '${b.name}', own: true"));
+      expect(halls, contains('    ${b.id}() {'), reason: 'its own building');
+      expect(rooms, contains('    ${b.id}() {'), reason: 'its own Computer Room');
     }
     for (final id in ['station', 'dome', for (final b in bookstores) b.id]) {
       expect(themes, contains("  $id: { name: '${libraryName(id)}'"));

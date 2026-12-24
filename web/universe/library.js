@@ -14,9 +14,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createPc } from './pc.js?v=202612241643';
-import { THEMES, decorate, lamps, windowFrame } from './themes.js?v=202612241643';
-import { addPerson } from './people.js?v=202612241643';
+import { createPc } from './pc.js?v=202612242254';
+import { THEMES, tools } from './themes.js?v=202612242254';
+import { buildHall } from './halls.js?v=202612242254';
+import { LAYOUTS, PC_CHAIRS, PC_LOOK, dressRoom } from './pcrooms.js?v=202612242254';
+import { addPerson } from './people.js?v=202612242254';
 
 // fully rigged, animated robot (CC0, Quaternius) – falls back to the built-in robot if it can't load
 // used when the admin chose robots, or if the people cannot be loaded
@@ -29,7 +31,7 @@ const P = new URLSearchParams(location.search);
 const PEOPLE = ['man_a', 'woman', 'kurta', 'hijab', 'man_b'];
 const myPerson = PEOPLE.includes(P.get('me')) ? P.get('me') : 'man_a';
 const SCENE = Object.hasOwn(THEMES, P.get('scene')) ? P.get('scene') : 'station';
-const T = THEMES[SCENE], DOME = T.base === 'dome'; // the look of this library
+const T = THEMES[SCENE], DOME = SCENE === 'dome', OWN = !!T.own; // the look of this library
 const MODE = ['pano', 'capture'].includes(P.get('mode')) ? P.get('mode') : 'walk';
 const VIEW = Math.max(0, Math.min(3, parseInt(P.get('view') || '0', 10) || 0));
 const store = (() => { try { return window.localStorage; } catch (_) { return null; } })();
@@ -325,6 +327,13 @@ function poolTex() {
   r.addColorStop(0, 'rgba(255,255,255,.85)'); r.addColorStop(.45, 'rgba(255,255,255,.3)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
+/** Makes a chair usable: seat and the reader's place at the table are world positions. */
+function seatAt(cg, seat, face) {
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.1, .6), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(0, .55, 0); cg.add(hit);
+  hit.userData = { kind: 'chair', index: chairs.length, label: 'Sit and read' }; clickables.push(hit);
+  chairs.push({ seat, yaw: Math.atan2(-(face.x - seat.x), -(face.z - seat.z)), table: face, hit });
+}
 function readingTable(x, z, rotY, wood, fabric, metal) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
@@ -349,16 +358,8 @@ function readingTable(x, z, rotY, wood, fabric, metal) {
     box(.46, .06, .44, fabric, 0, .47, 0, { parent: cg });
     box(.46, .5, .06, fabric, 0, .75, side * .21, { parent: cg });
     for (const [lx, lz] of [[-.2, -.18], [.2, -.18], [-.2, .18], [.2, .18]]) box(.03, .44, .03, metal, lx, .22, lz, { parent: cg });
-    const hit = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.1, .6), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.position.set(0, .55, 0);
-    cg.add(hit);
     g.updateMatrixWorld(true);
-    const seat = new THREE.Vector3(); cg.getWorldPosition(seat);
-    const face = g.localToWorld(new THREE.Vector3(along, 0, 0)); // the reader's own place at the table
-    const yaw = Math.atan2(-(face.x - seat.x), -(face.z - seat.z));
-    hit.userData = { kind: 'chair', index: chairs.length, label: 'Sit and read' };
-    chairs.push({ seat, yaw, table: face, hit });
-    clickables.push(hit);
+    seatAt(cg, cg.getWorldPosition(new THREE.Vector3()), g.localToWorld(new THREE.Vector3(along, 0, 0))); // the reader's own place at the table
   }
 }
 
@@ -368,13 +369,13 @@ const pcs = []; // chair indexes at the computers
 let pcDoor = null; // {x, z, open, ...}
 const DOORW = 2.4, DOORH = 2.55;
 /** Local frame: the door is in the middle of the +x wall. pass = length of the way through the wall. */
-function pcRoom({ cx, cz, rotY, pass }) {
+function pcRoom({ cx, cz, rotY, pass, skin = null }) {
   const w = 12, d = 10, H = 3.5, g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rotY; scene.add(g); g.updateMatrixWorld(true);
-  const std = (color, roughness, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+  const std = (color, roughness, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra }), K = PC_LOOK[SCENE] || {};
   const M = {
-    wall: std(0x232c40, .85, .1, { emissive: 0x10182a, emissiveIntensity: .8 }), floor: std(0x1a2030, .35, .2, { envMapIntensity: .8 }), ceil: std(0x2b3448, .9), frame: std(0x9aa4b2, .3, .85), desk: std(0x12161f, .45, .2), dark: std(0x0b0d13, .4, .5),
-    seat: std(0x171a24, .7), accent: std(0xb91c1c, .6), steel: std(0x3a4250, .35, .8), led: new THREE.MeshBasicMaterial({ color: 0x38e8ff }), rgb: new THREE.MeshBasicMaterial({ color: 0xff2fd0 }), panel: new THREE.MeshBasicMaterial({ color: 0xcfe6ff }),
-    screen: new THREE.MeshBasicMaterial({ map: screenTex(), side: THREE.BackSide }), keys: new THREE.MeshStandardMaterial({ map: keyTex(), roughness: .6 }),
+    wall: std(K.wall ?? 0x232c40, .85, .1, { emissive: K.wall ?? 0x10182a, emissiveIntensity: K.wall ? .12 : .8 }), floor: std(K.floor ?? 0x1a2030, .35, .2, { envMapIntensity: .8 }), ceil: std(K.ceil ?? 0x2b3448, .9), frame: std(K.frame ?? 0x9aa4b2, .35, K.frame ? .4 : .85), desk: std(K.desk ?? 0x12161f, .45, .1, SCENE === 'frost' ? { transparent: true, opacity: .85, emissive: 0x1f7fb5, emissiveIntensity: .15 } : {}), dark: std(0x0b0d13, .4, .5),
+    seat: std(K.seat ?? 0x171a24, .75), accent: std(K.accent ?? 0xb91c1c, .6), shell: std(K.shell ?? 0x2b3448, .55, .2), podShell: std(0xf2f6fb, .35, .1, { side: THREE.DoubleSide }), steel: std(0x3a4250, .35, .8), led: new THREE.MeshBasicMaterial({ color: K.led ?? 0x38e8ff }), rgb: new THREE.MeshBasicMaterial({ color: 0xff2fd0 }), panel: new THREE.MeshBasicMaterial({ color: K.panel ?? 0xcfe6ff }),
+    screen: new THREE.MeshBasicMaterial({ map: screenTex(), side: THREE.BackSide }), flat: new THREE.MeshBasicMaterial({ map: screenTex(true) }), keys: new THREE.MeshStandardMaterial({ map: keyTex(), roughness: .6 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x9fe8ff, transparent: true, opacity: .2, roughness: .05, metalness: 0, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 }),
   };
   const B = (bw, bh, bd, m, x, y, z, o = {}) => box(bw, bh, bd, m, x, y, z, { parent: g, cast: false, ...o });
@@ -382,40 +383,43 @@ function pcRoom({ cx, cz, rotY, pass }) {
   const f = new THREE.Mesh(new THREE.PlaneGeometry(w + pass + .4, d), M.floor); f.rotation.x = -Math.PI / 2; f.position.set((pass + .4) / 2, .004, 0); f.receiveShadow = Q !== 'low'; f.userData = { kind: 'floor' }; g.add(f); clickables.push(f);
   B(w, .12, d, M.ceil, 0, H + .06, 0); B(w, H, .12, M.wall, 0, H / 2, -d / 2); B(w, H, .12, M.wall, 0, H / 2, d / 2); B(.12, H, d, M.wall, -w / 2, H / 2, 0);
   const side = (d - DOORW) / 2; for (const k of [-1, 1]) B(.12, H, side, M.wall, w / 2 - .06, H / 2, k * (DOORW / 2 + side / 2)); B(.12, H - DOORH, DOORW, M.wall, w / 2 - .06, (H + DOORH) / 2, 0);
+  if (skin) { B(w + .3, H + .3, .1, skin, 0, H / 2, -d / 2 - .12); B(w + .3, H + .3, .1, skin, 0, H / 2, d / 2 + .12); B(.1, H + .3, d + .3, skin, -w / 2 - .12, H / 2, 0); B(w + .9, .2, d + .9, skin, 0, H + .25, 0); }
   // light lines and ceiling panels
   for (const k of [-1, 1]) { B(w - .3, .04, .03, M.led, 0, H - .25, k * (d / 2 - .08)); B(w - .3, .03, .03, M.led, 0, .08, k * (d / 2 - .08)); for (const x of [-4, 0, 4]) B(2.4, .02, .5, M.panel, x, H - .01, k * 2.6); }
   B(.03, .04, d - .3, M.led, -w / 2 + .08, H - .25, 0);
   // the way through the wall
   for (const k of [-1, 1]) B(pass + .3, DOORH, .1, M.frame, w / 2 + (pass + .3) / 2 - .1, DOORH / 2, k * (DOORW / 2 + .05)); B(pass + .3, .12, DOORW + .2, M.frame, w / 2 + (pass + .3) / 2 - .1, DOORH + .06, 0);
   // the big screen on the far wall
-  const wallScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.1), new THREE.MeshBasicMaterial({ map: signTex('COMPUTER ROOM', 'Sit down at any free computer', 1024, 468, 84) })); wallScreen.position.set(-w / 2 + .08, 1.95, 0); wallScreen.rotation.y = Math.PI / 2; g.add(wallScreen);
+  const wallScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.1), new THREE.MeshBasicMaterial({ map: signTex('COMPUTER ROOM', 'Sit down at any free computer', 1024, 468, 84, K.sign) })); wallScreen.position.set(-w / 2 + .08, 1.95, 0); wallScreen.rotation.y = Math.PI / 2; g.add(wallScreen);
   B(.05, 2.24, 4.74, M.dark, -w / 2 + .05, 1.95, 0);
   if (Q !== 'low') { const l = new THREE.PointLight(0xa9dcff, 9, 15, 1.5); l.position.set(0, 3, 0); g.add(l); }
 
   // ---- one computer: desk, curved screen, glowing tower, keyboard, mouse and a chair
   const world = new THREE.Vector3();
-  const station = (x, z, s) => { // the reader looks towards s * z
-    const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = s > 0 ? Math.PI : 0; g.add(p);
+  const station = (x, z, ry) => {
+    const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p);
     const b = (bw, bh, bd, m, bx, by, bz, o = {}) => box(bw, bh, bd, m, bx, by, bz, { parent: p, cast: false, ...o });
     const add = (geo, m, bx, by, bz) => { const o = new THREE.Mesh(geo, m); o.position.set(bx, by, bz); o.userData.fixed = true; p.add(o); return o; };
     b(1.9, .05, .8, M.desk, 0, .75, 0, { cast: true }); b(1.9, .018, .018, M.rgb, 0, .72, .395); for (const k of [-1, 1]) b(.06, .73, .7, M.dark, k * .9, .365, 0);
     const arc = (r, m) => add(new THREE.CylinderGeometry(r, r, .46, 20, 1, true, Math.PI - .36, .72), m, -.16, 1.2, 1.18); // curved, centred on the reader
-    arc(1.4, M.screen); arc(1.415, M.dark); b(.05, .22, .05, M.steel, -.16, .9, -.25); b(.3, .02, .2, M.steel, -.16, .785, -.2); b(1, .012, .02, M.rgb, -.16, .962, -.2);
+    if (K.screen === 'box') { b(1.02, .64, .3, M.shell, -.16, 1.18, -.26); b(.9, .52, .02, M.dark, -.16, 1.2, -.105); add(new THREE.PlaneGeometry(.86, .47), M.flat, -.16, 1.2, -.092); b(.6, .1, .26, M.shell, -.16, .82, -.24); }
+    else if (K.screen === 'holo') { add(new THREE.PlaneGeometry(1.02, .5), M.flat, -.16, 1.24, -.14); add(new THREE.PlaneGeometry(1.02, .5), M.dark, -.16, 1.24, -.146).rotation.y = Math.PI; b(1.06, .02, .02, M.led, -.16, .98, -.14); b(1.06, .02, .02, M.led, -.16, 1.5, -.14); b(.5, .03, .16, M.steel, -.16, .79, -.14); }
+    else { arc(1.4, M.screen); arc(1.415, M.dark); b(.05, .22, .05, M.steel, -.16, .9, -.25); b(.3, .02, .2, M.steel, -.16, .785, -.2); b(1, .012, .02, M.rgb, -.16, .962, -.2); }
     b(.5, .012, .19, M.rgb, -.2, .781, .17); b(.48, .024, .17, M.dark, -.2, .792, .17); const kt = add(new THREE.PlaneGeometry(.46, .15), M.keys, -.2, .806, .17); kt.rotation.x = -Math.PI / 2;
     b(.3, .006, .26, M.dark, .27, .779, .17); const ms = add(new THREE.SphereGeometry(.035, 12, 8), M.steel, .27, .79, .17); ms.scale.set(.8, .6, 1.4);
     b(.24, .5, .5, M.dark, .73, 1.03, -.1); b(.2, .46, .004, M.steel, .73, 1.03, .152); for (const k of [-1, 0, 1]) add(new THREE.TorusGeometry(.058, .011, 6, 20), M.rgb, .73, 1.03 + k * .145, .16);
-    // chair
-    b(.5, .1, .5, M.seat, 0, .46, .72); b(.48, .78, .09, M.seat, 0, .92, .97); for (const k of [-1, 1]) { b(.05, .74, .1, M.accent, k * .19, .92, .966); b(.06, .04, .3, M.dark, k * .29, .68, .74); b(.03, .2, .04, M.steel, k * .29, .58, .78); }
-    b(.26, .12, .07, M.accent, 0, 1.24, .955); add(new THREE.CylinderGeometry(.03, .03, .32, 10), M.steel, 0, .25, .72); b(.6, .04, .06, M.dark, 0, .07, .72); b(.06, .04, .6, M.dark, 0, .07, .72);
+    PC_CHAIRS[K.chair || 'gamer']({ b, a: add, THREE, M });
     const hit = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.5, 1.5), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(0, .8, .35); p.add(hit); p.updateMatrixWorld(true);
     const seat = p.localToWorld(new THREE.Vector3(0, 0, .72)), face = p.localToWorld(new THREE.Vector3(0, 0, 0)); face.y = 0;
     hit.userData = { kind: 'chair', index: chairs.length, label: 'Use this computer' }; clickables.push(hit); pcs.push(chairs.length);
     chairs.push({ seat, yaw: Math.atan2(-(face.x - seat.x), -(face.z - seat.z)), table: face, hit, pc: true });
-    p.getWorldPosition(world); collide(world.x, world.z, 1.95, .8, rotY);
+    p.getWorldPosition(world); collide(world.x, world.z, 1.95, .8, rotY + ry);
   };
-  for (const s of [1, -1]) for (let i = 0; i < 5; i++) station((i - 2) * 2.2 - .4, s * (d / 2 - .5), s);
-  for (const s of [1, -1]) for (let i = 0; i < 4; i++) station((i - 1.5) * 2.2 - 1, -s * .42, s); // back to back in the middle
-  B(8.7, .5, .03, M.glass, -1, 1.02, 0);
+  const kind = K.layout || 'walls'; for (const [x, z, ry] of LAYOUTS[kind]()) station(x, z, ry);
+  if (kind === 'walls') B(8.7, .5, .03, M.glass, -1, 1.02, 0);
+  if (kind === 'ring') { const q = g.localToWorld(new THREE.Vector3(0, 0, 0)); collide(q.x, q.z, 3.6, 3.6, rotY); }
+  if (kind === 'cabins') for (const s of [1, -1]) for (let i = 1; i < 5; i++) { const q = g.localToWorld(new THREE.Vector3((i - 2.5) * 2.2 - .4, 0, s * 4.4)); B(.06, 1.55, 1.1, M.desk, (i - 2.5) * 2.2 - .4, .78, s * 4.4); collide(q.x, q.z, .06, 1, rotY); }
+  dressRoom(SCENE, { THREE, g, B, M, w, d, H, animated, pbr, Q, t: tools(SCENE, { THREE, scene, collide, animated, Q }), A: (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (geo.index) o.userData.fixed = true; g.add(o); return o; } });
 
   // ---- the smart door
   const door = new THREE.Group(); door.position.set(w / 2 + .12, 0, 0); g.add(door);
@@ -427,9 +431,9 @@ function pcRoom({ cx, cz, rotY, pass }) {
     return { wing, k };
   });
   const lamp = new THREE.MeshBasicMaterial({ color: 0xff5a5a }), sensor = new THREE.Mesh(new THREE.BoxGeometry(.06, .05, .5), lamp); sensor.position.set(w / 2 + pass + .24, DOORH + .06, 0); g.add(sensor);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.3, .38), new THREE.MeshBasicMaterial({ map: signTex('COMPUTER ROOM', '', 1024, 170, 104) })); sign.position.set(w / 2 + pass + .27, DOORH + .33, 0); sign.rotation.y = Math.PI / 2; g.add(sign);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.3, .38), new THREE.MeshBasicMaterial({ map: signTex('COMPUTER ROOM', '', 1024, 170, 104, K.sign) })); sign.position.set(w / 2 + pass + .27, DOORH + .33, 0); sign.rotation.y = Math.PI / 2; g.add(sign);
   const at = g.localToWorld(new THREE.Vector3(w / 2 + .12, 0, 0));
-  pcDoor = { x: at.x, z: at.z, open: 0, said: false, inside: false };
+  pcDoor = { x: at.x, z: at.z, c: { x: cx, z: cz }, open: 0, said: false, inside: false };
   const c = Math.cos(rotY), sn = Math.sin(rotY), local = (x, z) => [(x - cx) * c - (z - cz) * sn, (x - cx) * sn + (z - cz) * c];
   const hall = bounds;
   pcDoor.has = (x, z) => { const [lx, lz] = local(x, z); return Math.abs(lx) < w / 2 && Math.abs(lz) < d / 2; };
@@ -452,18 +456,18 @@ function pcRoom({ cx, cz, rotY, pass }) {
   });
   // computers other visitors are using are marked with the visitors below
 }
-function signTex(title, sub, W, H, size) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, '#0b1f4a'); b.addColorStop(.6, '#0b5a78'); b.addColorStop(1, '#3b1d8f'); g.fillStyle = b; g.fillRect(0, 0, W, H);
-  g.strokeStyle = '#38e8ff'; g.lineWidth = 8; g.strokeRect(8, 8, W - 16, H - 16); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eafcff'; g.font = `800 ${size}px system-ui, sans-serif`; g.fillText(title, W / 2, sub ? H * .42 : H / 2, W - 60);
-  if (sub) { g.font = `500 ${Math.round(size * .5)}px system-ui, sans-serif`; g.fillStyle = '#9be8f5'; g.fillText(sub, W / 2, H * .66, W - 80); }
+function signTex(title, sub, W, H, size, [k0, k1, k2, edge] = ['#0b1f4a', '#0b5a78', '#3b1d8f', '#38e8ff']) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, k0); b.addColorStop(.6, k1); b.addColorStop(1, k2); g.fillStyle = b; g.fillRect(0, 0, W, H);
+  g.strokeStyle = edge; g.lineWidth = 8; g.strokeRect(8, 8, W - 16, H - 16); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eafcff'; g.font = `800 ${size}px system-ui, sans-serif`; g.fillText(title, W / 2, sub ? H * .42 : H / 2, W - 60);
+  if (sub) { g.font = `500 ${Math.round(size * .5)}px system-ui, sans-serif`; g.fillStyle = edge; g.fillText(sub, W / 2, H * .66, W - 80); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, maxAniso); return t;
 }
-/** What the idle computers show. */
-function screenTex() {
+/** What the idle computers show; flat: for a straight screen, else for the inside of a curve. */
+function screenTex(flat) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 464; const g = c.getContext('2d'), b = g.createLinearGradient(0, 0, 1024, 464); b.addColorStop(0, '#5b2bd1'); b.addColorStop(.5, '#1b2a6b'); b.addColorStop(1, '#0d8aa3'); g.fillStyle = b; g.fillRect(0, 0, 1024, 464);
   g.font = '44px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['#7c3aed', '#0e7490', '#be185d', '#b45309', '#15803d', '#1d4ed8', '#475569', '#9f1239'].forEach((k, i) => { const x = 60 + (i % 4) * 96, y = 62 + Math.floor(i / 4) * 104; g.fillStyle = k; g.beginPath(); g.roundRect(x - 33, y - 33, 66, 66, 16); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); });
   g.fillStyle = '#ffffffee'; g.font = '800 66px system-ui, sans-serif'; g.fillText('BookVerse PC', 720, 200); g.font = '400 32px system-ui, sans-serif'; g.fillStyle = '#d6f5ff'; g.fillText('Sit down to start', 720, 262); g.fillStyle = '#0b1022dd'; g.fillRect(0, 424, 1024, 40);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; t.anisotropy = Math.min(8, maxAniso); return t; // seen from inside the curve
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; if (!flat) { t.repeat.x = -1; t.offset.x = 1; } t.anisotropy = Math.min(8, maxAniso); return t; // seen from inside the curve
 }
 function keyTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 84; const g = c.getContext('2d'); g.fillStyle = '#0a0c12'; g.fillRect(0, 0, 256, 84); g.fillStyle = '#2c3344';
@@ -614,7 +618,12 @@ const faceTo = (x, z) => { librarian.rotation.y = Math.atan2(x - librarian.posit
 function besideReader(c) {
   const dx = -Math.sin(c.yaw), dz = -Math.cos(c.yaw), lx = -Math.cos(c.yaw), lz = Math.sin(c.yaw);
   const at = (k) => ({ x: c.table.x - dx * .15 + lx * 1.35 * k, z: c.table.z - dz * .15 + lz * 1.35 * k, side: k > 0 ? 'left' : 'right' });
-  const l = at(1), r = at(-1);
+  // never on somebody's chair: at round tables the free places are between the chairs
+  const good = (p) => free(p.x, p.z) && !chairs.some((o) => o !== c && !o.pc && Math.hypot(o.seat.x - p.x, o.seat.z - p.z) < .62);
+  const l = at(1), r = at(-1); if (good(l)) return l; if (good(r)) return r;
+  for (const d of [1, 1.25, 1.5, 1.8, 2.2, 2.6]) for (const a of [1.5, -1.5, 1.2, -1.2, 1.9, -1.9, .8, -.8, 2.5, -2.5, 3.14]) {
+    const w = c.yaw + a, p = { x: c.seat.x - Math.sin(w) * d, z: c.seat.z - Math.cos(w) * d, side: a > 0 ? 'left' : 'right' }; if (good(p)) return p;
+  }
   return free(l.x, l.z) || !free(r.x, r.z) ? l : r;
 }
 /** The reader sat down: the librarian walks over, greets them, and the app starts the 5 steps. */
@@ -724,7 +733,7 @@ function placeBubble() {
   sayPos.set(librarian.position.x, HUMANS ? 2.12 : 2.0, librarian.position.z).project(camera);
   const on = bubble.dataset.on === '1' && sayPos.z < 1 && Math.abs(sayPos.x) < 1.05;
   bubble.style.opacity = on ? '1' : '0';
-  if (on) { const y = Math.max(56, (-sayPos.y * .5 + .5) * innerHeight), w = bubble.offsetWidth / 2 + 10; bubble.style.left = `${Math.max(w + (y < 110 ? 104 : 0), Math.min(innerWidth - w, (sayPos.x * .5 + .5) * innerWidth))}px`; bubble.style.top = `${y}px`; } // clear of the buttons at the top left
+  if (on) { const y = Math.max(56, bubble.offsetHeight + 10, (-sayPos.y * .5 + .5) * innerHeight), w = bubble.offsetWidth / 2 + 10; bubble.style.left = `${Math.max(w + (y < 110 ? 104 : 0), Math.min(innerWidth - w, (sayPos.x * .5 + .5) * innerWidth))}px`; bubble.style.top = `${y}px`; } // clear of the buttons at the top left
 }
 let lastRobotT = 0;
 function robotTick(t) {
@@ -752,14 +761,13 @@ let views = []; // panorama viewpoints [{x,z,yaw}]
 // ================================================================= SCENE: space station hall
 function buildStation() {
   const W = 42, D = 34, H = 7.2; // x: -21..21, z: -17..17
-  const own = SCENE !== 'station', std = (a) => new THREE.MeshStandardMaterial({ color: a[0], metalness: a[1], roughness: a[2] });
-  const floor = own ? pbr(...T.floor) : pbr('large_floor_tiles_02', 8, 6.5, { roughness: .28, metalness: 0, envMapIntensity: .9, color: 0xf4f4f2 });
-  const wall = own ? pbr(...T.wall) : pbr('grey_plaster', 9, 2, { color: 0xffffff, metalness: 0, roughness: .9, emissive: 0x2a2e33, emissiveIntensity: .35 });
-  const panel = own ? pbr(...T.panel) : pbr('metal_plate', 10, 1, { color: 0xdfe5ec, metalness: .1, roughness: .5 });
-  const oak = own ? pbr(T.wood[0], 1, 1, { roughness: .55, ...T.wood[1] }) : pbr('oak_veneer_01', 1, 1, { color: 0xffffff, roughness: .55 });
-  const metal = own ? std(T.metal) : new THREE.MeshStandardMaterial({ color: 0x2a2f38, metalness: .9, roughness: .35 });
-  const fabric = new THREE.MeshStandardMaterial({ color: T.fabric ?? 0x1f4e5f, roughness: .9 });
-  const ceilMat = own ? (T.ceil.wood ? pbr('oak_veneer_01', 10, 6, { color: T.ceil.wood, roughness: .8 }) : new THREE.MeshStandardMaterial({ color: T.ceil.color, roughness: .85 })) : new THREE.MeshStandardMaterial({ color: 0xe9edf2, roughness: .6, metalness: .1 });
+  const floor = pbr('large_floor_tiles_02', 8, 6.5, { roughness: .28, metalness: 0, envMapIntensity: .9, color: 0xf4f4f2 });
+  const wall = pbr('grey_plaster', 9, 2, { color: 0xffffff, metalness: 0, roughness: .9, emissive: 0x2a2e33, emissiveIntensity: .35 });
+  const panel = pbr('metal_plate', 10, 1, { color: 0xdfe5ec, metalness: .1, roughness: .5 });
+  const oak = pbr('oak_veneer_01', 1, 1, { color: 0xffffff, roughness: .55 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x2a2f38, metalness: .9, roughness: .35 });
+  const fabric = new THREE.MeshStandardMaterial({ color: 0x1f4e5f, roughness: .9 });
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0xe9edf2, roughness: .6, metalness: .1 });
 
   const f = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floor);
   f.rotation.x = -Math.PI / 2; f.receiveShadow = Q !== 'low'; scene.add(f);
@@ -773,38 +781,35 @@ function buildStation() {
   // metal wainscot panels along the walls
   box(.34, 1.0, z0 + D / 2, panel, -W / 2, .5, (z0 - D / 2) / 2); box(.34, 1.0, D / 2 - z1, panel, -W / 2, .5, (z1 + D / 2) / 2); box(.34, 1.0, D, panel, W / 2, .5, 0); box(W, 1.0, .34, panel, 0, .5, D / 2);
   // panoramic window wall (front, z = -D/2): frame + mullions, open to space
-  const frame = own ? std(T.frame) : new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: .9, roughness: .25 });
+  const frame = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: .9, roughness: .25 });
   box(W, .6, .4, frame, 0, .3, -D / 2); box(W, .5, .4, frame, 0, H - .25, -D / 2);
-  if (!own || !windowFrame(T.window, { THREE, scene, box, Q }, frame, wall)) {
-    for (let i = 0; i <= 12; i++) box(.14, H, .3, frame, -W / 2 + i * (W / 12), H / 2, -D / 2);
-    box(W, .06, .1, frame, 0, H * .62, -D / 2);
-  }
+  for (let i = 0; i <= 12; i++) box(.14, H, .3, frame, -W / 2 + i * (W / 12), H / 2, -D / 2);
+  box(W, .06, .1, frame, 0, H * .62, -D / 2);
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshPhysicalMaterial({ color: 0x9fd8ff, transparent: true, depthWrite: false, opacity: .08, roughness: 0, metalness: 0, envMapIntensity: 1.5 }));
   glass.position.set(0, H / 2, -D / 2 + .05); scene.add(glass);
   bounds = (x, z) => x > -W / 2 + .5 && x < W / 2 - .5 && z > -D / 2 + .6 && z < D / 2 - .5;
 
   // ceiling light strips + lights
-  const strip = new THREE.MeshBasicMaterial({ color: T.strip ?? 0xbfcad6 });
+  const strip = new THREE.MeshBasicMaterial({ color: 0xbfcad6 });
   for (const x of [-14, -5, 5, 14]) box(.25, .04, D - 2, strip, x, H - .03, 0, { cast: false, receive: false });
-  const beam = T.glow ? new THREE.MeshBasicMaterial({ color: T.beam }) : new THREE.MeshStandardMaterial({ color: T.beam ?? 0xb9c2cd, roughness: .85, metalness: 0, envMapIntensity: .5 });
-  for (let i = 1; i < 6; i++) box(W, T.glow ? .05 : .3, T.glow ? .06 : .22, beam, 0, H - .15, -D / 2 + i * D / 6, { cast: false });
+  const beam = new THREE.MeshStandardMaterial({ color: 0xb9c2cd, roughness: .85, metalness: 0, envMapIntensity: .5 });
+  for (let i = 1; i < 6; i++) box(W, .3, .22, beam, 0, H - .15, -D / 2 + i * D / 6, { cast: false });
   // ring lamps over the walk to the window
   for (const z of [-9, -1, 7]) {
-    if (own) { lamps(T.chandelier, { THREE, scene, box, animated }, z); continue; }
     const r = new THREE.Mesh(new THREE.TorusGeometry(1.5, .05, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffe3b8 })); r.rotation.x = Math.PI / 2; r.position.set(0, 5.1, z); scene.add(r);
     for (const a of [0, 2.094, 4.189]) box(.015, H - 5.1, .015, metal, Math.sin(a) * 1.5, (H + 5.1) / 2, z + Math.cos(a) * 1.5, { cast: false });
   }
-  scene.add(new THREE.HemisphereLight(...(T.hemi ?? [0xdbe8ff, 0x3a3f4a, .55])));
+  scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x3a3f4a, .55));
   const key = new THREE.DirectionalLight(0xbcd2ff, 1.2); // starlight through the window
   key.position.set(-9, 14, -26); key.target.position.set(0, 0, 2);
   key.castShadow = Q !== 'low'; key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -36, right: 24, top: 18, bottom: -18, near: 1, far: 70 }); key.shadow.bias = -0.0004; key.shadow.normalBias = .02;
   scene.add(key, key.target);
-  if (Q !== 'low') for (const x of [-12, 12]) { const s = new THREE.SpotLight(...(T.spot ?? [0xf3f7ff, 95]), 26, 1.12, .7, 1.6); s.position.set(x, H - .2, 0); s.target.position.set(x, 0, 0); s.castShadow = Q === 'high'; s.shadow.mapSize.set(1024, 1024); scene.add(s, s.target); }
+  if (Q !== 'low') for (const x of [-12, 12]) { const s = new THREE.SpotLight(0xf3f7ff, 95, 26, 1.12, .7, 1.6); s.position.set(x, H - .2, 0); s.target.position.set(x, 0, 0); s.castShadow = Q === 'high'; s.shadow.mapSize.set(1024, 1024); scene.add(s, s.target); }
   if (Q === 'low') scene.add(new THREE.AmbientLight(0xffffff, .5));
 
   // warm light of the reading area
-  if (Q !== 'low') for (const z of [-8, 3]) { const l = new THREE.PointLight(T.lamp ?? 0xffd9a0, 11, 15, 1.6); l.position.set(0, 3.4, z); scene.add(l); }
+  if (Q !== 'low') for (const z of [-8, 3]) { const l = new THREE.PointLight(0xffd9a0, 11, 15, 1.6); l.position.set(0, 3.4, z); scene.add(l); }
 
   // bookcases: all along the side walls and the back wall, and rows of double-sided ones
   for (let k = -5; k <= 5; k++) {
@@ -812,8 +817,7 @@ function buildStation() {
     bookcase(2.9, 2.6, .38, oak, W / 2 - .45, k * 3, -Math.PI / 2);
   }
   for (const x of [-16, -13, -10, -7, 7, 10, 13, 16]) bookcase(2.9, 2.6, .38, oak, x, D / 2 - .45, Math.PI);
-  if (T.rows === 'cross') for (const x of [-12, 12]) for (const z of [-13.4, -9.7, -6, -2.3, 1.4, 5.1]) bookcase(7.4, 2.2, .7, oak, x, z, 0, true);
-  else for (const x of [-15.6, -11.9, -8.2, 8.2, 11.9, 15.6]) for (const z of [-10.4, -2.4, 5.6]) bookcase(5.6, 2.2, .7, oak, x, z, Math.PI / 2, true);
+  for (const x of [-15.6, -11.9, -8.2, 8.2, 11.9, 15.6]) for (const z of [-10.4, -2.4, 5.6]) bookcase(5.6, 2.2, .7, oak, x, z, Math.PI / 2, true);
   // the gallery: a second floor of books above the side walls
   const GY = 3.25, GX = W / 2 - 3.5;
   for (const s of [-1, 1]) {
@@ -822,31 +826,28 @@ function buildStation() {
     box(.06, .06, D - 1, lampMat.brass, s * GX, GY + 1.05, 0, { cast: false });
     for (let k = -6; k <= 6; k++) box(.04, 1.05, .04, frame, s * GX, GY + .52, k * 2.7, { cast: false });
     const rail = new THREE.Mesh(new THREE.PlaneGeometry(D - 1, .9), glass.material); rail.position.set(s * GX, GY + .55, 0); rail.rotation.y = s * -Math.PI / 2; scene.add(rail);
-    for (const z of [-14.4, -6.4, 1.6, 7.7, 15.4]) { if (SCENE !== 'royal') box(.26, GY, .26, frame, s * GX, GY / 2, z); collide(s * GX, z, .3, .3); }
+    for (const z of [-14.4, -6.4, 1.6, 7.7, 15.4]) { box(.26, GY, .26, frame, s * GX, GY / 2, z); collide(s * GX, z, .3, .3); }
     for (let k = -5; k <= 5; k++) bookcase(2.9, 2.6, .38, oak, s * (W / 2 - .45), k * 3, s * -Math.PI / 2, false, GY);
   }
   // reading area: six rows of long tables on both sides of the walk to the window
   for (const z of [7, 3.2, -.6, -4.4, -8.2, -12]) for (const x of [-3.3, 3.3]) readingTable(x, z, 0, oak, fabric, metal);
   // librarian desk near the entrance
-  const desk = box(2.2, 1.05, .8, new THREE.MeshStandardMaterial({ color: T.desk ?? 0xdfe5ec, metalness: own ? .1 : .4, roughness: .3 }), 3.4, .525, 11.4);
-  if (own) box(2.36, .06, .94, oak, 3.4, 1.07, 11.4);
-  void desk; collide(3.4, 11.4, 2.3, .9);
-  const holo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .65), new THREE.MeshBasicMaterial({ color: T.guide ?? 0x5eead4, transparent: true, opacity: .55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-  holo.position.set(3.4, 1.55, 11.5); if (!own || SCENE === 'neon') scene.add(holo);
+  box(2.2, 1.05, .8, new THREE.MeshStandardMaterial({ color: 0xdfe5ec, metalness: .4, roughness: .3 }), 3.4, .525, 11.4);
+  collide(3.4, 11.4, 2.3, .9);
+  const holo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .65), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: .55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  holo.position.set(3.4, 1.55, 11.5); scene.add(holo);
   animated.push((t) => { holo.material.opacity = .45 + .15 * Math.sin(t * 3); });
   const bot = robotLibrarian(3.2, 10.6, 0, 0x5eead4);
   Object.assign(home, { x: 3.2, z: 10.6, yaw: 0 });
   animated.push((t) => { if (!job.path.length) bot.userData.head.rotation.y = Math.sin(t * .6) * .5; });
 
   // outside: big planet + moon
-  if (!own) {
   const planet = makePlanet(34, new THREE.Vector3(18, -6, -120), 0x1a4d8f, 0x3f7d3a);
   const moon = makePlanet(6, new THREE.Vector3(-40, 22, -160), 0x777777, 0x999999);
   animated.push((t) => { planet.userData.mat.uniforms.uTime.value = t; moon.userData.mat.uniforms.uTime.value = t * .5; });
-  } else decorate(SCENE, decorKit);
   pcRoom({ cx: -W / 2 - .15 - 6, cz: DZ, rotY: 0, pass: .3 });
   // a line of light on the floor and a sign show the way
-  const guide = new THREE.MeshBasicMaterial({ color: T.guide ?? 0x38e8ff }); box(17.4, .012, .07, guide, -11.7, .008, DZ, { cast: false, receive: false });
+  const guide = new THREE.MeshBasicMaterial({ color: 0x38e8ff }); box(17.4, .012, .07, guide, -11.7, .008, DZ, { cast: false, receive: false });
   wayTo('‹  Computer Room', -3.6, 11.6, .12);
   start = { x: .2, z: 14.2, yaw: .02 };
   views = PANO_VIEWS.station;
@@ -856,24 +857,23 @@ function buildStation() {
 function wayTo(text, x, z, rotY) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g); const dark = new THREE.MeshStandardMaterial({ color: 0x1b2230, metalness: .7, roughness: .35 });
   box(1.5, .5, .06, dark, 0, 1.45, 0, { parent: g }); box(.07, 1.25, .05, dark, 0, .62, 0, { parent: g }); box(.6, .04, .4, dark, 0, .02, 0, { parent: g });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.44, .44), new THREE.MeshBasicMaterial({ map: signTex(text, '', 720, 220, 88) })); m.position.set(0, 1.45, .035); g.add(m); collide(x, z, .7, .5, rotY);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.44, .44), new THREE.MeshBasicMaterial({ map: signTex(text, '', 720, 220, 88, (PC_LOOK[SCENE] || {}).sign) })); m.position.set(0, 1.45, .035); g.add(m); collide(x, z, .7, .5, rotY);
 }
 
 // ================================================================= SCENE: glass dome observatory
 function buildDome() {
   const R = 22;
-  const own = SCENE !== 'dome';
-  const floor = own ? pbr(...T.floor) : pbr('large_floor_tiles_02', 14, 14, { roughness: .35, color: 0xd8dde3, envMapIntensity: .9 });
-  const plaster = own ? pbr(...T.wall) : pbr('grey_plaster', 12, 1, { color: 0xbfc6cf, roughness: .8 });
-  const dark = own ? pbr(T.wood[0], 1, 1, { roughness: .5, ...T.wood[1] }) : pbr('dark_wood', 1, 1, { color: 0xffffff, roughness: .5 });
-  const metal = new THREE.MeshStandardMaterial(own ? { color: T.metal[0], metalness: T.metal[1], roughness: T.metal[2] } : { color: 0x8a95a5, metalness: .95, roughness: .25 });
-  const fabric = new THREE.MeshStandardMaterial({ color: T.fabric ?? 0x5a1f2b, roughness: .85 });
+  const floor = pbr('large_floor_tiles_02', 14, 14, { roughness: .35, color: 0xd8dde3, envMapIntensity: .9 });
+  const plaster = pbr('grey_plaster', 12, 1, { color: 0xbfc6cf, roughness: .8 });
+  const dark = pbr('dark_wood', 1, 1, { color: 0xffffff, roughness: .5 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x8a95a5, metalness: .95, roughness: .25 });
+  const fabric = new THREE.MeshStandardMaterial({ color: 0x5a1f2b, roughness: .85 });
 
   const f = new THREE.Mesh(new THREE.CircleGeometry(R, 96), floor);
   f.rotation.x = -Math.PI / 2; f.receiveShadow = Q !== 'low'; scene.add(f);
   f.userData = { kind: 'floor' }; clickables.push(f);
   // inlaid glowing ring
-  const ring = new THREE.Mesh(new THREE.RingGeometry(7.6, 7.75, 128), new THREE.MeshBasicMaterial({ color: T.ring ?? 0x67e8f9 }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(7.6, 7.75, 128), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .005; scene.add(ring);
   // low wall
   const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.3, 128, 1, true, Math.PI / 2 + .062, Math.PI * 2 - .124), plaster); // open where the Computer Room begins
@@ -891,7 +891,7 @@ function buildDome() {
   }
   bounds = (x, z) => Math.hypot(x, z) < R - 2.4;
 
-  scene.add(new THREE.HemisphereLight(...(T.hemi ?? [0x9fb7ff, 0x1a1d26, .45])));
+  scene.add(new THREE.HemisphereLight(0x9fb7ff, 0x1a1d26, .45));
   const moonLight = new THREE.DirectionalLight(0xc9dcff, 1.4);
   moonLight.position.set(14, 32, -12); moonLight.castShadow = Q !== 'low';
   moonLight.shadow.mapSize.set(2048, 2048);
@@ -915,11 +915,10 @@ function buildDome() {
   // long reading tables in two circles around the centre
   for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; readingTable(Math.sin(a) * 5.3, Math.cos(a) * 5.3, a + Math.PI / 2, dark, fabric, metal); }
   for (let i = 0; i < 8; i++) { const a = ((i + .5) / 8) * Math.PI * 2; readingTable(Math.sin(a) * 10, Math.cos(a) * 10, a + Math.PI / 2, dark, fabric, metal); }
-  if (Q !== 'low') for (let i = 0; i < 2; i++) { const a = i * Math.PI + .39; const l = new THREE.PointLight(T.lamp ?? 0xffd9a0, 9, 16, 1.6); l.position.set(Math.sin(a) * 8, 2.8, Math.cos(a) * 8); scene.add(l); }
+  if (Q !== 'low') for (let i = 0; i < 2; i++) { const a = i * Math.PI + .39; const l = new THREE.PointLight(0xffd9a0, 9, 16, 1.6); l.position.set(Math.sin(a) * 8, 2.8, Math.cos(a) * 8); scene.add(l); }
   // centre: holographic spiral galaxy above a pedestal
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, .9, 64), new THREE.MeshStandardMaterial({ color: T.desk ?? 0x1b2230, metalness: own ? .1 : .8, roughness: .25 }));
-  ped.position.y = .45; ped.castShadow = Q !== 'low'; if (SCENE !== 'treetop') scene.add(ped); collide(0, 0, 2.4, 2.4);
-  if (own) decorate(SCENE, decorKit); else {
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, .9, 64), new THREE.MeshStandardMaterial({ color: 0x1b2230, metalness: .8, roughness: .25 }));
+  ped.position.y = .45; ped.castShadow = Q !== 'low'; scene.add(ped); collide(0, 0, 2.4, 2.4);
   const n = Q === 'low' ? 6000 : 20000;
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
@@ -933,27 +932,27 @@ function buildDome() {
   galaxy.position.y = 3.6; galaxy.rotation.x = .35; scene.add(galaxy);
   const core = new THREE.Mesh(new THREE.SphereGeometry(.06, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe2b0 })); core.position.y = 3.6; scene.add(core);
   animated.push((t) => { galaxy.rotation.y = t * .15; });
-  }
   const bot = robotLibrarian(0, 2.2, 0, 0x67e8f9);
   Object.assign(home, { x: 0, z: 2.2, yaw: 0 });
   animated.push((t) => { if (!job.path.length) bot.userData.head.rotation.y = Math.sin(t * .5) * .6; });
-  if (!own || T.space) {
   const ringed = makePlanet(14, new THREE.Vector3(-90, 55, -130), 0x9c7a4a, 0xbfa77c);
   const rings = new THREE.Mesh(new THREE.RingGeometry(18, 28, 128), new THREE.MeshBasicMaterial({ color: 0x9c8e74, transparent: true, opacity: .35, side: THREE.DoubleSide }));
   rings.position.copy(ringed.position); rings.rotation.set(1.2, .3, 0); scene.add(rings); skyBodies.push(rings);
   animated.push((t) => { ringed.userData.mat.uniforms.uTime.value = t; });
-  if (SCENE === 'orbital') { const earth = makePlanet(60, new THREE.Vector3(-60, 6, -150), 0x1a5fa8, 0x3f8f3f); animated.push((t) => { earth.userData.mat.uniforms.uTime.value = t; }); }
-  }
   pcRoom({ cx: R + .5 + 6, cz: 0, rotY: Math.PI, pass: 1.6 });
-  const guide = new THREE.MeshBasicMaterial({ color: T.guide ?? 0x38e8ff }); box(12.6, .012, .07, guide, 14.2, .008, 0, { cast: false, receive: false });
+  const guide = new THREE.MeshBasicMaterial({ color: 0x38e8ff }); box(12.6, .012, .07, guide, 14.2, .008, 0, { cast: false, receive: false });
   wayTo('Computer Room  ›', 1.8, 11.4, -.12);
   start = { x: 0, z: 16.5, yaw: 0 };
   views = PANO_VIEWS.dome;
 }
 
-const decorKit = { THREE, scene, box, collide, animated, Q, LITE, merge: (l) => mergeGeometries(l.map((g) => (g.index ? g.toNonIndexed() : g)), false),
-  planet: (...a) => { const g = makePlanet(...a), i = skyBodies.indexOf(g); if (i >= 0) skyBodies.splice(i, 1); return g; } }; // a globe in the room stays under any sky
-if (MODE !== 'pano') { (DOME ? buildDome : buildStation)(); finishBooks(); } else views = PANO_VIEWS[SCENE] || PANO_VIEWS.station;
+const hallKit = { THREE, scene, box, collide, animated, Q, LITE, T, pbr, bookcase, seatAt, lampMat, clickables, pcRoom, wayTo, merge: (l) => mergeGeometries(l.map((g) => (g.index ? g.toNonIndexed() : g)), false),
+  setBounds: (f) => { bounds = f; },
+  planet: (...a) => makePlanet(...a),
+  librarian(x, z, yaw) { const bot = robotLibrarian(x, z, yaw, 0x5eead4); Object.assign(home, { x, z, yaw }); animated.push((t) => { if (!job.path.length) bot.userData.head.rotation.y = Math.sin(t * .6) * .5; }); } };
+let HALL = null; // what a bookstore library tells about its building: start, roof, height…
+if (MODE === 'pano') views = PANO_VIEWS[SCENE] || PANO_VIEWS.station;
+else { if (OWN) { HALL = buildHall(SCENE, hallKit); start = HALL.start; } else (DOME ? buildDome : buildStation)(); finishBooks(); }
 // one draw call per material for all fixed furniture and walls, instead of one per plank
 (function mergeFixed() {
   const byMat = new Map(); scene.updateMatrixWorld(true);
@@ -1005,7 +1004,7 @@ function inkTex() {
 let hostHere = null; const hostIn = new Promise((r) => { hostHere = r; setTimeout(() => { r(); hostHere = null; }, 9000); });
 if (MODE !== 'pano') {
   // spread over the hall, some next to each other; the first rows stay free for the reader
-  const seats = (DOME ? [5, 9, 18, 24, 31, 38, 21, 44] : [10, 13, 8, 23, 28, 31, 37, 46]).slice(0, LITE ? 5 : 8);
+  const seats = (OWN ? [6, 11, 17, 22, 30, 35, 41, 19] : DOME ? [5, 9, 18, 24, 31, 38, 21, 44] : [10, 13, 8, 23, 28, 31, 37, 46]).slice(0, LITE ? 5 : 8);
   const names = ['kurta', 'woman', 'hijab', 'man_b', 'man_a'].filter((n) => n !== myPerson), who = [...names, ...names.slice().reverse(), ...names];
   if (!LITE) seats.push(pcs[3], pcs[8]);
   seats.forEach((i, n) => {
@@ -1033,6 +1032,7 @@ const ENV = {
   ancient: { sc: 7, top: 0x0d0a10, bot: 0x6b3a1c, mix: .72, exp: 1.05, hemi: 0xffc78a, lamp: 0xff9a3c, li: 22, flick: 1, inn: 'mote', ic: 0xffb866 },
   steam: { sc: 4.2, top: 0x2a1d14, bot: 0xb0703a, mix: .92, exp: .92, hemi: 0xffdcae, lamp: 0xffa742, li: 20, flick: 1, inn: 'mote', ic: 0xffc77a },
   ice: { sc: 3, top: 0x12305a, bot: 0x8fc4e8, mix: .92, exp: 1, hemi: 0xeaf7ff, lamp: 0x9fdcff, li: 12, out: 'snow', oc: 0xffffff, inn: 'snow', ic: 0xffffff },
+  desert: { sc: 7, top: 0x2f79c4, bot: 0xffd59a, mix: 1, exp: 1.05, hemi: 0xffecd0, lamp: 0xffd9a0, li: 8, inn: 'mote', ic: 0xffe2b0 },
   undersea: { sc: 8, top: 0x1b9fc0, bot: 0x04344e, mix: 1, exp: 1, hemi: 0xb8f1ff, lamp: 0x6fe3ff, li: 12, inn: 'mote', ic: 0xc9f7ff },
   personal_room: { sc: 4.2, top: 0x151a26, bot: 0x39405a, mix: .8, exp: .95, hemi: 0xffe2bd, lamp: 0xffd08a, li: 14 },
 };
@@ -1042,15 +1042,17 @@ const suns = []; scene.traverse((o) => { if (o.isDirectionalLight) suns.push({ l
 const baseExp = renderer.toneMappingExposure;
 // created dark up front so choosing an environment never recompiles the scene's materials
 // (every theme starts in its own surroundings, see the end of this block)
-const envLamps = MODE === 'walk' ? (DOME ? [[0, 5, 8], [0, 5, -8]] : [[0, 4.6, 6], [0, 4.6, -8]]).map((q) => { const l = new THREE.PointLight(0xffffff, 0, 30, 1.4); l.position.set(...q); scene.add(l); return l; }) : [];
+const envLamps = MODE === 'walk' ? (HALL ? HALL.lamps : DOME ? [[0, 5, 8], [0, 5, -8]] : [[0, 4.6, 6], [0, 4.6, -8]]).map((q) => { const l = new THREE.PointLight(0xffffff, 0, 30, 1.4); l.position.set(...q); scene.add(l); return l; }) : [];
 function weather(kind, color, outside) {
   const rain = kind === 'rain', heavy = Q === 'low' ? .35 : Q === 'med' ? .7 : 1;
   const n = Math.round((outside ? (rain ? 5200 : 3200) : 950) * heavy);
   const per = rain ? 2 : 1, pos = new Float32Array(n * per * 3), aux = new Float32Array(n * per * 2);
-  const dome = DOME, H = outside ? (dome ? 32 : 16) : (dome ? 10 : 6.8);
+  const dome = DOME, H = outside ? (dome ? 32 : HALL ? 18 : 16) : HALL ? HALL.height : dome ? 10 : 6.8, [ax, az, bx, bz] = HALL ? HALL.area : [0, 0, 0, 0], inn = HALL && (HALL.inside || HALL.roof);
   for (let i = 0; i < n; i++) {
     let x, z;
-    if (outside && dome) { const a = Math.random() * 6.283, r = 3 + Math.random() * 38; x = Math.sin(a) * r; z = Math.cos(a) * r; }
+    if (HALL) { // around the building (and into an open courtyard), or under its roof
+      let k = 0; const m = outside ? 16 : 0; do { x = ax - m + Math.random() * (bx - ax + m * 2); z = az - m + Math.random() * (bz - az + m * 2); } while (++k < 40 && (outside ? HALL.roof(x, z) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => HALL.roof(x + u, z + v)) : !inn(x, z)));
+    } else if (outside && dome) { const a = Math.random() * 6.283, r = 3 + Math.random() * 38; x = Math.sin(a) * r; z = Math.cos(a) * r; }
     else if (outside) { x = (Math.random() - .5) * 62; z = -17.8 - Math.random() * 18; }
     else if (dome) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 18; x = Math.sin(a) * r; z = Math.cos(a) * r; }
     else { x = (Math.random() - .5) * 38; z = (Math.random() - .5) * 32; }
@@ -1064,7 +1066,7 @@ function weather(kind, color, outside) {
     uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(color) }, uA: { value: 0 }, uPx: { value: renderer.getPixelRatio() * innerHeight / 900 } },
     vertexShader: `attribute vec2 aux; uniform float uT; uniform float uPx; varying float vS;
       void main(){ vS = aux.x; vec3 p = position; float sp = ${speed.toFixed(2)} * (.7 + .6*aux.x);
-        p.y = mod(p.y - uT*sp, ${H.toFixed(1)}) ${rain ? '+ aux.y*.8' : ''} ${outside && !dome ? '- 4.' : ''};
+        p.y = mod(p.y - uT*sp, ${H.toFixed(1)}) ${rain ? '+ aux.y*.8' : ''} ${outside && !dome && !HALL ? '- 4.' : ''};
         p.x += sin(uT*(.5+aux.x) + aux.x*40.) * ${sway.toFixed(2)}; p.z += cos(uT*(.4+aux.x) + aux.x*70.) * ${sway.toFixed(2)};
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
         ${outside && dome ? 'if (length(vec3(p.x, p.y - 1.3, p.z)) < 22.3) gl_Position = vec4(2., 2., 2., 1.);' : ''}
@@ -1125,7 +1127,7 @@ function setupComposer() {
 setupComposer();
 
 // ---------------------------------------------------------------- player / camera
-const player = { x: start.x, z: start.z, yaw: start.yaw, pitch: -0.04, eye: 1.62, seated: null, target: null, after: null };
+const player = { x: start.x, z: start.z, yaw: start.yaw, pitch: start.pitch ?? -0.04, eye: 1.62, seated: null, target: null, after: null };
 const keys = new Set();
 let paused = false; // another page covers the library
 // ---- the reader's own robot (third-person) and other readers in this library
@@ -1300,7 +1302,8 @@ function lookAround() {
     if (ahead > -.35 && s < bs) { bs = s; best = { kind, index, x, z, label }; }
   };
   chairs.forEach((c, i) => { if (!c.taken) see('chair', i, c.seat.x, c.seat.z, c.pc ? 1.7 : 2.1, c.pc ? 'Use this computer' : 'Sit here'); });
-  shelfSpots.forEach((s, i) => { if (s) see('shelf', i, s.x, s.z, 1.7, 'Open this shelf'); });
+  // somebody who just came in is taken to a seat, also where a bookcase stands beside the entrance
+  if (Math.hypot(player.x - start.x, player.z - start.z) > .3) shelfSpots.forEach((s, i) => { if (s) see('shelf', i, s.x, s.z, 1.7, 'Open this shelf'); });
   if (librarian) see('librarian', 0, librarian.position.x, librarian.position.z, 2.6, 'Talk to the librarian');
   return best || (pcDoor && pcDoor.inside ? { kind: 'gopc', label: 'Take me to a computer' } : { kind: 'seat', label: 'Take me to a free seat' });
 }
@@ -1440,7 +1443,7 @@ function startPanoViewer() {
   // hide the 3D world, show a photo sphere of the chosen viewpoint
   scene.children.slice().forEach((o) => { if (o !== sky) o.visible = false; });
   sky.visible = false;
-  const tex = new THREE.TextureLoader(manager).load(`pano/${SCENE}_${VIEW}.jpg?v=2`);
+  const tex = new THREE.TextureLoader(manager).load(`pano/${SCENE}_${VIEW}.jpg?v=3`);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sg = new THREE.SphereGeometry(50, 96, 64); sg.scale(-1, 1, 1);
   panoSphere = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
