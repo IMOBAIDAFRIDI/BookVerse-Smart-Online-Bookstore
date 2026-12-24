@@ -158,7 +158,7 @@
         ]
       },
       {
-        "source": "/universe/@(library|people|pc|pdf|themes|games).js",
+        "source": "/universe/@(library|people|pc|pcapps|pcicons|pdf|themes|games).js",
         "headers": [
           {
             "key": "Cache-Control",

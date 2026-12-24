@@ -26,13 +26,26 @@ There are 12 libraries (space station, glass dome, fireplace, steampunk, ice, de
 ### The Computer Room
 Behind a wall of the library is a separate room with 18 computers. Follow the line of light on the floor; the glass door opens by itself when you come near. Sit down at a free computer and it starts:
 
+The computer has a full desktop: a taskbar with a **Start menu** and search, windows that can be moved, resized, snapped to a side and minimised, and icons on the desktop. With a mouse, double-click opens; on a phone one tap is enough.
+
+| Part | What it does |
+|---|---|
+| This PC / Explorer | Disk C: with Desktop, Documents, Downloads, Pictures and Music; disk D: with every book by subject. New folder, copy, cut, paste, rename, delete, search |
+| Downloads | Book samples saved with "Save" in the PDF window (a link to the sample; it needs the internet) |
+| Pictures | Drawings from Paint and photos of the 12 libraries; any of them can be the background |
+| Recycle Bin | Deleted files; restore them or delete them for ever |
+| Settings | Background, dark mode, colours, brightness, night light, volume, clock, text size, one-click opening, reset |
+| Lock, Restart, Shut down | In the Start menu; the red button at the right of the taskbar also leaves the computer |
+
+Files stay in the reader's own browser. They are not sent to BookVerse and are gone when the browser's data is cleared.
+
 | Program | What it does |
 |---|---|
 | Books | A folder with a folder for every subject and all the books inside. A click opens the free sample as a PDF in its own window: scroll, page number, zoom, small page pictures, full size |
 | Book Search | Searches every book of the store; a click opens its page |
 | Encyclopedia | Wikipedia in English, Urdu, Hindi and Arabic |
 | Dictionary | English words, from Wiktionary |
-| Notes | Kept in this browser only; can be downloaded as a text file |
+| Notepad | Text documents, saved while you write; can be saved to your own device |
 | Code Lab | Write HTML, CSS and JavaScript and run it in a closed box |
 | Calculator | With sin, log, √, powers and more |
 | Internet | Opens websites in a new tab (website only, not in the Android app) |

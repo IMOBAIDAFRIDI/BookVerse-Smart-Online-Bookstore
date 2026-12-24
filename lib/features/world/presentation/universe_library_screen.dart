@@ -111,6 +111,12 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
     return 'man_a';
   }
 
+  /// Shown in the Start menu of a library computer; it never leaves this device.
+  String? get _firstName {
+    final n = (ref.read(currentUserProvider)?.displayName ?? '').trim().split(' ').first;
+    return n.isEmpty ? null : n;
+  }
+
   int get _colorIndex {
     final c = AvatarSpec.fromMap(ref.read(myProfileProvider).value?['avatar'] as Map?).color;
     final i = AvatarSpec.options['color']!.indexOf(c);
@@ -273,7 +279,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         libraryPcOpen.value = on;
         if (!on) return;
         final pad = MediaQuery.of(context).padding;
-        _send?.call({'bvPc': {'full': true, 'sample': '$functionsBaseUrl/pdfFile?sample=', 'top': pad.top, 'bottom': pad.bottom}});
+        _send?.call({'bvPc': {'full': true, 'sample': '$functionsBaseUrl/pdfFile?sample=', 'top': pad.top, 'bottom': pad.bottom, 'user': ?_firstName}});
         ref.read(allBooksProvider.future).then((all) {
           if (!mounted) return;
           _send?.call({'bvPc': {'books': [for (final b in all) {'i': b.id, 't': b.title, 'a': b.authorLine, 'c': b.categories.join(', '), if (b.freeRead) 'f': 1, if (b.hasSample) 's': 1, if (b.coverUrl != null) 'u': b.coverUrl}]}});

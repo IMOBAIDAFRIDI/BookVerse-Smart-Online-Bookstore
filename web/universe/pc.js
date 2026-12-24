@@ -1,61 +1,81 @@
-// The computers of the BookVerse library: a small desktop with working programs, shown full screen
-// when a reader sits down at one of the PCs in the Computer Room.
-// The network is used only when the reader searches: Wikipedia and Wiktionary (open APIs, no key).
-// Notes and code stay in this browser. Nothing here can order, pay or change an account.
-import { GAMES, GAMES_CSS } from './games.js?v=202612241556';
-import { PDF_CSS, reader, warm } from './pdf.js?v=202612241556';
-const CSS = `
-#pc { position: fixed; inset: var(--pc-top, 62px) 0 var(--pc-bottom, 0px) 0; z-index: 20; display: none; flex-direction: column; background: #050914; color: #e2e8f0; font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; user-select: text; -webkit-user-select: text; touch-action: auto; opacity: 0; transition: opacity .25s; }
-#pc.on { opacity: 1; }
-#pc * { box-sizing: border-box; }
-#pc .desk { position: relative; flex: 1; min-height: 0; overflow: hidden; background: radial-gradient(120% 90% at 15% 0%, #3b1d8f 0%, transparent 55%), radial-gradient(110% 90% at 95% 100%, #0b7285 0%, transparent 55%), #0a0f24; }
-#pc .icons { position: absolute; inset: 0; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, 104px);  gap: 8px; align-content: start; overflow: auto; }
-#pc .icons button { height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; background: none; border: 0; border-radius: 14px; color: #fff; font: 600 12.5px system-ui, sans-serif; cursor: pointer; text-shadow: 0 1px 4px #000; }
-#pc .icons button:hover, #pc .icons button:focus-visible { background: #ffffff1f; outline: 2px solid #5eead4; }
-#pc .icons i { width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; font: 26px system-ui; background: var(--c); box-shadow: 0 6px 16px #0006; }
-#pc .icons h4 { grid-column: 1 / -1; margin: 12px 6px 2px; font: 700 14px system-ui, sans-serif; color: #dbeafe; text-shadow: 0 1px 4px #000; }
-#pc .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; align-content: start; }
-#pc .folder, #pc .book { display: flex; flex-direction: column; align-items: center; gap: 7px; background: none; border: 0; border-radius: 12px; padding: 9px 5px; color: #e2e8f0; font: 600 13px/1.3 system-ui, sans-serif; cursor: pointer; text-align: center; min-width: 0; }
-#pc .folder:hover, #pc .book:hover, #pc .folder:focus-visible, #pc .book:focus-visible { background: #ffffff1c; }
-#pc .folder i { font: 46px/1 system-ui; } #pc .folder small { font-weight: 400; }
-#pc .cover { width: 92px; height: 132px; border-radius: 4px 9px 9px 4px; box-shadow: inset 7px 0 0 #0003, 0 6px 16px #0007; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 8px 9px 14px; overflow: hidden; color: #fff; font: 700 11.5px/1.25 Georgia, serif; text-align: left; background: var(--c) center / cover; }
+// The computers of the BookVerse library: a full desktop (taskbar, Start menu, windows, disks, Explorer,
+// Settings, programs and games), shown full screen when a reader sits down in the Computer Room.
+// Names, icons and wallpapers are BookVerse's own. The network is used only when the reader searches:
+// Wikipedia and Wiktionary (open APIs, no key). Files stay in this browser. Nothing here can order or pay.
+import { GAMES, GAMES_CSS } from './games.js?v=202612241643';
+import { PDF_CSS, reader, warm } from './pdf.js?v=202612241643';
+import { ICON, LINE } from './pcicons.js?v=202612241643';
+import { DEFAULTS, PAGES, createFiles, createPlaces, explorer, itemButton, itemMenu, newFile, paste, photos, player, rename, settings, trash, wallCss } from './pcapps.js?v=202612241643';
+const STYLE = `
+#pc { --acc: #2563eb; --on: #fff; --win: #f3f5fa; --body: #fcfdff; --fg: #16181d; --sub: #5a6272; --line: #10182822; --hov: #1018280f; --in: #fff; --bar: #edf2fbf2; --fly: #f4f7fdf7; --err: #b91c1c; --acct: color-mix(in srgb, var(--acc) 85%, #000); --sel: color-mix(in srgb, var(--acc) 17%, transparent);
+  position: fixed; inset: var(--pc-top, 62px) 0 var(--pc-bottom, 0px) 0; z-index: 20; display: none; flex-direction: column; background: #050914; color: var(--fg); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; user-select: text; -webkit-user-select: text; touch-action: auto; opacity: 0; transition: opacity .25s; color-scheme: light; }
+#pc.dark { --win: #1f2229; --body: #272b33; --fg: #f4f6fa; --sub: #b3bbca; --line: #ffffff20; --hov: #ffffff14; --in: #181b21; --bar: #1a1e29f2; --fly: #222733f7; --err: #fca5a5; --acct: color-mix(in srgb, var(--acc) 45%, #fff); --sel: color-mix(in srgb, var(--acc) 42%, transparent); color-scheme: dark; }
+#pc.on { opacity: 1; } #pc * { box-sizing: border-box; } #pc svg { width: 100%; height: 100%; display: block; } #pc button { font-family: inherit; color: inherit; }
+#pc .ic { display: block; width: 44px; height: 44px; flex: none; } #pc .ln { display: block; width: 18px; height: 18px; flex: none; }
+#pc .desk { position: relative; z-index: 0; isolation: isolate; flex: 1; min-height: 0; overflow: hidden; background: #3b82f6 center / cover no-repeat; }
+#pc .icons { position: absolute; inset: 0; padding: 10px 8px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 94px); grid-auto-columns: 92px; gap: 4px; justify-content: start; overflow: auto; }
+#pc .icons .it { height: 94px; justify-content: flex-start; padding-top: 7px; color: #fff; text-shadow: 0 1px 3px #000c, 0 0 2px #000a; } #pc .icons .it:hover { background: #ffffff2e; } #pc .icons .it.on, #pc .icons .it:focus-visible { background: #ffffff45; outline: 1px solid #ffffffa0; }
+#pc .it { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; background: none; border: 0; border-radius: 6px; padding: 8px 5px; font: 400 12.5px/1.3 inherit; font-size: 12.5px; line-height: 1.3; text-align: center; cursor: default; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#pc .it .nm { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; max-width: 100%; } #pc .it small { font-size: 11.5px; color: var(--sub); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pc .main .it:hover { background: var(--hov); } #pc .main .it.on { background: var(--sel); } #pc .main .it:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+#pc .th { width: 100%; height: 72px; object-fit: cover; border-radius: 4px; pointer-events: none; } #pc .icons .th { width: 60px; height: 44px; }
+#pc .cover { width: 86px; height: 124px; border-radius: 3px 8px 8px 3px; box-shadow: inset 6px 0 0 #0003, 0 4px 12px #0005; display: flex; flex-direction: column; justify-content: space-between; padding: 11px 7px 8px 13px; overflow: hidden; color: #fff; font: 700 11px/1.25 Georgia, serif; text-align: left; background: var(--c) center / cover; }
 #pc .cover span { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; } #pc .cover em { font: 400 9.5px/1.2 Georgia, serif; opacity: .85; max-height: 24px; overflow: hidden; }
-#pc .book b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } #pc .tag { font: 600 11px system-ui, sans-serif; color: #5eead4; }
-#pc .bar { height: 46px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #0b1022f2; border-top: 1px solid #ffffff1a; overflow-x: auto; }
-#pc button.b, #pc .bar button { background: #ffffff14; color: #e2e8f0; border: 1px solid #ffffff1f; border-radius: 10px; padding: 7px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
-#pc button:focus-visible, #pc input:focus-visible, #pc textarea:focus-visible, #pc select:focus-visible { outline: 2px solid #5eead4; outline-offset: 1px; }
-#pc button.b.go { background: #5eead4; color: #04121a; border-color: transparent; }
-#pc .bar .off { background: #7f1d1d; } #pc .bar .sp { flex: 1; } #pc .bar time { font-variant-numeric: tabular-nums; padding: 0 6px; }
-#pc .bar button.cur { border-color: #5eead4; }
-#pc .win { position: absolute; display: flex; flex-direction: column; background: #101730; border: 1px solid #ffffff2b; border-radius: 14px; box-shadow: 0 24px 60px #000a; overflow: hidden; min-width: 280px; }
+#pc .win { position: absolute; display: flex; flex-direction: column; background: var(--win); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 2px 8px #0003; overflow: hidden; min-width: 280px; min-height: 160px; } #pc .win.cur { box-shadow: 0 20px 56px #0007; }
+#pc:not(.calm) .win { animation: pcwin .14s ease-out; } @keyframes pcwin { from { transform: scale(.95); opacity: 0; } }
 #pc .win.max { inset: 0 !important; width: auto !important; height: auto !important; border-radius: 0; border: 0; }
-#pc .win > header { display: flex; align-items: center; gap: 8px; height: 42px; flex: none; padding: 0 6px 0 14px; background: #1a2342; font-weight: 700; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-#pc .win > header span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#pc .win > header button { width: 34px; height: 30px; border: 0; border-radius: 8px; background: none; color: #cbd5e1; font-size: 16px; cursor: pointer; }
-#pc .win > header button:hover { background: #ffffff22; }
-#pc .body { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+#pc .win > header { display: flex; align-items: center; height: 36px; flex: none; padding-left: 11px; font-size: 12.5px; cursor: default; touch-action: none; user-select: none; -webkit-user-select: none; } #pc .win > header .ic { width: 17px; height: 17px; margin-right: 9px; }
+#pc .win > header span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #pc .win:not(.cur) > header { opacity: .65; }
+#pc .win > header button { width: 46px; height: 100%; border: 0; background: none; display: grid; place-items: center; cursor: default; } #pc .win > header .ln { width: 17px; height: 17px; } #pc .win > header button:hover { background: var(--hov); } #pc .win > header .cl:hover { background: #d13438; color: #fff; }
+#pc .grip { position: absolute; z-index: 3; touch-action: none; } #pc .win.max .grip { display: none; }
+#pc .snap { position: absolute; border-radius: 9px; background: color-mix(in srgb, var(--acc) 26%, #ffffff55); border: 1px solid #ffffffb0; display: none; }
+#pc .body { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--body); border-top: 1px solid var(--line); } #pc .body:not(.pdf):not(:has(> .game)):not(.ph) { zoom: var(--text, 1); }
 #pc .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-#pc input, #pc textarea, #pc select { background: #070c1c; color: #f1f5f9; border: 1px solid #ffffff2b; border-radius: 10px; padding: 9px 12px; font: 15px system-ui, sans-serif; min-width: 0; }
-#pc input.grow { flex: 1; } #pc textarea { width: 100%; resize: none; line-height: 1.55; }
-#pc .list { display: flex; flex-direction: column; gap: 6px; }
-#pc .item { display: block; width: 100%; text-align: left; background: #ffffff0d; border: 1px solid #ffffff14; border-radius: 11px; padding: 9px 13px; color: inherit; font: inherit; cursor: pointer; }
-#pc .item:hover { background: #ffffff1c; } #pc .item b { display: block; } #pc small, #pc .dim { color: #a7b3c9; }
-#pc article { max-width: 760px; } #pc article h2 { margin: 4px 0 8px; font-size: 24px; } #pc article h3 { margin: 18px 0 4px; } #pc article p { margin: 0 0 10px; }
-#pc article img { float: right; max-width: 38%; border-radius: 10px; margin: 0 0 10px 16px; } #pc a { color: #7dd3fc; }
-#pc .calc { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; } #pc .calc button { padding: 13px 0; font-size: 16px; }
-#pc .split { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px 1fr; gap: 12px; } #pc .code { grid-template-columns: 1fr 1fr; }
-#pc .split > * { min-height: 0; } #pc .split .list { overflow: auto; }
-#pc iframe { width: 100%; height: 100%; border: 0; border-radius: 10px; background: #fff; }
-#pc .boot { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: #04060e; z-index: 9; font-weight: 700; letter-spacing: .06em; transition: opacity .35s; }
-#pc .boot u { width: 180px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #5eead4 0 50%, #1f2a4a 50%) 100% 0 / 200% 100%; animation: pcboot .8s linear forwards; }
-@keyframes pcboot { to { background-position: 0 0; } }
-#pc .bar .off { position: sticky; right: 0; }
-#pc .bar time { white-space: nowrap; }
-@media (max-width: 700px) { #pc .bar time { display: none; } #pc .icons { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); padding: 12px; } #pc .split, #pc .code { grid-template-columns: 1fr; grid-template-rows: 120px 1fr; } #pc .code { grid-template-rows: 1fr 1fr; } #pc article img { float: none; max-width: 100%; margin: 0 0 10px; } }
+#pc input:not([type=range]), #pc textarea, #pc select { background: var(--in); color: var(--fg); border: 1px solid var(--line); border-bottom-color: var(--sub); border-radius: 5px; padding: 8px 11px; font: 14.5px inherit; font-family: inherit; min-width: 0; } #pc input:not([type=range]):focus, #pc textarea:focus { outline: none; border-bottom: 2px solid var(--acc); }
+#pc input[type=range] { accent-color: var(--acc); min-width: 90px; flex: 1; } #pc input.grow { flex: 1; } #pc textarea { width: 100%; resize: none; line-height: 1.55; } #pc ::placeholder { color: var(--sub); opacity: 1; }
+#pc button.b { background: var(--in); border: 1px solid var(--line); border-radius: 5px; padding: 7px 13px; font-size: 13.5px; cursor: pointer; white-space: nowrap; } #pc button.b:hover { background: color-mix(in srgb, var(--fg) 7%, var(--in)); } #pc button.b.go { background: var(--acc); color: var(--on); border-color: transparent; } #pc button.b.go:hover { background: color-mix(in srgb, var(--acc) 88%, #000); } #pc button:disabled { opacity: .38; }
+#pc button:focus-visible, #pc select:focus-visible, #pc input[type=range]:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+#pc .list { display: flex; flex-direction: column; gap: 5px; } #pc .item { display: block; width: 100%; text-align: left; background: var(--win); border: 1px solid var(--line); border-radius: 6px; padding: 9px 13px; font-size: 14px; cursor: pointer; } #pc .item:hover, #pc .item.on { background: var(--sel); } #pc .item b { display: block; } #pc small, #pc .dim { color: var(--sub); }
+#pc article { max-width: 760px; } #pc article h2 { margin: 4px 0 8px; font-size: 24px; } #pc article h3 { margin: 18px 0 4px; } #pc article p { margin: 0 0 10px; } #pc article img { float: right; max-width: 38%; border-radius: 8px; margin: 0 0 10px 16px; } #pc a { color: var(--acct); }
+#pc .calc { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; } #pc .calc button { padding: 13px 0; font-size: 16px; }
+#pc .split { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px 1fr; gap: 12px; } #pc .code { grid-template-columns: 1fr 1fr; } #pc .split > * { min-height: 0; } #pc .split .list { overflow: auto; } #pc iframe { width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+/* Explorer, Settings */
+#pc .xp { padding: 0; gap: 0; overflow: hidden; } #pc .bar1, #pc .bar2 { display: flex; align-items: center; gap: 3px; padding: 6px 8px; flex: none; background: var(--win); border-bottom: 1px solid var(--line); } #pc .bar2 { overflow-x: auto; scrollbar-width: none; } #pc .bar2 u { width: 1px; height: 20px; background: var(--line); flex: none; margin: 0 5px; }
+#pc .tb { display: flex; align-items: center; gap: 7px; height: 32px; min-width: 34px; justify-content: center; padding: 0 8px; border: 0; border-radius: 5px; background: none; font-size: 13px; white-space: nowrap; cursor: default; flex: none; } #pc .tb:hover:not(:disabled) { background: var(--hov); } #pc .more { display: none; }
+#pc .crumbs { flex: 1; min-width: 60px; display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 8px; background: var(--in); border: 1px solid var(--line); border-radius: 5px; overflow-x: auto; scrollbar-width: none; } #pc .crumbs .ic { width: 17px; height: 17px; margin-right: 4px; } #pc .crumbs button { border: 0; background: none; border-radius: 4px; padding: 3px 7px; font-size: 13px; white-space: nowrap; } #pc .crumbs button:hover { background: var(--hov); }
+#pc .bar1 input { width: 190px; height: 32px; padding: 4px 10px; font-size: 13px; margin-left: 5px; } #pc .cols { flex: 1; min-height: 0; display: flex; position: relative; }
+#pc .side { width: 196px; flex: none; overflow: auto; padding: 8px 6px; border-right: 1px solid var(--line); background: var(--win); } #pc .side button { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: 5px; background: none; font-size: 13px; text-align: left; cursor: default; } #pc .side button:hover { background: var(--hov); } #pc .side button.on { background: var(--sel); box-shadow: inset 3px 0 0 -0px var(--acc); } #pc .side .ic { width: 19px; height: 19px; } #pc .side span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #pc .side hr { border: 0; border-top: 1px solid var(--line); margin: 7px 8px; }
+#pc .main { flex: 1; min-width: 0; overflow: auto; padding: 8px 10px 14px; } #pc h5 { margin: 12px 6px 6px; font-size: 13px; font-weight: 600; } #pc .items.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 5px; align-items: start; } #pc .items.disks { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
+#pc .items.grid:not(.disks) .ic { width: 58px; height: 58px; } #pc .disks .it { display: grid; grid-template-columns: 50px 1fr; column-gap: 12px; text-align: left; align-items: center; justify-items: start; padding: 10px; } #pc .disks .ic { grid-row: span 3; } #pc .meter { width: 100%; height: 13px; border: 1px solid var(--line); background: var(--in); border-radius: 3px; overflow: hidden; } #pc .meter b { display: block; height: 100%; background: var(--acc); }
+#pc .items.list { display: block; } #pc .items.list .it, #pc .heads { display: grid; grid-template-columns: 22px minmax(120px, 2.2fr) minmax(90px, 1.3fr) minmax(70px, 1fr) 64px; gap: 9px; align-items: center; text-align: left; width: 100%; padding: 6px 8px; font-size: 13px; } #pc .heads { color: var(--sub); font-size: 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; } #pc .heads span:first-child { grid-column: span 2; } #pc .items.list .ic, #pc .items.list .th { width: 22px; height: 22px; } #pc .items.list .cover { width: 16px; height: 22px; padding: 0; box-shadow: none; border-radius: 2px; } #pc .items.list .cover > * { display: none; } #pc .items.list .nm { display: block; white-space: nowrap; text-overflow: ellipsis; }
+#pc .foot { flex: none; height: 26px; display: flex; align-items: center; padding: 0 12px; font-size: 12px; color: var(--sub); background: var(--win); border-top: 1px solid var(--line); overflow: hidden; white-space: pre; } #pc .empty { text-align: center; margin: 40px 10px; }
+#pc .set { padding: 4px 22px 24px; } #pc .set h2 { font-size: 26px; font-weight: 600; margin: 10px 0 14px; } #pc .card { display: flex; align-items: center; gap: 14px; background: var(--win); border: 1px solid var(--line); border-radius: 6px; padding: 13px 15px; margin-bottom: 4px; } #pc .card .tx { flex: 1; min-width: 0; } #pc .card b { font-weight: 500; } #pc .card small { display: block; font-size: 12.5px; }
+#pc .hero { display: flex; align-items: center; gap: 16px; margin: 4px 0 14px; } #pc .hero .ic { width: 66px; height: 66px; } #pc .hero .ln { width: 44px; height: 44px; color: var(--acct); } #pc .hero b { font-size: 19px; font-weight: 600; } #pc .hero small { display: block; }
+#pc .who { display: flex; align-items: center; gap: 11px; padding: 6px 8px 14px; } #pc .face { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: #fff; font: 600 17px inherit; font-size: 17px; font-style: normal; flex: none; }
+#pc .sw { width: 42px; height: 22px; flex: none; border-radius: 12px; border: 1px solid var(--sub); background: none; position: relative; cursor: pointer; } #pc .sw::after { content: ''; position: absolute; left: 4px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--sub); transition: left .12s; } #pc .sw[aria-checked=true] { background: var(--acc); border-color: var(--acc); } #pc .sw[aria-checked=true]::after { left: 23px; background: #fff; }
+#pc .walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 14px; } #pc .wall { aspect-ratio: 16 / 9; border: 2px solid var(--line); border-radius: 7px; background-size: cover; background-position: center; cursor: pointer; } #pc .wall.on { outline: 3px solid var(--acc); } #pc .dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--body); cursor: pointer; } #pc .dot.on { outline: 2px solid var(--fg); }
+#pc .ph { padding: 0; gap: 0; overflow: hidden; } #pc .stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; background: #14161b; outline: none; } #pc .stage img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+#pc .now { display: flex; gap: 18px; align-items: center; } #pc .now .art { width: 104px; height: 104px; } #pc .now > div { flex: 1; min-width: 0; display: grid; gap: 6px; } #pc .now b { font-size: 19px; }
+/* taskbar, Start menu, flyouts */
+#pc .bar { height: 48px; flex: none; display: flex; align-items: center; padding: 0 8px; background: var(--bar); border-top: 1px solid var(--line); position: relative; z-index: 6; user-select: none; -webkit-user-select: none; } #pc .bar .lft { flex: 1 1 0; } #pc.left .bar .lft { display: none; } #pc .bar .mid { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; min-width: 0; } #pc .bar .rgt { flex: 1 1 0; display: flex; justify-content: flex-end; align-items: center; gap: 2px; }
+#pc .bar .tk { position: relative; width: 42px; height: 42px; flex: none; border: 0; border-radius: 6px; background: none; display: grid; place-items: center; cursor: default; } #pc .bar .tk .ic { width: 27px; height: 27px; } #pc .bar .tk:hover, #pc .bar .tk.cur { background: color-mix(in srgb, var(--fg) 10%, transparent); } #pc .bar .tk.run::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 6px; height: 3px; margin-left: -3px; border-radius: 2px; background: var(--sub); } #pc .bar .tk.cur::after { width: 17px; margin-left: -8.5px; background: var(--acct); }
+#pc .bar .tr { height: 40px; border: 0; border-radius: 6px; background: none; padding: 0 8px; display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.3; text-align: right; cursor: default; white-space: nowrap; } #pc .bar .tr:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); } #pc .bar .off { color: var(--err); }
+#pc .fly { position: absolute; bottom: 58px; z-index: 8; background: var(--fly); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 18px 50px #0006; max-width: calc(100% - 16px); max-height: calc(100% - 68px); overflow: auto; } #pc:not(.calm) .fly { animation: pcfly .16s ease-out; } @keyframes pcfly { from { transform: translateY(26px); opacity: 0; } }
+#pc .start { width: 600px; left: 50%; margin-left: -300px; display: flex; flex-direction: column; padding: 22px 0 0; } #pc.left .start { left: 8px; margin-left: 0; } #pc .start > input { margin: 0 30px; border-radius: 18px !important; padding: 9px 18px !important; } #pc .start .mids { padding: 12px 26px 8px; min-height: 320px; } #pc .start .hd { display: flex; justify-content: space-between; align-items: center; margin: 8px 6px; font-weight: 600; } #pc .pins { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; } #pc .pins button { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; border-radius: 6px; padding: 9px 2px; font-size: 12px; cursor: default; min-width: 0; text-align: center; } #pc .pins .ic { width: 34px; height: 34px; }
+#pc .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } #pc .rows.one { grid-template-columns: 1fr; } #pc .rows button { display: flex; align-items: center; gap: 12px; border: 0; background: none; border-radius: 6px; padding: 8px 10px; text-align: left; font-size: 13px; min-width: 0; cursor: default; } #pc .rows .ic { width: 28px; height: 28px; } #pc .rows span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #pc .rows small { display: block; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; } #pc .pins button:hover, #pc .rows button:hover { background: var(--hov); }
+#pc .start footer { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 9px 34px; background: color-mix(in srgb, var(--fg) 5%, var(--fly)); border-top: 1px solid var(--line); } #pc .start footer .who { padding: 0; font-size: 13px; } #pc .start footer .face { width: 30px; height: 30px; font-size: 14px; }
+#pc .quick { width: 330px; right: 8px; padding: 16px; } #pc .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; } #pc .tiles button { height: 52px; border: 1px solid var(--line); border-radius: 6px; background: var(--in); display: grid; place-items: center; cursor: pointer; } #pc .tiles button[aria-pressed=true] { background: var(--acc); color: #fff; } #pc .tiles div { text-align: center; font-size: 12px; } #pc .tiles div button { width: 100%; margin-bottom: 4px; } #pc .quick .sl { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+#pc .cal { width: 318px; right: 8px; padding: 14px 16px; } #pc .cal table { width: 100%; border-collapse: collapse; text-align: center; font-size: 13px; } #pc .cal td, #pc .cal th { height: 36px; font-weight: 400; } #pc .cal th { color: var(--sub); font-size: 12px; } #pc .cal .o { color: var(--sub); opacity: .65; } #pc .cal .t { background: var(--acc); color: #fff; border-radius: 50%; }
+#pc .menu { position: absolute; z-index: 12; min-width: 210px; max-width: 300px; padding: 4px; background: var(--fly); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px #0005; } #pc .menu button { display: flex; align-items: center; gap: 12px; width: 100%; height: 34px; padding: 0 12px; border: 0; border-radius: 5px; background: none; font-size: 13px; text-align: left; cursor: default; } #pc .menu button:hover:not(:disabled), #pc .menu button:focus { background: var(--hov); outline: none; } #pc .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+#pc .veil { position: absolute; inset: 0; z-index: 14; background: #0005; display: grid; place-items: center; } #pc .dlg { width: min(400px, 92%); background: var(--body); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 20px 60px #0008; overflow: hidden; } #pc .dlg > div { padding: 20px 22px; display: grid; gap: 12px; } #pc .dlg h3 { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; } #pc .dlg p { margin: 0; } #pc .dlg dl { display: grid; grid-template-columns: 90px 1fr; gap: 7px 12px; margin: 0; font-size: 13px; } #pc .dlg dt { color: var(--sub); } #pc .dlg dd { margin: 0; overflow-wrap: anywhere; } #pc .dlg footer { display: flex; gap: 8px; padding: 14px 22px; background: var(--win); border-top: 1px solid var(--line); } #pc .dlg footer button { flex: 1; }
+#pc .game canvas { border-color: var(--line); } #pc .toast { position: absolute; right: 14px; bottom: 62px; z-index: 13; max-width: min(340px, 90%); background: var(--fly); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; box-shadow: 0 10px 30px #0005; display: flex; gap: 12px; align-items: center; font-size: 13.5px; } #pc .toast .ic { width: 22px; height: 22px; }
+#pc .dim1, #pc .warm { position: absolute; inset: 0; z-index: 30; pointer-events: none; background: #000; opacity: 0; } #pc .warm { background: #ff8a1f; mix-blend-mode: multiply; opacity: 0; }
+#pc .boot { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 46px; background: #04060e; color: #fff; z-index: 20; transition: opacity .3s; font-size: 17px; } #pc .boot .ic { width: 112px; height: 112px; } #pc .ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ffffff30; border-top-color: #fff; animation: pcring .9s linear infinite; } @keyframes pcring { to { transform: rotate(360deg); } }
+#pc .lock { position: absolute; inset: 0; z-index: 19; background: #3b82f6 center / cover; color: #fff; display: flex; flex-direction: column; align-items: center; padding-top: 12vh; border: 0; width: 100%; text-shadow: 0 2px 14px #000a; cursor: pointer; } #pc .lock b { font-size: 84px; font-weight: 600; line-height: 1.1; } #pc .lock span { font-size: 19px; } #pc .lock em { margin-top: auto; margin-bottom: 34px; font-style: normal; }
+@media (max-width: 700px) { #pc .icons { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); grid-auto-rows: 96px; grid-auto-columns: auto; justify-content: stretch; } #pc .bar .lft, #pc .bar .pin, #pc .bar .stat { display: none; } #pc .bar .mid { flex: 1; } #pc .bar .rgt { flex: none; } #pc .bar1 input { width: 104px; } #pc .more { display: flex; } #pc .xp:not(.st) .side { position: absolute; inset: 0 auto 0 0; width: 220px; z-index: 4; display: none; box-shadow: 8px 0 30px #0005; } #pc .xp.open .side { display: block; } #pc .st .side { width: 54px; padding: 8px 4px; } #pc .st .side span, #pc .st .who b { display: none; } #pc .st .who { padding: 2px 4px 10px; } #pc .set { padding: 4px 12px 20px; } #pc .card { flex-wrap: wrap; } #pc .pins { grid-template-columns: repeat(4, 1fr); } #pc .rows { grid-template-columns: 1fr; } #pc .start { left: 8px !important; right: 8px; width: auto; margin: 0 !important; } #pc .start > input { margin: 0 18px; } #pc .start .mids { padding: 8px 12px; } #pc .start footer { padding: 9px 18px; } #pc .items.list .it, #pc .heads { grid-template-columns: 22px 1fr 60px; } #pc .items.list .it small:nth-of-type(1), #pc .items.list .it small:nth-of-type(2), #pc .heads span:nth-child(2), #pc .heads span:nth-child(3) { display: none; } #pc .split, #pc .code { grid-template-columns: 1fr; grid-template-rows: 120px 1fr; } #pc .code { grid-template-rows: 1fr 1fr; } #pc article img { float: none; max-width: 100%; margin: 0 0 10px; } #pc .lock b { font-size: 62px; } }
 ${GAMES_CSS}
 ${PDF_CSS}
-#pc .bar span button { max-width: 210px; overflow: hidden; text-overflow: ellipsis; flex: none; }
-@media (prefers-reduced-motion: reduce) { #pc, #pc .boot { transition: none; } #pc .boot u { animation-duration: .01s; } }`;
+@media (prefers-reduced-motion: reduce) { #pc, #pc .boot { transition: none; } #pc .win, #pc .fly { animation: none !important; } }`;
 
 const h = (tag, props = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -102,45 +122,146 @@ export function calculate(text, deg = true) {
 }
 
 export function createPc({ post, onOpen, onClose, inApp }) {
-  let root = null, desk, tabs, icons, z = 1, host = { books: null }; const wins = new Map();
-  const small = () => innerWidth < 700;
-  const go = (path) => post({ type: 'pcGo', path });
+  let root = null, desk, icons, mid, clockEl, netEl, snap, dim, warmEl, z = 1, seq = 0, fly = null, menuEl = null, dlg = null, lockEl = null, desktopSel = null;
+  const wins = new Map(), hostSubs = new Set(), setSubs = new Set(), host = { books: null }, files = createFiles(load), S = { ...DEFAULTS, ...load('bv_pc_set', {}) };
+  const small = () => innerWidth < 700, go = (path) => post({ type: 'pcGo', path }), I = (n) => h('i', { className: 'ln', innerHTML: LINE[n] }), Ic = (n) => h('i', { className: 'ic', innerHTML: ICON[n] });
+  const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', ...(S.secs ? { second: '2-digit' } : {}), hour12: !S.h24 });
+  const kit = {
+    h, load, save, inApp, go, arrows, host, files, S, clip: null, touch: matchMedia('(pointer: coarse)').matches, clock, user: () => host.user || 'Reader', apps: () => APPS.filter((a) => !a.hidden && (!a.when || a.when())),
+    onHost: (f) => { hostSubs.add(f); return () => hostSubs.delete(f); }, onSet: (f) => { setSubs.add(f); return () => setSubs.delete(f); },
+    set(x) { Object.assign(S, x); save('bv_pc_set', S); apply(); setSubs.forEach((f) => f()); }, open: (id, arg) => open(APPS.find((a) => a.id === id), arg), openBook: (b) => openBook(b), menu, ask, toast,
+    keepBook(b) { if (files.list('downloads').some((r) => r.book && r.book.i === b.i)) return toast('This book is already in Downloads'); const { i, t, a, s, f } = b; files.add({ parent: 'downloads', kind: 'pdf', name: `${t.replace(/[\\/:*?"<>|]/g, '').slice(0, 70).trim()}.pdf`, book: { i, t, a, s, f } }); toast('Saved in Downloads'); },
+    keepPicture(blob) { const r = files.add({ parent: 'pictures', kind: 'img', name: 'My picture.png', blob }); toast(`"${r.name}" is in Pictures`); },
+  };
+  const places = kit.places = createPlaces(kit);
+  const seen = (x) => { const l = load('bv_pc_recent', []).filter((y) => (x.b ? !y.b || y.b.i !== x.b.i : y.f !== x.f)); save('bv_pc_recent', [{ ...x, d: Date.now() }, ...l].slice(0, 8)); };
 
   function build() {
-    document.head.append(h('style', { textContent: CSS }));
-    icons = h('div', { className: 'icons' }); desk = h('div', { className: 'desk' }, icons); tabs = h('span', { className: 'row', style: 'flex-wrap:nowrap' });
-    const clock = h('time'); const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }; tick(); setInterval(tick, 10000);
-    root = h('div', { id: 'pc', role: 'dialog', 'aria-label': 'Library computer' }, desk, h('div', { className: 'bar' },
-      h('button', { textContent: '🏠 Desktop', onclick: () => { wins.forEach((w) => { w.el.style.display = 'none'; }); mark(null); icons.firstChild.focus(); } }), tabs, h('span', { className: 'sp' }), clock,
-      h('button', { className: 'off', textContent: '⏻ Shut down', title: 'Leave the computer (Esc)', onclick: close })));
-    document.body.append(root);
-    for (const a of APPS) { if (a.title) icons.append(h('h4', { textContent: a.title })); else if (!a.when || a.when()) icons.append(h('button', { onclick: () => open(a), 'data-app': a.id }, h('i', { style: `--c:${a.color}`, textContent: a.icon }), a.name)); }
-    arrows(icons, 'button'); // Enter opens (the button's own behaviour), Esc closes
-    for (const t of ['keydown', 'keyup']) root.addEventListener(t, (e) => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape') { e.preventDefault(); esc(); } });
+    document.head.append(h('style', { textContent: STYLE }));
+    icons = h('div', { className: 'icons' }); snap = h('div', { className: 'snap' }); desk = h('div', { className: 'desk' }, icons, snap); mid = h('div', { className: 'mid', role: 'toolbar', 'aria-label': 'Taskbar' });
+    clockEl = h('button', { className: 'tr', title: 'Calendar', onclick: () => toggle('cal') }); netEl = h('button', { className: 'tr stat', title: 'Quick settings', 'aria-label': 'Quick settings', onclick: () => toggle('quick') }); dim = h('div', { className: 'dim1' }); warmEl = h('div', { className: 'warm' });
+    root = h('div', { id: 'pc', role: 'dialog', 'aria-label': 'Library computer' }, desk, h('div', { className: 'bar' }, h('div', { className: 'lft' }), mid, h('div', { className: 'rgt' }, netEl, clockEl, h('button', { className: 'tr off', title: 'Shut down (leave the computer)', 'aria-label': 'Shut down', onclick: () => shutDown() }, I('power')))), dim, warmEl);
+    document.body.append(root); apply(); setInterval(tick, 1000); for (const t of ['online', 'offline']) addEventListener(t, tray); tray(); drawIcons(); taskbar(); files.on(drawIcons); files.ready.then(apply); arrows(icons, '.it'); arrows(mid, '.tk');
+    icons.addEventListener('click', (e) => { if (!e.target.closest('.it')) { desktopSel = null; icons.querySelectorAll('.on').forEach((x) => x.classList.remove('on')); } });
+    icons.oncontextmenu = (e) => { e.preventDefault(); menu(e.clientX, e.clientY, [{ icon: 'store', text: 'New folder', run: () => newFile('folder', 'desktop', kit) }, { icon: 'list', text: 'New text document', run: () => newFile('txt', 'desktop', kit) }, { icon: 'paste', text: 'Paste', off: !kit.clip || !files.get(kit.clip.id), run: () => paste('desktop', kit) }, '-', { icon: 'refresh', text: 'Refresh', run: drawIcons }, { icon: 'sys', text: 'Display settings', run: () => kit.open('settings', 'system') }, { icon: 'brush', text: 'Personalise', run: () => kit.open('settings', 'look') }]); };
+    icons.addEventListener('keydown', (e) => { const r = desktopSel && desktopSel.rec; if (r && e.key === 'F2') { e.preventDefault(); rename(desktopSel, kit); } else if (r && e.key === 'Delete') { e.preventDefault(); trash(desktopSel, kit); } });
+    for (const t of ['keydown', 'keyup']) root.addEventListener(t, (e) => { e.stopPropagation(); if (t !== 'keydown') return; if (lockEl) { e.preventDefault(); if (!/^(Control|Shift|Alt|Meta)$/.test(e.key)) unlock(); return; } if (e.key === 'Escape') { e.preventDefault(); esc(); } else if (e.key === ' ' && e.ctrlKey) { e.preventDefault(); toggle('start'); } });
     for (const t of ['pointerdown', 'pointermove', 'pointerup']) root.addEventListener(t, (e) => e.stopPropagation());
+    root.addEventListener('pointerdown', (e) => { if (menuEl && !menuEl.contains(e.target)) shutMenu(); if (fly && !fly.el.contains(e.target) && !e.target.closest('.bar') && !e.target.closest('.menu')) shutFly(); }, true);
+    root.addEventListener('contextmenu', (e) => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
+    new ResizeObserver(() => { for (const w of wins.values()) if (!w.el.classList.contains('max')) { w.el.style.left = `${Math.max(0, Math.min(w.el.offsetLeft, desk.clientWidth - 120))}px`; w.el.style.top = `${Math.max(0, Math.min(w.el.offsetTop, desk.clientHeight - 60))}px`; } }).observe(desk);
   }
-  const top = () => [...wins.values()].filter((w) => w.el.style.display !== 'none').sort((a, b) => b.el.style.zIndex - a.el.style.zIndex)[0];
-  const mark = (id) => wins.forEach((w, k) => w.tab.classList.toggle('cur', k === id));
-  function front(id) { const w = wins.get(id); w.el.style.display = 'flex'; w.el.style.zIndex = ++z; mark(id); }
-  function esc() { const w = top(); if (w) { w.close(); const n = top(); if (n && !n.el.contains(document.activeElement)) focus(); } else close(); }
+  /** Puts the settings on the screen. */
+  function apply() {
+    if (!root) return; root.classList.toggle('dark', S.mode === 'dark'); root.classList.toggle('left', S.align === 'left'); root.classList.toggle('calm', S.calm); root.style.setProperty('--acc', S.acc); root.style.setProperty('--text', S.text / 100);
+    const css = wallCss(S.wall, files); if (apply.wall !== css) { apply.wall = css; desk.style.backgroundImage = css; } dim.style.opacity = (100 - S.bright) / 100; warmEl.style.opacity = S.night ? .3 : 0; tick(); tray();
+  }
+  function tick() { if (!clockEl) return; const t = `${clock()}\n${new Date().toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}`; if (clockEl.dataset.t !== t) { clockEl.dataset.t = t; const [a, b] = t.split('\n'); clockEl.replaceChildren(h('span', {}, a, h('br'), b)); if (lockEl) lockEl.firstChild.textContent = clock(); } }
+  function tray() { if (netEl) netEl.replaceChildren(I(navigator.onLine ? 'wifi' : 'off'), I(S.vol ? 'vol' : 'mute')); }
+  const DESK = ['pc', 'bin', 'd', 'downloads', 'pictures', 'documents', 'music'];
+  function drawIcons() {
+    const had = icons.contains(document.activeElement) && document.activeElement.dataset.k; desktopSel = null;
+    const app = (id) => places.app(APPS.find((a) => a.id === id)), its = [...DESK.slice(0, 6).map((l) => places.go(l, l === 'd' ? { name: 'Books', icon: 'folderbooks' } : {})), app('settings'), ...['books', 'wiki', 'dict', 'ai', 'notes', 'calc', 'code'].map(app), ...(inApp ? [] : [app('web')]), app('mine'), app('player'), places.go('games', { name: 'Games' }), ...kit.apps().filter((a) => a.game).map(places.app), ...places.list('desktop')];
+    const openIt = (it) => { if (it.loc) return open(APPS[0], it.loc); if (it.img) return kit.open('photos', { key: it.key, list: places.list('desktop').filter((x) => x.img) }); it.run(); };
+    icons.replaceChildren(...its.map((it) => { const e = itemButton(it, kit, { onOpen: openIt, onPick: (x, b) => { desktopSel = x; icons.querySelectorAll('.on').forEach((y) => y !== b && y.classList.remove('on')); b.classList.add('on'); }, onMenu: (x, a, b) => menu(a, b, itemMenu(x, kit, openIt)) }); if (it.key.startsWith('a:')) e.dataset.app = it.key.slice(2); return e; }));
+    if (had) icons.querySelector(`[data-k="${CSS.escape(had)}"]`)?.focus();
+  }
 
-  function open(app) {
-    if (app.run) return app.run();
-    if (wins.has(app.id)) { front(app.id); return; }
-    const body = h('div', { className: 'body' }), n = wins.size % 5, W = desk.clientWidth, H = desk.clientHeight;
-    const head = h('header', {}, h('span', { textContent: `${app.icon}  ${app.name}` }));
-    const el = h('section', { className: 'win', 'aria-label': app.name, style: `left:${Math.min(130 + n * 34, W * .3)}px;top:${18 + n * 26}px;width:${Math.min(app.w || 760, W - 40)}px;height:${Math.min(app.h || 520, H - 40)}px` }, head, body);
-    const tab = h('button', { textContent: `${app.icon} ${app.name}`, onclick: () => front(app.id) });
-    let stop = null; const shut = () => { if (typeof stop === 'function') stop(); el.remove(); tab.remove(); wins.delete(app.id); const w = top(); if (w) mark([...wins].find(([, v]) => v === w)[0]); else icons.querySelector(`[data-app="${app.id}"]`)?.focus(); if (w && app.id.startsWith('pdf-')) (w.el.querySelector(`[data-book="${app.id.slice(4)}"]`) || w.el.querySelector('button')).focus(); };
-    head.append(h('button', { textContent: '▢', title: 'Full size', onclick: () => el.classList.toggle('max') }), h('button', { textContent: '✕', title: 'Close (Esc)', onclick: shut }));
-    let d = null;
-    head.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'BUTTON' || el.classList.contains('max')) return; d = [e.clientX - el.offsetLeft, e.clientY - el.offsetTop]; head.setPointerCapture(e.pointerId); });
-    head.addEventListener('pointermove', (e) => { if (d) { el.style.left = `${Math.max(60 - el.offsetWidth, Math.min(desk.clientWidth - 60, e.clientX - d[0]))}px`; el.style.top = `${Math.max(0, Math.min(desk.clientHeight - 42, e.clientY - d[1]))}px`; } });
-    for (const t of ['pointerup', 'pointercancel']) head.addEventListener(t, () => { d = null; });
-    el.addEventListener('pointerdown', () => front(app.id));
-    if (small()) el.classList.add('max');
-    desk.append(el); tabs.append(tab); wins.set(app.id, { el, tab, close: shut, app }); front(app.id);
-    stop = app.build(body);
+  // ------------------------------------------------------------------ taskbar
+  function taskbar() {
+    const top = topWin(), left = new Set(wins.values()), kids = [h('button', { className: 'tk', title: 'Start (Ctrl+Space)', 'aria-label': 'Start', 'data-t': 'start', onclick: () => toggle('start') }, Ic('logo')), h('button', { className: 'tk pin', title: 'Search', 'aria-label': 'Search', onclick: () => toggle('start', true) }, I('search'))];
+    const tk = (icon, name, w, f) => { const e = h('button', { className: `tk${w ? ' run' : ' pin'}${w && w === top ? ' cur' : ''}`, title: name, 'aria-label': w ? `${name}, open` : name, onclick: f || (() => { shutFly(); if (w === topWin()) hide(w); else front(w); }) }, Ic(icon)); if (w) e.oncontextmenu = (x) => { x.preventDefault(); x.stopPropagation(); menu(x.clientX, x.clientY, [{ icon: 'max', text: 'Show', run: () => front(w) }, { icon: 'x', text: 'Close window', run: w.close }]); }; return e; };
+    const pins = [['files', (w) => w.app.id === 'files' && !/^d(:|$)/.test(w.loc), () => open(APPS[0], 'home'), 'Explorer', 'explorer'], ['d', (w) => w.app.id === 'files' && /^d(:|$)/.test(w.loc), () => open(APPS[0], 'd'), 'Books', 'folderbooks'], ...['books', 'wiki', 'notes', 'g-paint', 'settings'].map((id) => { const a = APPS.find((x) => x.id === id); return [id, (w) => w.app === a, () => open(a), a.name, a.icon]; })];
+    for (const [, is, run, name, icon] of pins) { const w = [...left].find(is); if (w) left.delete(w); kids.push(tk(icon, w ? w.name : name, w, w ? null : () => { shutFly(); run(); })); }
+    for (const w of left) kids.push(tk(w.icon, w.name, w)); mid.replaceChildren(...kids);
+  }
+
+  // ------------------------------------------------------------------ Start menu, quick settings, calendar
+  function shutFly() { if (fly) { fly.el.remove(); fly = null; } }
+  function toggle(kind, find) { if (fly && fly.kind === kind) { shutFly(); focus(); return; } shutFly(); const el = { start, quick, cal }[kind](); fly = { kind, el }; root.append(el); (el.querySelector(find || (kind === 'start' && !kit.touch) ? 'input' : 'button') || el).focus(); }
+  const run = (it) => { shutFly(); if (it.loc) open(APPS[0], it.loc); else if (it.img) kit.open('photos', { key: it.key, list: [it] }); else it.run(); };
+  function start() {
+    const q = h('input', { type: 'search', placeholder: 'Search programs, files, settings and books', 'aria-label': 'Search' }), mids = h('div', { className: 'mids' }), pin = (it) => h('button', { title: it.name, onclick: () => run(it) }, Ic(it.icon), it.name), row = (it, sub) => h('button', { onclick: () => run(it) }, Ic(it.icon), h('span', {}, it.name, h('small', { textContent: sub })));
+    let all = false; const apps = kit.apps().map(places.app), ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString(); };
+    const draw = () => {
+      const t = q.value.trim().toLowerCase();
+      if (t) { const pg = PAGES.filter((p) => `${p[1]} ${p[3]}`.toLowerCase().includes(t)).map((p) => ({ name: p[1], icon: 'settings', sub: 'Settings', run: () => kit.open('settings', p[0]) })), hit = [...pg, ...places.find('home', t)].sort((a, b) => b.name.toLowerCase().startsWith(t) - a.name.toLowerCase().startsWith(t)).slice(0, 14); mids.replaceChildren(h('div', { className: 'hd' }, hit.length ? 'Best matches' : `Nothing found for "${q.value.trim()}"`), h('div', { className: 'rows one' }, ...hit.map((x) => row(x, x.sub || { app: 'Program', pdf: 'Book', folder: 'Folder', txt: 'Text document', img: 'Picture' }[x.kind] || '')))); return; }
+      const rec = places.recent().slice(0, 6), more = h('button', { className: 'b', textContent: all ? '‹ Back' : 'All programs ›', onclick: () => { all = !all; draw(); mids.querySelector('button').focus(); } });
+      if (all) { mids.replaceChildren(h('div', { className: 'hd' }, 'All programs', more), h('div', { className: 'rows' }, ...apps.slice().sort((a, b) => a.name.localeCompare(b.name)).map((x) => row(x, '')))); return; }
+      mids.replaceChildren(h('div', { className: 'hd' }, 'Pinned', more), h('div', { className: 'pins' }, ...[places.go('pc'), places.go('d', { name: 'Books', icon: 'folderbooks' }), ...apps.filter((x) => !['a:files', 'a:photos'].includes(x.key))].slice(0, small() ? 16 : 18).map(pin)), h('div', { className: 'hd' }, 'Recommended'), rec.length ? h('div', { className: 'rows' }, ...rec.map((x) => row(x, ago(x.date)))) : h('p', { className: 'dim', textContent: 'The books and files you open appear here.', style: 'margin:4px 6px 14px' }));
+    };
+    q.oninput = draw; q.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (q.value.trim()) mids.querySelector('.rows button')?.click(); } else if (e.key === 'ArrowDown') { e.preventDefault(); mids.querySelector('.rows button, .pins button')?.focus(); } }; draw(); arrows(mids, 'button');
+    const pw = h('button', { className: 'tb', title: 'Power', 'aria-label': 'Power', onclick: () => { const r = pw.getBoundingClientRect(); menu(r.left - 150, r.top - 112, [{ icon: 'lock', text: 'Lock', run: lock }, { icon: 'refresh', text: 'Restart', run: () => shutDown(true) }, { icon: 'power', text: 'Shut down', run: () => shutDown() }]); } }, I('power'));
+    return h('div', { className: 'fly start', role: 'dialog', 'aria-label': 'Start' }, q, mids, h('footer', {}, h('div', { className: 'who' }, h('i', { className: 'face', textContent: kit.user()[0].toUpperCase() }), kit.user()), pw));
+  }
+  function quick() {
+    const tile = (icon, name, on, f) => { const b = h('button', { 'aria-label': name, onclick: () => { f(); b.setAttribute('aria-pressed', on()); } }, I(icon)); b.setAttribute('aria-pressed', on()); return h('div', {}, b, name); }, sl = (icon, k, min, name) => { const e = h('input', { type: 'range', 'aria-label': name }); Object.assign(e, { min, max: 100 }); e.value = S[k]; e.oninput = () => kit.set({ [k]: +e.value }); return h('div', { className: 'sl' }, I(icon), e); };
+    const el = h('div', { className: 'fly quick', role: 'dialog', 'aria-label': 'Quick settings' }, h('div', { className: 'tiles' }, tile(navigator.onLine ? 'wifi' : 'off', navigator.onLine ? 'Connected' : 'No internet', () => navigator.onLine, () => { shutFly(); kit.open('settings', 'net'); }), tile('eye', 'Night light', () => S.night, () => kit.set({ night: !S.night })), tile('moon', 'Dark mode', () => S.mode === 'dark', () => kit.set({ mode: S.mode === 'dark' ? 'light' : 'dark' })), tile('acc', 'Large text', () => S.text > 110, () => kit.set({ text: S.text > 110 ? 100 : 130 })), tile('open', 'One click', () => S.single, () => kit.set({ single: !S.single })), tile('lock', 'Lock', () => false, () => { shutFly(); lock(); })), sl('sun', 'bright', 40, 'Brightness'), sl('vol', 'vol', 0, 'Volume'));
+    const foot = h('div', { className: 'row', style: 'justify-content:space-between;margin-top:14px' }, h('small'), h('button', { className: 'b', textContent: 'All settings', onclick: () => { shutFly(); kit.open('settings'); } })); el.append(foot);
+    if (navigator.getBattery) navigator.getBattery().then((b) => foot.firstChild.replaceChildren(h('span', { className: 'row' }, I('bat'), `${Math.round(b.level * 100)}%${b.charging ? ', charging' : ''}`))).catch(() => {}); return el;
+  }
+  function cal() {
+    const now = new Date(); let y = now.getFullYear(), m = now.getMonth(); const el = h('div', { className: 'fly cal', role: 'dialog', 'aria-label': 'Calendar' });
+    const draw = (d = 0) => {
+      m += d; y += Math.floor(m / 12); m = (m + 12) % 12; const first = new Date(y, m, 1), back = (first.getDay() + 6) % 7, rows = []; for (let r = 0; r < 6; r++) rows.push(h('tr', {}, ...Array.from({ length: 7 }, (_, c) => { const x = new Date(y, m, 1 - back + r * 7 + c); return h('td', { className: x.toDateString() === now.toDateString() ? 't' : x.getMonth() !== m ? 'o' : '', textContent: x.getDate() }); })));
+      const nav = (t, l, k) => h('button', { className: 'tb', 'aria-label': l, title: l, onclick: () => { draw(k); el.querySelectorAll('.tb')[k < 0 ? 0 : 1].focus(); } }, I(t));
+      el.replaceChildren(h('b', { textContent: now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) }), h('div', { className: 'row', style: 'justify-content:space-between;margin:10px 0 4px' }, h('span', { textContent: first.toLocaleDateString([], { month: 'long', year: 'numeric' }) }), h('span', { style: 'display:flex' }, nav('back', 'Month before', -1), nav('next', 'Month after', 1))), h('table', {}, h('tr', {}, ...Array.from({ length: 7 }, (_, i) => h('th', { textContent: new Date(2024, 0, 1 + i).toLocaleDateString([], { weekday: 'short' }).slice(0, 3) }))), ...rows));
+    }; draw(); return el;
+  }
+
+  // ------------------------------------------------------------------ menus, questions, messages, power
+  function shutMenu() { if (menuEl) { const b = menuEl.back; menuEl.remove(); menuEl = null; if (b && b.isConnected) b.focus({ preventScroll: true }); } }
+  function menu(x, y, l) {
+    shutMenu(); const o = root.getBoundingClientRect(); menuEl = h('div', { className: 'menu', role: 'menu' }, ...l.filter(Boolean).map((e) => (e === '-' ? h('hr') : h('button', { role: 'menuitem', disabled: !!e.off, onclick: () => { shutMenu(); e.run(); } }, I(e.icon), e.text)))); menuEl.back = document.activeElement; root.append(menuEl);
+    menuEl.style.left = `${Math.max(6, Math.min(x - o.left, o.width - menuEl.offsetWidth - 6))}px`; menuEl.style.top = `${Math.max(6, Math.min(y - o.top, o.height - menuEl.offsetHeight - 6))}px`; arrows(menuEl, 'button:not(:disabled)'); menuEl.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+  }
+  function ask({ title, text, input, rows, ok = 'OK', only }) {
+    if (dlg) dlg.end(null); const last = document.activeElement;
+    return new Promise((done) => {
+      const inp = input !== undefined ? h('input', { value: input, 'aria-label': title, maxLength: 80 }) : null, end = (v) => { if (!dlg) return; dlg.el.remove(); dlg = null; if (last && last.isConnected) last.focus({ preventScroll: true }); done(v); }, yes = h('button', { className: 'b go', textContent: ok, onclick: () => end(inp ? inp.value : true) });
+      const el = h('div', { className: 'veil' }, h('div', { className: 'dlg', role: 'alertdialog', 'aria-label': title }, h('div', {}, h('h3', { textContent: title }), text ? h('p', { textContent: text }) : null, inp, rows ? h('dl', {}, ...rows.flatMap(([a, b]) => [h('dt', { textContent: a }), h('dd', { textContent: b })])) : null), h('footer', {}, yes, only ? null : h('button', { className: 'b', textContent: 'Cancel', onclick: () => end(null) }))));
+      if (inp) inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); yes.click(); } }; dlg = { el, end }; root.append(el); if (inp) { inp.focus(); inp.select(); } else yes.focus();
+    });
+  }
+  let toastT = 0; function toast(t) { root.querySelector('.toast')?.remove(); const e = h('div', { className: 'toast', role: 'status' }, Ic('logo'), t); root.append(e); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 3200); }
+  function lock() { shutFly(); if (lockEl) return; lockEl = h('button', { className: 'lock', 'aria-label': 'Unlock the computer', style: `background-image:${wallCss(S.wall, files).replace(/"/g, "'")}`, onclick: unlock }, h('b', { textContent: clock() }), h('span', { textContent: new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) }), h('em', { textContent: `${kit.user()} · click or press a key` })); lockEl.style.backgroundImage = wallCss(S.wall, files); root.append(lockEl); lockEl.focus(); }
+  function unlock() { if (lockEl) { lockEl.remove(); lockEl = null; focus(); } }
+  const bootView = (t) => { const b = h('div', { className: 'boot' }, Ic('logo'), t ? h('span', { className: 'row', style: 'gap:16px' }, h('i', { className: 'ring' }), t) : h('i', { className: 'ring' })); root.append(b); return b; };
+  function boot() { const b = bootView(); setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 300); }, 900); }
+  function shutDown(again) { if (shutDown.on) return; shutDown.on = true; shutFly(); shutMenu(); if (dlg) dlg.end(null); [...wins.values()].forEach((w) => w.close()); const b = bootView(again ? 'Restarting' : 'Shutting down'); setTimeout(() => { shutDown.on = false; b.remove(); if (again && pc.open) { boot(); icons.firstChild.focus(); } else close(); }, 700); }
+
+  // ------------------------------------------------------------------ windows
+  const topWin = () => [...wins.values()].filter((w) => w.el.style.display !== 'none').sort((a, b) => b.el.style.zIndex - a.el.style.zIndex)[0];
+  const mark = () => { const t = topWin(); wins.forEach((w) => w.el.classList.toggle('cur', w === t)); taskbar(); };
+  function front(w) { w.el.style.display = 'flex'; if (topWin() !== w || !w.el.style.zIndex) w.el.style.zIndex = ++z; mark(); if (!w.el.contains(document.activeElement)) focus(); }
+  function hide(w) { w.el.style.display = 'none'; mark(); focus(); }
+  function esc() { if (menuEl) return shutMenu(); if (dlg) return dlg.end(null); if (fly) { shutFly(); return focus(); } const w = topWin(); if (w) { w.close(); const n = topWin(); if (n && !n.el.contains(document.activeElement)) focus(); } else close(); }
+  function open(app, arg) {
+    shutFly(); if (app.run) return app.run(); if (app.file && arg && files.get(arg)) seen({ f: arg });
+    const same = [...wins.values()].find((w) => w.app.id === app.id && (app.id !== 'files' || w.loc === arg)); if (same) { front(same); if (arg !== undefined && same.go && app.id !== 'files') same.go(arg); return; }
+    const id = ++seq, body = h('div', { className: 'body' }), n = wins.size % 6, W = desk.clientWidth, H = desk.clientHeight, ww = Math.min(app.w || 760, W - 24), hh = Math.min(app.h || 520, H - 24), title = h('span'), ico = h('i', { className: 'ic' });
+    const bt = (icon, t, f, c = '') => h('button', { className: c, title: t, 'aria-label': t, onclick: f }, I(icon)), mx = bt('max', 'Full size', () => grow()), head = h('header', {}, ico, title, bt('min', 'Minimise', () => hide(w)), mx, bt('x', 'Close (Esc)', () => w.close(), 'cl'));
+    const el = h('section', { className: 'win', style: `left:${Math.max(4, Math.round((W - ww) / 2 + (n - 1) * 26))}px;top:${Math.max(2, Math.round((H - hh) / 2.4 + (n - 1) * 24))}px;width:${ww}px;height:${hh}px` }, head, body);
+    let stop = null, was = null; const grow = (on = !el.classList.contains('max')) => { el.classList.toggle('max', on); mx.firstChild.innerHTML = LINE[on ? 'rest' : 'max']; mx.title = on ? 'Smaller' : 'Full size'; };
+    const w = { app, el, loc: '', icon: app.icon, name: app.name, title(t, icon) { w.name = t; title.textContent = t; el.setAttribute('aria-label', t); if (icon) { w.icon = icon; ico.innerHTML = ICON[icon]; } if (wins.has(id)) taskbar(); }, close() { if (!wins.has(id)) return; wins.delete(id); if (typeof stop === 'function') stop(); el.remove(); mark(); const t = topWin(); if (!el.back || !el.back.isConnected || (t && !t.el.contains(el.back))) focus(); else el.back.focus({ preventScroll: true }); } };
+    el.back = document.activeElement; w.title(app.name, app.icon);
+    let d = null, side = null; const px = (e) => { const r = desk.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    head.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || e.button) return; const [x, y] = px(e); d = { x, y, dx: x - el.offsetLeft, dy: y - el.offsetTop, moved: false }; head.setPointerCapture(e.pointerId); });
+    head.addEventListener('pointermove', (e) => {
+      if (!d) return; const [x, y] = px(e); if (!d.moved && Math.hypot(x - d.x, y - d.y) < 5) return; d.moved = true;
+      if (el.classList.contains('max') || was) { const k = (d.dx || 1) / el.offsetWidth, s = was || { w: parseFloat(el.style.width), h: parseFloat(el.style.height) }; grow(false); was = null; el.style.width = `${s.w}px`; el.style.height = `${s.h}px`; d.dx = s.w * k; d.dy = Math.min(d.dy, 20); }
+      el.style.left = `${Math.max(60 - el.offsetWidth, Math.min(desk.clientWidth - 60, x - d.dx))}px`; el.style.top = `${Math.max(0, Math.min(desk.clientHeight - 36, y - d.dy))}px`;
+      side = y < 4 ? 'max' : x < 6 ? 'l' : x > desk.clientWidth - 6 ? 'r' : null; snap.style.cssText = side ? `display:block;z-index:${el.style.zIndex - 1};top:6px;bottom:6px;left:${side === 'r' ? '50%' : '6px'};right:${side === 'l' ? '50%' : '6px'}` : '';
+    });
+    for (const t of ['pointerup', 'pointercancel']) head.addEventListener(t, () => { if (d && side) { const s = { w: el.offsetWidth, h: el.offsetHeight }; if (side === 'max') grow(true); else { was = s; el.style.left = side === 'l' ? '0px' : `${desk.clientWidth / 2}px`; el.style.top = '0px'; el.style.width = `${desk.clientWidth / 2}px`; el.style.height = `${desk.clientHeight}px`; } } d = side = null; snap.style.cssText = ''; });
+    head.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) grow(); });
+    for (const [k, css] of [['e', 'right:0;top:8px;bottom:8px;width:6px;cursor:ew-resize'], ['w', 'left:0;top:8px;bottom:8px;width:5px;cursor:ew-resize'], ['s', 'bottom:0;left:8px;right:8px;height:6px;cursor:ns-resize'], ['n', 'top:0;left:8px;right:150px;height:4px;cursor:ns-resize'], ['se', 'right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize'], ['sw', 'left:0;bottom:0;width:12px;height:12px;cursor:nesw-resize']]) {
+      const g = h('div', { className: 'grip', style: css }); let s = null; g.addEventListener('pointerdown', (e) => { const [x, y] = px(e); s = { x, y, l: el.offsetLeft, t: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; g.setPointerCapture(e.pointerId); });
+      g.addEventListener('pointermove', (e) => { if (!s) return; const [x, y] = px(e), dx = x - s.x, dy = y - s.y; if (k.includes('e')) el.style.width = `${Math.max(280, s.w + dx)}px`; if (k.includes('s')) el.style.height = `${Math.max(160, s.h + dy)}px`; if (k.includes('w')) { const q = Math.max(280, s.w - dx); el.style.width = `${q}px`; el.style.left = `${s.l + s.w - q}px`; } if (k === 'n') { const q = Math.max(160, Math.min(s.h + s.t, s.h - dy)); el.style.height = `${q}px`; el.style.top = `${s.t + s.h - q}px`; } });
+      for (const t of ['pointerup', 'pointercancel']) g.addEventListener(t, () => { s = null; }); el.append(g);
+    }
+    el.addEventListener('pointerdown', () => { if (topWin() !== w) { el.style.zIndex = ++z; mark(); } }); if (small()) grow(true);
+    desk.append(el); wins.set(id, w); if (app.id === 'files') { const t = w.title; w.loc = arg || 'home'; w.title = (a, b) => { w.loc = w.at ? w.at() : w.loc; t(a, b); }; } front(w); stop = app.build(body, arg, w);
     if (!body.contains(document.activeElement)) body.querySelector('button, input, canvas[tabindex]')?.focus(); // the keyboard works in the new window at once
   }
 
@@ -161,42 +282,6 @@ export function createPc({ post, onOpen, onClose, inApp }) {
     };
     q.oninput = show; catalogue.refresh = show; body.append(h('div', { className: 'row' }, q), count, list); show(); q.focus();
   }
-  // ---- the Books folder: a folder for every subject, a click on a book opens its free sample
-  const COLORS = ['#7b1f2b', '#1f3a5f', '#1f5f4a', '#6d2e46', '#7a4a12', '#3b2a6b', '#0f5c6b', '#5a3a2a'];
-  const hash = (t) => { let x = 7; for (const c of String(t)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
-  /** Opens in its own window, like a PDF on a laptop. An older app that gives no address opens its own reader. */
-  const openBook = (b) => {
-    if (!b.s) return go(`/book/${b.i}`); if (!host.sample) return go(`/sample/${b.i}`);
-    open({ id: `pdf-${b.i}`, name: b.t, icon: '📕', w: 1000, h: 2000, build: (body) => reader(body, b, host.sample + encodeURIComponent(b.i), { h, load, save, go }) });
-  };
-  function books(body) {
-    warm().catch(() => {}); // the PDF program is ready by the time a book is chosen
-    const at = h('div', { className: 'row' }), shelf = h('div', { className: 'shelf' }); let where = null;
-    const link = (t, f) => h('button', { className: 'b', textContent: t, onclick: f });
-    const folder = (name, list) => h('button', { className: 'folder', onclick: () => inside(name, list) }, h('i', { textContent: '📁' }), name, h('small', { textContent: `${list.length} book${list.length === 1 ? '' : 's'}` }));
-    function top() {
-      where = null; at.replaceChildren(h('b', { textContent: '📁 Books' }));
-      if (!host.books) { shelf.replaceChildren(note('The books are coming…')); return; }
-      const by = new Map(); for (const b of host.books) for (const c of (b.c ? b.c.split(', ') : ['Other'])) (by.get(c) || by.set(c, []).get(c)).push(b);
-      shelf.replaceChildren(folder('All books', host.books), ...[...by].sort((a, b) => a[0].localeCompare(b[0])).map(([c, l]) => folder(c, l))); shelf.firstChild.focus();
-    }
-    function inside(name, list, n = 48) {
-      where = name; const q = h('input', { type: 'search', className: 'grow', placeholder: `Search in ${name}`, 'aria-label': `Search in ${name}`, style: 'min-width:120px' }), sorted = list.slice().sort((a, b) => a.t.localeCompare(b.t));
-      at.replaceChildren(link('‹ Books', top), h('b', { textContent: `📂 ${name}` }), q);
-      const draw = (focus) => {
-        const w = q.value.toLowerCase(), hit = w ? sorted.filter((b) => `${b.t} ${b.a}`.toLowerCase().includes(w)) : sorted;
-        shelf.replaceChildren(...hit.slice(0, n).map((b) => {
-          const cover = h('div', { className: 'cover', style: `--c:${COLORS[hash(b.i) % COLORS.length]}` }, h('span', { textContent: b.t }), h('em', { textContent: b.a }));
-          if (b.u) { const im = new Image(); im.onload = () => { cover.replaceChildren(); cover.style.backgroundImage = `url("${im.src.replace(/["\\\n]/g, encodeURIComponent)}")`; cover.style.padding = '0'; }; im.src = b.u; }
-          return h('button', { className: 'book', 'data-book': b.i, title: b.s ? `Read the free sample of "${b.t}"` : `About "${b.t}"`, onclick: () => openBook(b) }, cover, h('b', { textContent: b.t }), h('span', { className: 'tag', textContent: b.s ? '▶ Read sample' : 'About this book' }));
-        }), hit.length > n ? h('button', { className: 'folder', onclick: () => { const k = n; n += 48; draw(); shelf.children[k].focus(); } }, h('i', { textContent: '➕' }), 'Show more', h('small', { textContent: `${hit.length - n} left` })) : '', hit.length ? '' : note('No book found.'));
-        if (focus && shelf.firstChild && shelf.firstChild.focus) shelf.firstChild.focus();
-      };
-      q.oninput = () => { n = 48; draw(); }; q.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'Enter') { e.preventDefault(); const f = shelf.querySelector('button'); if (f) f.focus(); } }; draw(true); body.scrollTop = 0;
-    }
-    books.refresh = () => { if (where === null) top(); }; arrows(shelf, 'button'); body.append(at, note('Click a book to open its free sample as a PDF.'), shelf); top();
-  }
-  const kit = { h, load, save, inApp, touch: matchMedia('(pointer: coarse)').matches };
   function wiki(body) {
     const q = h('input', { className: 'grow', type: 'search', placeholder: 'What do you want to know?', 'aria-label': 'Search the encyclopedia' });
     const lang = h('select', { 'aria-label': 'Language' }, ...[['en', 'English'], ['ur', 'اردو'], ['hi', 'हिन्दी'], ['ar', 'العربية']].map(([v, t]) => h('option', { value: v, textContent: t }))), out = h('div', { className: 'list' });
@@ -252,23 +337,23 @@ export function createPc({ post, onOpen, onClose, inApp }) {
     q.onkeydown = (e) => { if (e.key === 'Enter') find(); };
     body.append(h('div', { className: 'row' }, q, h('button', { className: 'b go', textContent: 'Look up', onclick: find })), out); q.focus();
   }
-  function notes(body) {
-    let all = load('bv_pc_notes', []); if (!Array.isArray(all) || !all.length) all = [{ id: 1, text: '' }];
-    let cur = all[0]; const list = h('div', { className: 'list' }), ta = h('textarea', { placeholder: 'Write here. The first line is the title.', 'aria-label': 'Note' }), state = note('Saved in this browser only');
-    const title = (n) => (n.text.split('\n').find((x) => x.trim()) || 'New note').slice(0, 40);
-    const draw = () => list.replaceChildren(...all.map((n) => h('button', { className: 'item', style: n === cur ? 'border-color:#5eead4' : '', textContent: title(n), onclick: () => { cur = n; ta.value = n.text; draw(); ta.focus(); } })));
-    ta.oninput = () => { cur.text = ta.value; state.textContent = save('bv_pc_notes', all) ? 'Saved in this browser only' : 'Could not be saved: this browser does not keep data'; draw(); };
-    const add = () => { cur = { id: Date.now(), text: '' }; all.unshift(cur); ta.value = ''; draw(); ta.focus(); };
-    const del = () => { if (cur.text.trim() && del.sure !== cur.id) { del.sure = cur.id; state.textContent = 'Press Delete again to remove this note'; return; } all = all.filter((n) => n !== cur); if (!all.length) all = [{ id: 1, text: '' }]; cur = all[0]; ta.value = cur.text; save('bv_pc_notes', all); state.textContent = 'Saved in this browser only'; draw(); };
-    const file = () => { const u = URL.createObjectURL(new Blob([cur.text], { type: 'text/plain' })); h('a', { href: u, download: `${title(cur).replace(/[^\p{L}\p{N} _-]/gu, '') || 'note'}.txt` }).click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
-    ta.value = cur.text; draw();
-    body.append(h('div', { className: 'row' }, h('button', { className: 'b go', textContent: '+ New', onclick: add }), inApp ? null : h('button', { className: 'b', textContent: 'Download .txt', onclick: file }), h('button', { className: 'b', textContent: 'Delete', onclick: del }), state), h('div', { className: 'split' }, list, ta)); ta.focus();
+  /** Text documents: everything is kept while writing, as files in Documents (or where they were made). */
+  function notes(body, id, win) {
+    const ta = h('textarea', { placeholder: 'Write here…', 'aria-label': 'Text', 'data-focus': '1', style: 'flex:1' }), list = h('div', { className: 'list' }), state = note(''); let cur = null, t = 0;
+    const all = () => files.all().filter((r) => r.kind === 'txt').sort((a, b) => b.date - a.date), auto = (r) => /^New text document( \(\d+\))?\.txt$/.test(r.name);
+    const flush = () => { clearTimeout(t); if (!cur || !cur.dirty) return; const r = files.get(cur.id); if (!r) return; cur.dirty = false; files.set(cur.id, { text: ta.value, date: Date.now(), ...(auto(r) && ta.value.trim() ? { name: `${files.title(ta.value)}.txt` } : {}) }); state.textContent = 'Saved'; };
+    const draw = () => { if (cur && !files.all().some((r) => r.id === cur.id)) { cur = null; ta.value = ''; } list.replaceChildren(...all().map((r) => h('button', { className: `item${cur && r.id === cur.id ? ' on' : ''}`, textContent: r.name.replace(/\.txt$/, ''), onclick: () => pick(r.id) }))); win.title(cur ? `${files.get(cur.id).name} – Notepad` : 'Notepad', 'notes'); };
+    const pick = (x) => { flush(); const r = files.get(x); if (!r) return; cur = { id: x }; ta.value = r.text || ''; state.textContent = 'Kept in this browser only'; draw(); ta.focus(); };
+    ta.oninput = () => { if (!cur) { const v = ta.value; cur = { id: files.add({ parent: 'documents', kind: 'txt', name: 'New text document.txt', text: '' }).id }; ta.value = v; } cur.dirty = true; state.textContent = 'Saving…'; clearTimeout(t); t = setTimeout(flush, 500); };
+    const file = () => { flush(); if (!cur) return; const r = files.get(cur.id), u = URL.createObjectURL(new Blob([r.text], { type: 'text/plain' })); h('a', { href: u, download: r.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+    body.append(h('div', { className: 'row' }, h('button', { className: 'b go', textContent: '+ New', onclick: () => pick(files.add({ parent: 'documents', kind: 'txt', name: 'New text document.txt', text: '' }).id) }), inApp ? null : h('button', { className: 'b', textContent: 'Save to my device', onclick: file }), h('button', { className: 'b', textContent: 'Delete', onclick: () => { if (cur) trash({ rec: files.get(cur.id), name: files.get(cur.id).name }, kit); } }), state), h('div', { className: 'split' }, list, ta));
+    const first = all()[0]; if (id) pick(id); else if (first) pick(first.id); else draw(); ta.focus(); win.go = (x) => x && pick(x); const off = files.on(draw); return () => { off(); flush(); };
   }
   function calculator(body) {
     const inp = h('input', { inputMode: 'text', style: 'font-size:22px;text-align:right', 'aria-label': 'Calculation' }), res = h('div', { style: 'text-align:right;font-size:28px;font-weight:700;min-height:42px;overflow-wrap:anywhere', role: 'status' }), hist = h('div', { className: 'list' });
     let deg = true; const mode = h('button', { className: 'b', textContent: 'Degrees', onclick: () => { deg = !deg; mode.textContent = deg ? 'Degrees' : 'Radians'; live(); } });
     const live = () => { try { res.textContent = inp.value.trim() ? `= ${calculate(inp.value, deg)}` : ''; res.style.color = ''; } catch (_) { res.textContent = ''; } };
-    const run = () => { if (!inp.value.trim()) return; try { const v = calculate(inp.value, deg), t = inp.value; hist.prepend(h('button', { className: 'item', textContent: `${t} = ${v}`, onclick: () => { inp.value = t; live(); } })); while (hist.children.length > 6) hist.lastChild.remove(); inp.value = String(v); res.textContent = ''; } catch (e) { res.textContent = e.message; res.style.color = '#fca5a5'; } };
+    const run = () => { if (!inp.value.trim()) return; try { const v = calculate(inp.value, deg), t = inp.value; hist.prepend(h('button', { className: 'item', textContent: `${t} = ${v}`, onclick: () => { inp.value = t; live(); } })); while (hist.children.length > 6) hist.lastChild.remove(); inp.value = String(v); res.textContent = ''; } catch (e) { res.textContent = e.message; res.style.color = 'var(--err)'; } };
     const put = (t) => { inp.setRangeText(t, inp.selectionStart, inp.selectionEnd, 'end'); live(); };
     const keys = ['7', '8', '9', '÷', 'sin(', '4', '5', '6', '×', 'cos(', '1', '2', '3', '-', 'tan(', '0', '.', '(', ')', '+', '√(', '^', '%', '!', 'π', 'log(', 'ln(', '⌫', 'C', '='];
     inp.oninput = live; inp.onkeydown = (e) => { if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); run(); } };
@@ -290,27 +375,28 @@ export function createPc({ post, onOpen, onClose, inApp }) {
     const sites = [['Google Scholar', 'Research papers', 'https://scholar.google.com'], ['Project Gutenberg', 'Free classic books', 'https://www.gutenberg.org'], ['Open Library', 'A page for every book', 'https://openlibrary.org'], ['Khan Academy', 'Free lessons', 'https://www.khanacademy.org'], ['Rekhta', 'Urdu poetry and books', 'https://www.rekhta.org'], ['MDN Web Docs', 'Learn web programming', 'https://developer.mozilla.org']];
     body.append(h('div', { className: 'row' }, q, h('button', { className: 'b go', textContent: 'Search', onclick: find })), note('Websites open in a new browser tab. Your seat here is kept.'), h('div', { className: 'list' }, ...sites.map(([t, s, u]) => h('button', { className: 'item', onclick: () => to(u) }, h('b', { textContent: t }), h('small', { textContent: s }))))); q.focus();
   }
-  const game = (id, name, icon, color, w = 620, hh = 600) => ({ id: `g-${id}`, name, icon, color, w, h: hh, build: (body) => GAMES[id](body, kit) });
+  /** Opens in its own window, like a PDF on a laptop. An older app that gives no address opens its own reader. */
+  function openBook(b) {
+    seen({ b: { i: b.i, t: b.t, a: b.a, s: b.s, f: b.f } }); if (!b.s) return go(`/book/${b.i}`); if (!host.sample) return go(`/sample/${b.i}`);
+    open({ id: `pdf-${b.i}`, name: `${b.t}.pdf`, icon: 'pdf', w: 1000, h: 2000, build: (body) => reader(body, b, host.sample + encodeURIComponent(b.i), kit) });
+  }
+  const game = (id, name, w = 620, hh = 600) => ({ id: `g-${id}`, name, icon: id, game: true, w, h: hh, build: (body) => GAMES[id](body, kit) });
   const APPS = [
-    { id: 'folder', name: 'Books', icon: '📁', color: '#ca8a04', build: books, w: 860, h: 580 },
-    { id: 'books', name: 'Book Search', icon: '🔎', color: '#7c3aed', build: catalogue },
-    { id: 'wiki', name: 'Encyclopedia', icon: '🌍', color: '#0e7490', build: wiki, w: 820, h: 580 },
-    { id: 'ai', name: 'AI Assistant', icon: '✨', color: '#be185d', run: () => go('/assistant') },
-    { id: 'notes', name: 'Notes', icon: '📝', color: '#b45309', build: notes },
-    { id: 'dict', name: 'Dictionary', icon: '📖', color: '#15803d', build: dictionary, w: 620 },
-    { id: 'code', name: 'Code Lab', icon: '💻', color: '#1d4ed8', build: code, w: 920, h: 580 },
-    { id: 'calc', name: 'Calculator', icon: '🧮', color: '#475569', build: calculator, w: 420, h: 640 },
-    { id: 'web', name: 'Internet', icon: '🌐', color: '#0369a1', build: web, w: 640, when: () => !inApp },
-    { id: 'mine', name: 'My Library', icon: '📚', color: '#9f1239', run: () => go('/library') },
-    { title: 'Games for children' },
-    game('pairs', 'Find the Pairs', '🃏', '#db2777', 520, 600),
-    game('worm', 'Bookworm', '🐛', '#16a34a', 620, 640),
-    game('maths', 'Balloon Maths', '🎈', '#2563eb', 660, 600),
-    game('word', 'Word Puzzle', '🔤', '#ea580c', 640, 560),
-    game('noughts', 'Three in a Row', '⭕', '#7c3aed', 480, 540),
-    game('bricks', 'Brick Bounce', '🧱', '#b91c1c', 660, 600),
-    game('slide', 'Number Slide', '🔢', '#0d9488', 460, 520),
-    game('paint', 'Paint', '🎨', '#9333ea', 900, 640),
+    { id: 'files', name: 'Explorer', icon: 'explorer', w: 980, h: 620, build: (body, loc, win) => { if (/^d(:|$)/.test(loc || '')) warm().catch(() => {}); return explorer(body, loc, kit, win); } },
+    { id: 'books', name: 'Book Search', icon: 'search', build: catalogue },
+    { id: 'wiki', name: 'Encyclopedia', icon: 'wiki', build: wiki, w: 820, h: 580 },
+    { id: 'ai', name: 'AI Assistant', icon: 'ai', run: () => go('/assistant') },
+    { id: 'notes', name: 'Notepad', icon: 'notes', build: notes, file: true },
+    { id: 'dict', name: 'Dictionary', icon: 'dict', build: dictionary, w: 620 },
+    { id: 'code', name: 'Code Lab', icon: 'code', build: code, w: 920, h: 580 },
+    { id: 'calc', name: 'Calculator', icon: 'calc', build: calculator, w: 420, h: 640 },
+    { id: 'web', name: 'Internet', icon: 'web', build: web, w: 640, when: () => !inApp },
+    { id: 'mine', name: 'My Library', icon: 'mine', run: () => go('/library') },
+    { id: 'photos', name: 'Photos', icon: 'photos', build: (body, a, win) => photos(body, a, kit, win), w: 900, h: 600 },
+    { id: 'player', name: 'Music', icon: 'player', build: (body, a, win) => player(body, a, kit, win), w: 520, h: 600 },
+    { id: 'settings', name: 'Settings', icon: 'settings', build: (body, a, win) => settings(body, a, kit, win), w: 940, h: 640 },
+    game('pairs', 'Find the Pairs', 520, 600), game('worm', 'Bookworm', 620, 640), game('maths', 'Balloon Maths', 660, 600), game('word', 'Word Puzzle', 640, 560),
+    game('noughts', 'Three in a Row', 480, 540), game('bricks', 'Brick Bounce', 660, 600), game('slide', 'Number Slide', 460, 520), game('paint', 'Paint', 900, 640),
   ];
 
   function openPc() {
@@ -318,22 +404,22 @@ export function createPc({ post, onOpen, onClose, inApp }) {
     pc.open = true; root.style.display = 'flex'; requestAnimationFrame(() => root.classList.add('on'));
     onOpen(); post({ type: 'pc', on: true });
     try { window.focus(); } catch (_) { /* not allowed */ }
-    if (!wins.size) { const b = h('div', { className: 'boot' }, h('div', { textContent: 'BookVerse PC', style: 'font-size:24px' }), h('u')); desk.append(b); setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 350); }, 850); }
-    icons.firstChild.focus(); icons.scrollTop = 0;
+    if (!wins.size) boot(); drawIcons(); (wins.size ? focus() : icons.firstChild.focus()); icons.scrollTop = 0;
+    if (!load('bv_pc_tip', 0) && !S.single && !kit.touch) { save('bv_pc_tip', 1); setTimeout(() => toast('Double-click an icon to open it, or choose it and press Enter.'), 1500); }
   }
   function close() {
-    if (!pc.open) return; pc.open = false; root.classList.remove('on'); setTimeout(() => { if (!pc.open) root.style.display = 'none'; }, 250);
+    if (!pc.open) return; pc.open = false; shutFly(); shutMenu(); if (lockEl) { lockEl.remove(); lockEl = null; } wins.forEach((w) => { if (w.app.id === 'player') w.close(); }); root.classList.remove('on'); setTimeout(() => { if (!pc.open) root.style.display = 'none'; }, 250);
     if (document.activeElement) document.activeElement.blur();
     post({ type: 'pc', on: false }); onClose();
   }
-  /** The app's answer: it has hidden its own buttons (full), and the catalogue. */
+  /** The app's answer: it has hidden its own buttons (full), the reader's first name, and the catalogue. */
   function setHost(d) {
     if (d.full) { document.documentElement.style.setProperty('--pc-top', `${d.top || 0}px`); document.documentElement.style.setProperty('--pc-bottom', `${d.bottom || 0}px`); }
-    if (d.sample) host.sample = d.sample;
-    if (Array.isArray(d.books)) { host.books = d.books; if (wins.has('books')) catalogue.refresh(); if (wins.has('folder')) books.refresh(); }
+    if (d.sample) host.sample = d.sample; if (d.user) host.user = String(d.user).slice(0, 24);
+    if (Array.isArray(d.books)) { host.books = d.books; if ([...wins.values()].some((w) => w.app.id === 'books')) catalogue.refresh(); hostSubs.forEach((f) => f()); }
   }
   /** Puts the keyboard back on the front program (or the desktop). */
-  function focus() { try { window.focus(); } catch (_) { /* not allowed */ } const w = top(); ((w && (w.el.querySelector('[data-focus]') || w.el.querySelector('.body input, .body textarea, .body button'))) || icons.firstChild).focus(); }
+  function focus() { try { window.focus(); } catch (_) { /* not allowed */ } if (lockEl) return lockEl.focus(); const w = topWin(); ((w && (w.el.querySelector('[data-focus]') || w.el.querySelector('.main .it.on') || w.el.querySelector('.main .it') || w.el.querySelector('.body input, .body textarea, .body button'))) || icons.querySelector('.on') || icons.firstChild).focus(); }
   const pc = { open: false, show: openPc, close, setHost, esc, focus };
   return pc;
 }

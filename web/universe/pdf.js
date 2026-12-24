@@ -12,7 +12,7 @@ export const PDF_CSS = `
 #pc .pdf .tools button:hover { background: #ffffff24; } #pc .pdf .tools button:disabled { opacity: .35; cursor: default; }
 #pc .pdf .tools input { flex: none; width: 46px; padding: 5px 4px; text-align: center; border-radius: 6px; } #pc .pdf .tools span { white-space: nowrap; } #pc .pdf .tools u { width: 1px; height: 22px; background: #ffffff30; flex: none; margin: 0 4px; }
 #pc .pdf .mid { flex: 1; min-height: 0; display: flex; }
-#pc .pdf .thumbs { width: 148px; flex: none; overflow: auto; background: #2f3238; padding: 12px 0; display: none; } #pc .pdf.side .thumbs { display: block; }
+#pc .pdf .thumbs { width: 148px; flex: none; overflow: auto; background: #2f3238; padding: 12px 0; display: none; } #pc .pdf.small .thumbs { display: block; }
 #pc .pdf .thumbs button { display: block; margin: 0 auto 12px; border: 0; background: none; color: #d8dee9; font: 12px system-ui, sans-serif; cursor: pointer; padding: 4px; border-radius: 6px; } #pc .pdf .thumbs button.cur { background: #5eead4; color: #04121a; font-weight: 700; }
 #pc .pdf .thumbs canvas { display: block; width: 92px; min-height: 60px; background: #fff; margin-bottom: 3px; }
 #pc .pdf .view { flex: 1; min-width: 0; overflow: auto; outline: none; padding: 16px 0; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; } #pc .pdf .view:focus-visible { box-shadow: inset 0 0 0 2px #5eead4; }
@@ -21,22 +21,22 @@ export const PDF_CSS = `
 #pc .pdf .wait { margin: auto; text-align: center; padding: 24px; }`;
 
 /** book: { i id, t title, f free to read here }; src: address of the sample; go(path) opens a BookVerse page. */
-export function reader(body, book, src, { h, load, save, go }) {
+export function reader(body, book, src, { h, load, save, go, keepBook }) {
   let doc = null, task = null, gone = false, zoom = 1, fit = 'width', cur = 1, late = 0, seen = null; const pages = []; const key = `bv_pc_page_${book.i}`;
   body.classList.add('pdf');
   const btn = (t, title, f) => h('button', { textContent: t, title, 'aria-label': title, onclick: f });
   const no = h('input', { value: '1', inputMode: 'numeric', 'aria-label': 'Page number' }), of = h('span', { textContent: '/ –' }), pc = h('span', { textContent: '100%', role: 'status', style: 'min-width:44px;text-align:center' });
   const view = h('div', { className: 'view', tabIndex: 0, 'aria-label': `Pages of ${book.t}`, 'data-focus': '1' }), thumbs = h('div', { className: 'thumbs', 'aria-label': 'All pages' });
   const prev = btn('▲', 'Previous page', () => to(cur - 1)), next = btn('▼', 'Next page', () => to(cur + 1)), wide = btn('↔', 'Fit to width / whole page', () => { fit = fit === 'width' ? 'page' : 'width'; size(); });
-  body.append(h('div', { className: 'tools', role: 'toolbar', 'aria-label': 'PDF tools' }, btn('☰', 'Page pictures', () => { body.classList.toggle('side'); size(); }), h('u'), prev, no, of, next, h('u'), btn('−', 'Smaller', () => scale(1 / 1.2)), pc, btn('+', 'Larger', () => scale(1.2)), wide, h('u'), h('span', { textContent: 'Free sample', style: 'color:#5eead4;font-weight:600' })), h('div', { className: 'mid' }, thumbs, view));
-  if (innerWidth >= 900) body.classList.add('side');
+  body.append(h('div', { className: 'tools', role: 'toolbar', 'aria-label': 'PDF tools' }, btn('☰', 'Page pictures', () => { body.classList.toggle('small'); size(); }), h('u'), prev, no, of, next, h('u'), btn('−', 'Smaller', () => scale(1 / 1.2)), pc, btn('+', 'Larger', () => scale(1.2)), wide, keepBook ? btn('⬇ Save', 'Save to Downloads', () => keepBook(book)) : null, h('u'), h('span', { textContent: 'Free sample', style: 'color:#5eead4;font-weight:600' })), h('div', { className: 'mid' }, thumbs, view));
+  if (innerWidth >= 900) body.classList.add('small');
 
   const say = (...x) => view.replaceChildren(h('div', { className: 'wait' }, ...x));
   function to(n) { const p = pages[Math.max(1, Math.min(pages.length, n)) - 1]; if (p) view.scrollTop = p.el.offsetTop - view.offsetTop - 10; }
   function where() { // the page that fills most of the window
     if (!pages.length) return; const mid = view.scrollTop + view.clientHeight * .4 + view.offsetTop; let n = 1; for (const p of pages) if (p.el.offsetTop <= mid) n = p.n; if (view.scrollTop + view.clientHeight >= view.scrollHeight - 4) n = Math.max(n, pages.filter((p) => p.el.offsetTop < view.offsetTop + view.scrollTop + view.clientHeight * .8).length);
     if (document.activeElement !== no) no.value = n; if (n === cur && prev.ready) return; prev.ready = true; cur = n; prev.disabled = n === 1; next.disabled = n === pages.length; save(key, n);
-    [...thumbs.children].forEach((t, i) => { t.classList.toggle('cur', i === n - 1); if (i === n - 1 && body.classList.contains('side')) thumbs.scrollTop = t.offsetTop - thumbs.offsetTop - thumbs.clientHeight / 3; });
+    [...thumbs.children].forEach((t, i) => { t.classList.toggle('cur', i === n - 1); if (i === n - 1 && body.classList.contains('small')) thumbs.scrollTop = t.offsetTop - thumbs.offsetTop - thumbs.clientHeight / 3; });
   }
   /** Gives every page its size on the screen; the spot being read stays where it is. */
   function size() {
@@ -59,7 +59,7 @@ export function reader(body, book, src, { h, load, save, go }) {
   }
   function thumb(p, c) { const t = thumbs.children[p.n - 1]; if (!t) return; p.small = true; const s = t.firstChild; s.width = 184; s.height = Math.round(184 * c.height / c.width); s.getContext('2d').drawImage(c, 0, 0, s.width, s.height); }
   /** Small pictures of pages that were not opened yet, one after the other. */
-  async function smalls() { for (const p of pages) { if (gone) return; if (p.small || !body.classList.contains('side')) continue; try { const pg = await doc.getPage(p.n), v1 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: 184 / v1.width }), c = h('canvas', { width: 184, height: Math.floor(v.height) }); await pg.render({ canvas: c, viewport: v }).promise; if (!gone && !p.small) thumb(p, c); } catch (_) { /* the number is still there */ } } }
+  async function smalls() { for (const p of pages) { if (gone) return; if (p.small || !body.classList.contains('small')) continue; try { const pg = await doc.getPage(p.n), v1 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: 184 / v1.width }), c = h('canvas', { width: 184, height: Math.floor(v.height) }); await pg.render({ canvas: c, viewport: v }).promise; if (!gone && !p.small) thumb(p, c); } catch (_) { /* the number is still there */ } } }
 
   async function start() {
     say('Opening the book…');

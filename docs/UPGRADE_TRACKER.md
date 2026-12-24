@@ -53,6 +53,7 @@ After Phase 2: `flutter test` 65 passed · functions 51 passed · analyze clean.
 | Admin | Community & reading page: social switches, moderation, library experience, view, environments, featured environment, sounds, camera mood, model status | – |
 | Themes | 20 themes (10 new) | – |
 | All 12 libraries on one engine (24 Dec) | The 10 bookstore libraries are now real-time three.js halls like the station and dome: 48 chairs, people, librarian steps, Computer Room, own look and environment (`web/universe/themes.js`). The old hand-drawn walk-in view was removed | every chair, shelf and librarian spot reachable in all 12; service steps run in all 12 |
+| Library computer desktop (24 Dec) | Taskbar, Start menu, windows, disks, Explorer, Downloads, Pictures, Recycle Bin, Settings, Music (`pc.js`, `pcapps.js`, `pcicons.js`); own logo, icons and wallpapers | 17 browser checks + phone size |
 | Library computer (24 Dec) | Books folder (982 samples) with a PDF window (pdf.js, `web/universe/pdf.js`), 8 games for children (`web/universe/games.js`) | desktop + phone browser tests |
 
 ## Still not done / limits
