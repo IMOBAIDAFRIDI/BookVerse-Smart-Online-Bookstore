@@ -1,11 +1,12 @@
 // The computers of the BookVerse library: a full desktop (taskbar, Start menu, windows, disks, Explorer,
 // Settings, programs and games), shown full screen when a reader sits down in the Computer Room.
 // Names, icons and wallpapers are BookVerse's own. The network is used only when the reader searches:
-// Wikipedia and Wiktionary (open APIs, no key). Files stay in this browser. Nothing here can order or pay.
-import { GAMES, GAMES_CSS } from './games.js?v=202612242303';
-import { PDF_CSS, reader, warm } from './pdf.js?v=202612242303';
-import { ICON, LINE } from './pcicons.js?v=202612242303';
-import { DEFAULTS, PAGES, createFiles, createPlaces, explorer, itemButton, itemMenu, newFile, paste, photos, player, rename, settings, trash, wallCss } from './pcapps.js?v=202612242303';
+// Wikipedia and Wiktionary (open APIs, no key), and the websites a reader opens in the Browser (pcweb.js). Files stay in this browser. Nothing here can order or pay.
+import { GAMES, GAMES_CSS } from './games.js?v=202612242315';
+import { PDF_CSS, reader, warm } from './pdf.js?v=202612242315';
+import { WEB_CSS, browser } from './pcweb.js?v=202612242315';
+import { ICON, LINE } from './pcicons.js?v=202612242315';
+import { DEFAULTS, PAGES, createFiles, createPlaces, explorer, itemButton, itemMenu, newFile, paste, photos, player, rename, settings, trash, wallCss } from './pcapps.js?v=202612242315';
 const STYLE = `
 #pc { --acc: #2563eb; --on: #fff; --win: #f3f5fa; --body: #fcfdff; --fg: #16181d; --sub: #5a6272; --line: #10182822; --hov: #1018280f; --in: #fff; --bar: #edf2fbf2; --fly: #f4f7fdf7; --err: #b91c1c; --acct: color-mix(in srgb, var(--acc) 85%, #000); --sel: color-mix(in srgb, var(--acc) 17%, transparent);
   position: fixed; inset: var(--pc-top, 62px) 0 var(--pc-bottom, 0px) 0; z-index: 20; display: none; flex-direction: column; background: #050914; color: var(--fg); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; user-select: text; -webkit-user-select: text; touch-action: auto; opacity: 0; transition: opacity .25s; color-scheme: light; }
@@ -75,6 +76,7 @@ const STYLE = `
 @media (max-width: 700px) { #pc .icons { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); grid-auto-rows: 96px; grid-auto-columns: auto; justify-content: stretch; } #pc .bar .lft, #pc .bar .pin, #pc .bar .stat { display: none; } #pc .bar .mid { flex: 1; } #pc .bar .rgt { flex: none; } #pc .bar1 input { width: 104px; } #pc .more { display: flex; } #pc .xp:not(.st) .side { position: absolute; inset: 0 auto 0 0; width: 220px; z-index: 4; display: none; box-shadow: 8px 0 30px #0005; } #pc .xp.open .side { display: block; } #pc .st .side { width: 54px; padding: 8px 4px; } #pc .st .side span, #pc .st .who b { display: none; } #pc .st .who { padding: 2px 4px 10px; } #pc .set { padding: 4px 12px 20px; } #pc .card { flex-wrap: wrap; } #pc .pins { grid-template-columns: repeat(4, 1fr); } #pc .rows { grid-template-columns: 1fr; } #pc .start { left: 8px !important; right: 8px; width: auto; margin: 0 !important; } #pc .start > input { margin: 0 18px; } #pc .start .mids { padding: 8px 12px; } #pc .start footer { padding: 9px 18px; } #pc .items.list .it, #pc .heads { grid-template-columns: 22px 1fr 60px; } #pc .items.list .it small:nth-of-type(1), #pc .items.list .it small:nth-of-type(2), #pc .heads span:nth-child(2), #pc .heads span:nth-child(3) { display: none; } #pc .split, #pc .code { grid-template-columns: 1fr; grid-template-rows: 120px 1fr; } #pc .code { grid-template-rows: 1fr 1fr; } #pc article img { float: none; max-width: 100%; margin: 0 0 10px; } #pc .lock b { font-size: 62px; } }
 ${GAMES_CSS}
 ${PDF_CSS}
+${WEB_CSS}
 @media (prefers-reduced-motion: reduce) { #pc, #pc .boot { transition: none; } #pc .win, #pc .fly { animation: none !important; } }`;
 
 const h = (tag, props = {}, ...kids) => {
@@ -131,6 +133,8 @@ export function createPc({ post, onOpen, onClose, inApp }) {
     onHost: (f) => { hostSubs.add(f); return () => hostSubs.delete(f); }, onSet: (f) => { setSubs.add(f); return () => setSubs.delete(f); },
     set(x) { Object.assign(S, x); save('bv_pc_set', S); apply(); setSubs.forEach((f) => f()); }, open: (id, arg) => open(APPS.find((a) => a.id === id), arg), openBook: (b) => openBook(b), menu, ask, toast,
     keepBook(b) { if (files.list('downloads').some((r) => r.book && r.book.i === b.i)) return toast('This book is already in Downloads'); const { i, t, a, s, f } = b; files.add({ parent: 'downloads', kind: 'pdf', name: `${t.replace(/[\\/:*?"<>|]/g, '').slice(0, 70).trim()}.pdf`, book: { i, t, a, s, f } }); toast('Saved in Downloads'); },
+    /** Opens a website in the reader's own browser; the Android app does it for us. */
+    openUrl(u) { if (!/^https:\/\//.test(u)) return; if (inApp) post({ type: 'pcOpen', url: u }); else window.open(u, '_blank', 'noopener,noreferrer'); },
     keepPicture(blob) { const r = files.add({ parent: 'pictures', kind: 'img', name: 'My picture.png', blob }); toast(`"${r.name}" is in Pictures`); },
   };
   const places = kit.places = createPlaces(kit);
@@ -161,7 +165,7 @@ export function createPc({ post, onOpen, onClose, inApp }) {
   const DESK = ['pc', 'bin', 'd', 'downloads', 'pictures', 'documents', 'music'];
   function drawIcons() {
     const had = icons.contains(document.activeElement) && document.activeElement.dataset.k; desktopSel = null;
-    const app = (id) => places.app(APPS.find((a) => a.id === id)), its = [...DESK.slice(0, 6).map((l) => places.go(l, l === 'd' ? { name: 'Books', icon: 'folderbooks' } : {})), app('settings'), ...['books', 'wiki', 'dict', 'ai', 'notes', 'calc', 'code'].map(app), ...(inApp ? [] : [app('web')]), app('mine'), app('player'), places.go('games', { name: 'Games' }), ...kit.apps().filter((a) => a.game).map(places.app), ...places.list('desktop')];
+    const app = (id) => places.app(APPS.find((a) => a.id === id)), its = [...DESK.slice(0, 6).map((l) => places.go(l, l === 'd' ? { name: 'Books', icon: 'folderbooks' } : {})), app('settings'), ...(inApp && !host.open ? [] : [app('web')]), ...['books', 'wiki', 'dict', 'ai', 'notes', 'calc', 'code'].map(app), app('mine'), app('player'), places.go('games', { name: 'Games' }), ...kit.apps().filter((a) => a.game).map(places.app), ...places.list('desktop')];
     const openIt = (it) => { if (it.loc) return open(APPS[0], it.loc); if (it.img) return kit.open('photos', { key: it.key, list: places.list('desktop').filter((x) => x.img) }); it.run(); };
     icons.replaceChildren(...its.map((it) => { const e = itemButton(it, kit, { onOpen: openIt, onPick: (x, b) => { desktopSel = x; icons.querySelectorAll('.on').forEach((y) => y !== b && y.classList.remove('on')); b.classList.add('on'); }, onMenu: (x, a, b) => menu(a, b, itemMenu(x, kit, openIt)) }); if (it.key.startsWith('a:')) e.dataset.app = it.key.slice(2); return e; }));
     if (had) icons.querySelector(`[data-k="${CSS.escape(had)}"]`)?.focus();
@@ -171,7 +175,7 @@ export function createPc({ post, onOpen, onClose, inApp }) {
   function taskbar() {
     const top = topWin(), left = new Set(wins.values()), kids = [h('button', { className: 'tk', title: 'Start (Ctrl+Space)', 'aria-label': 'Start', 'data-t': 'start', onclick: () => toggle('start') }, Ic('logo')), h('button', { className: 'tk pin', title: 'Search', 'aria-label': 'Search', onclick: () => toggle('start', true) }, I('search'))];
     const tk = (icon, name, w, f) => { const e = h('button', { className: `tk${w ? ' run' : ' pin'}${w && w === top ? ' cur' : ''}`, title: name, 'aria-label': w ? `${name}, open` : name, onclick: f || (() => { shutFly(); if (w === topWin()) hide(w); else front(w); }) }, Ic(icon)); if (w) e.oncontextmenu = (x) => { x.preventDefault(); x.stopPropagation(); menu(x.clientX, x.clientY, [{ icon: 'max', text: 'Show', run: () => front(w) }, { icon: 'x', text: 'Close window', run: w.close }]); }; return e; };
-    const pins = [['files', (w) => w.app.id === 'files' && !/^d(:|$)/.test(w.loc), () => open(APPS[0], 'home'), 'Explorer', 'explorer'], ['d', (w) => w.app.id === 'files' && /^d(:|$)/.test(w.loc), () => open(APPS[0], 'd'), 'Books', 'folderbooks'], ...['books', 'wiki', 'notes', 'g-paint', 'settings'].map((id) => { const a = APPS.find((x) => x.id === id); return [id, (w) => w.app === a, () => open(a), a.name, a.icon]; })];
+    const pins = [['files', (w) => w.app.id === 'files' && !/^d(:|$)/.test(w.loc), () => open(APPS[0], 'home'), 'Explorer', 'explorer'], ['d', (w) => w.app.id === 'files' && /^d(:|$)/.test(w.loc), () => open(APPS[0], 'd'), 'Books', 'folderbooks'], ...(inApp && !host.open ? [] : ['web']).concat('books', 'wiki', 'notes', 'g-paint', 'settings').map((id) => { const a = APPS.find((x) => x.id === id); return [id, (w) => w.app === a, () => open(a), a.name, a.icon]; })];
     for (const [, is, run, name, icon] of pins) { const w = [...left].find(is); if (w) left.delete(w); kids.push(tk(icon, w ? w.name : name, w, w ? null : () => { shutFly(); run(); })); }
     for (const w of left) kids.push(tk(w.icon, w.name, w)); mid.replaceChildren(...kids);
   }
@@ -367,14 +371,6 @@ export function createPc({ post, onOpen, onClose, inApp }) {
     ta.onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } };
     body.append(h('div', { className: 'row' }, h('button', { className: 'b go', textContent: '▶ Run', onclick: run }), h('button', { className: 'b', textContent: 'Start again', onclick: () => { ta.value = first; run(); } }), note('HTML, CSS and JavaScript · Ctrl+Enter runs it')), h('div', { className: 'split code' }, ta, view)); run(); ta.focus();
   }
-  function web(body) {
-    const q = h('input', { className: 'grow', type: 'search', placeholder: 'Search the internet', 'aria-label': 'Search the internet' });
-    const to = (u) => window.open(u, '_blank', 'noopener');
-    const find = () => { if (q.value.trim()) to(`https://www.google.com/search?q=${encodeURIComponent(q.value.trim())}`); };
-    q.onkeydown = (e) => { if (e.key === 'Enter') find(); };
-    const sites = [['Google Scholar', 'Research papers', 'https://scholar.google.com'], ['Project Gutenberg', 'Free classic books', 'https://www.gutenberg.org'], ['Open Library', 'A page for every book', 'https://openlibrary.org'], ['Khan Academy', 'Free lessons', 'https://www.khanacademy.org'], ['Rekhta', 'Urdu poetry and books', 'https://www.rekhta.org'], ['MDN Web Docs', 'Learn web programming', 'https://developer.mozilla.org']];
-    body.append(h('div', { className: 'row' }, q, h('button', { className: 'b go', textContent: 'Search', onclick: find })), note('Websites open in a new browser tab. Your seat here is kept.'), h('div', { className: 'list' }, ...sites.map(([t, s, u]) => h('button', { className: 'item', onclick: () => to(u) }, h('b', { textContent: t }), h('small', { textContent: s }))))); q.focus();
-  }
   /** Opens in its own window, like a PDF on a laptop. An older app that gives no address opens its own reader. */
   function openBook(b) {
     seen({ b: { i: b.i, t: b.t, a: b.a, s: b.s, f: b.f } }); if (!b.s) return go(`/book/${b.i}`); if (!host.sample) return go(`/sample/${b.i}`);
@@ -390,7 +386,7 @@ export function createPc({ post, onOpen, onClose, inApp }) {
     { id: 'dict', name: 'Dictionary', icon: 'dict', build: dictionary, w: 620 },
     { id: 'code', name: 'Code Lab', icon: 'code', build: code, w: 920, h: 580 },
     { id: 'calc', name: 'Calculator', icon: 'calc', build: calculator, w: 420, h: 640 },
-    { id: 'web', name: 'Internet', icon: 'web', build: web, w: 640, when: () => !inApp },
+    { id: 'web', name: 'Browser', icon: 'web', build: (body, a, win) => browser(body, a, kit, win), w: 1040, h: 660, when: () => !inApp || host.open },
     { id: 'mine', name: 'My Library', icon: 'mine', run: () => go('/library') },
     { id: 'photos', name: 'Photos', icon: 'photos', build: (body, a, win) => photos(body, a, kit, win), w: 900, h: 600 },
     { id: 'player', name: 'Music', icon: 'player', build: (body, a, win) => player(body, a, kit, win), w: 520, h: 600 },
@@ -415,6 +411,7 @@ export function createPc({ post, onOpen, onClose, inApp }) {
   /** The app's answer: it has hidden its own buttons (full), the reader's first name, and the catalogue. */
   function setHost(d) {
     if (d.full) { document.documentElement.style.setProperty('--pc-top', `${d.top || 0}px`); document.documentElement.style.setProperty('--pc-bottom', `${d.bottom || 0}px`); }
+    if (d.open && !host.open) { host.open = true; if (root) { drawIcons(); taskbar(); } }
     if (d.sample) host.sample = d.sample; if (d.user) host.user = String(d.user).slice(0, 24);
     if (Array.isArray(d.books)) { host.books = d.books; if ([...wins.values()].some((w) => w.app.id === 'books')) catalogue.refresh(); hostSubs.forEach((f) => f()); }
   }

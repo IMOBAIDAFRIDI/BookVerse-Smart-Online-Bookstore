@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/router/route_cover.dart';
 import '../../../core/web/splash.dart';
 import '../../../core/widgets/key_nav.dart';
@@ -279,7 +280,7 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         libraryPcOpen.value = on;
         if (!on) return;
         final pad = MediaQuery.of(context).padding;
-        _send?.call({'bvPc': {'full': true, 'sample': '$functionsBaseUrl/pdfFile?sample=', 'top': pad.top, 'bottom': pad.bottom, 'user': ?_firstName}});
+        _send?.call({'bvPc': {'full': true, 'open': true, 'sample': '$functionsBaseUrl/pdfFile?sample=', 'top': pad.top, 'bottom': pad.bottom, 'user': ?_firstName}});
         ref.read(allBooksProvider.future).then((all) {
           if (!mounted) return;
           _send?.call({'bvPc': {'books': [for (final b in all) {'i': b.id, 't': b.title, 'a': b.authorLine, 'c': b.categories.join(', '), if (b.freeRead) 'f': 1, if (b.hasSample) 's': 1, if (b.coverUrl != null) 'u': b.coverUrl}]}});
@@ -293,6 +294,10 @@ class _UniverseLibraryState extends ConsumerState<UniverseLibraryScreen> {
         } else if (path == '/assistant' || RegExp(r'^/(book|sample)/[A-Za-z0-9_-]+$').hasMatch(path)) {
           context.push(path);
         }
+      case 'pcOpen':
+        // the browser of a library computer, inside the Android app: websites open in the reader's own browser
+        final u = Uri.tryParse('${m['url']}');
+        if (libraryPcOpen.value && u != null && u.scheme == 'https' && u.host.isNotEmpty) unawaited(launchUrl(u, mode: LaunchMode.externalApplication));
       case 'pos':
         _publish(m['x'] as num, m['z'] as num);
       case 'fetched':

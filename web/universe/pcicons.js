@@ -49,6 +49,7 @@ export const ICON = {
 /** Small line drawings for buttons; they take the colour of the text. */
 const line = (x) => s(`<g ${L}>${x}</g>`, 20);
 export const LINE = {
+  home: line('<path d="M3.500 9.500L10 4l6.500 5.500M5.500 8.500V16h9V8.500"/>'), star: line('<path d="M10 3l2.200 4.600 5 .6-3.700 3.500 1 5L10 14.200 5.500 16.700l1-5L2.800 8.200l5-.6z"/>'), add: line('<path d="M10 5v10M5 10h10"/>'),
   back: line('<path d="M16 10H4M9 5l-5 5 5 5"/>'), next: line('<path d="M4 10h12M11 5l5 5-5 5"/>'), up: line('<path d="M10 16V4M5 9l5-5 5 5"/>'), search: line('<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>'),
   min: line('<path d="M5 10h10"/>'), max: line('<rect x="5.500" y="5.500" width="9" height="9" rx="1.500"/>'), rest: line('<rect x="5" y="7.500" width="7.500" height="7.500" rx="1.500"/><path d="M8 5h5.500A1.500 1.500 0 0 1 15 6.500V12"/>'), x: line('<path d="M5.500 5.500l9 9M14.500 5.500l-9 9"/>'),
   plus: line('<circle cx="10" cy="10" r="7"/><path d="M10 7v6M7 10h6"/>'), cut: line('<circle cx="6" cy="15" r="2.200"/><circle cx="14" cy="15" r="2.200"/><path d="M7.500 13.300L14 3M12.500 13.300L6 3"/>'), copy: line('<rect x="7" y="7" width="9" height="10" rx="1.500"/><path d="M13 7V4.500A1.500 1.500 0 0 0 11.500 3h-6A1.500 1.500 0 0 0 4 4.500v8A1.500 1.500 0 0 0 5.500 14H7"/>'), paste: line('<rect x="5" y="4.500" width="10" height="12.500" rx="1.500"/><path d="M8 4.500V3h4v1.500zM8 9h4M8 12h4"/>'),

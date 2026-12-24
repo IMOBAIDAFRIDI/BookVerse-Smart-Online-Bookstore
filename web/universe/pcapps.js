@@ -1,6 +1,6 @@
 // The library computer's own files: where they are kept, the Explorer, Photos, the music player and Settings.
 // Everything a reader makes (notes, drawings, saved samples) stays in this browser, nothing is sent anywhere.
-import { ICON, LINE, WALLS, PHOTOS, SOUNDS } from './pcicons.js?v=202612242303';
+import { ICON, LINE, WALLS, PHOTOS, SOUNDS } from './pcicons.js?v=202612242315';
 
 // ---------------------------------------------------------------- files (IndexedDB; in memory when it is not allowed)
 export function createFiles(load) {
