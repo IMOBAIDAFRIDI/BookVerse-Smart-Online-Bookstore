@@ -14,11 +14,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createPc } from './pc.js?v=202612242254';
-import { THEMES, tools } from './themes.js?v=202612242254';
-import { buildHall } from './halls.js?v=202612242254';
-import { LAYOUTS, PC_CHAIRS, PC_LOOK, dressRoom } from './pcrooms.js?v=202612242254';
-import { addPerson } from './people.js?v=202612242254';
+import { createPc } from './pc.js?v=202612242303';
+import { THEMES, tools } from './themes.js?v=202612242303';
+import { buildHall } from './halls.js?v=202612242303';
+import { LAYOUTS, PC_CHAIRS, PC_LOOK, dressRoom } from './pcrooms.js?v=202612242303';
+import { addPerson } from './people.js?v=202612242303';
 
 // fully rigged, animated robot (CC0, Quaternius) – falls back to the built-in robot if it can't load
 // used when the admin chose robots, or if the people cannot be loaded

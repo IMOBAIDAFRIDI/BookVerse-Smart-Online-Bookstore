@@ -2,10 +2,10 @@
 // Settings, programs and games), shown full screen when a reader sits down in the Computer Room.
 // Names, icons and wallpapers are BookVerse's own. The network is used only when the reader searches:
 // Wikipedia and Wiktionary (open APIs, no key). Files stay in this browser. Nothing here can order or pay.
-import { GAMES, GAMES_CSS } from './games.js?v=202612242254';
-import { PDF_CSS, reader, warm } from './pdf.js?v=202612242254';
-import { ICON, LINE } from './pcicons.js?v=202612242254';
-import { DEFAULTS, PAGES, createFiles, createPlaces, explorer, itemButton, itemMenu, newFile, paste, photos, player, rename, settings, trash, wallCss } from './pcapps.js?v=202612242254';
+import { GAMES, GAMES_CSS } from './games.js?v=202612242303';
+import { PDF_CSS, reader, warm } from './pdf.js?v=202612242303';
+import { ICON, LINE } from './pcicons.js?v=202612242303';
+import { DEFAULTS, PAGES, createFiles, createPlaces, explorer, itemButton, itemMenu, newFile, paste, photos, player, rename, settings, trash, wallCss } from './pcapps.js?v=202612242303';
 const STYLE = `
 #pc { --acc: #2563eb; --on: #fff; --win: #f3f5fa; --body: #fcfdff; --fg: #16181d; --sub: #5a6272; --line: #10182822; --hov: #1018280f; --in: #fff; --bar: #edf2fbf2; --fly: #f4f7fdf7; --err: #b91c1c; --acct: color-mix(in srgb, var(--acc) 85%, #000); --sel: color-mix(in srgb, var(--acc) 17%, transparent);
   position: fixed; inset: var(--pc-top, 62px) 0 var(--pc-bottom, 0px) 0; z-index: 20; display: none; flex-direction: column; background: #050914; color: var(--fg); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; user-select: text; -webkit-user-select: text; touch-action: auto; opacity: 0; transition: opacity .25s; color-scheme: light; }
